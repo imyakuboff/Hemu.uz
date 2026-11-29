@@ -29,4 +29,4 @@ jobs:
       - run: node .github/diag/audit.js; grep -iE "error" /tmp/app.log | grep -v Experimental | tail -5 | sed 's/^/::notice::app-log /'
       - run: |
           git config user.name Claude; git config user.email noreply@anthropic.com
-          cp -r shots /tmp/sh && git checkout --orphan shots && git rm -rfq . && cp /tmp/sh/* . && git add -A && git commit -qm shots && git push -f origin shots
+          cp -r shots /tmp/sh && rm -rf app && git checkout --orphan shots && git rm -rfq . && rm -rf shots && cp /tmp/sh/* . && git add -A && git commit -qm shots && git push -f origin shots

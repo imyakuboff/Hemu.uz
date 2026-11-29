@@ -363,14 +363,18 @@ function setupPwa() {
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
   let iosSeen = null;
   try { iosSeen = localStorage.getItem('mx_ios_hint'); } catch { /* */ }
-  if (ios && !standalone && !iosSeen) {
+  // Kontentni to'smasligi uchun: 25 soniyadan keyin, 12 soniya ko'rinadi, ko'pi bilan 3 marta
+  const iosShown = Number(iosSeen) || 0;
+  if (ios && !standalone && iosSeen !== '1' && iosShown < 3) {
     setTimeout(() => {
+      try { localStorage.setItem('mx_ios_hint', String(iosShown + 2)); } catch { /* */ }
       const bar = document.createElement('div');
       bar.className = 'install-bar ios-hint';
       bar.innerHTML = `<span style="display:flex;gap:10px;align-items:center"><img src="/img/icon-192.png" width="32" height="32" alt="" style="border-radius:7px"><span><b>${esc(t('ios_install_t'))}</b><br><small>${esc(t('ios_install_s'))}</small></span></span><button class="btn btn-ghost btn-sm" data-x aria-label="×">✕</button>`;
       document.body.appendChild(bar);
       bar.querySelector('[data-x]').onclick = () => { bar.remove(); try { localStorage.setItem('mx_ios_hint', '1'); } catch { /* */ } };
-    }, 4000);
+      setTimeout(() => bar.remove(), 12000);
+    }, 25000);
   }
   let deferred = null;
   window.addEventListener('beforeinstallprompt', (e) => {

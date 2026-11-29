@@ -83,11 +83,14 @@ export const transportrental = ({ query }) => listingSection('transportrental', 
 export const sparepart = ({ query }) => listingSection('sparepart', query);
 
 // ---------- Mexaniklar va haydovchilar ----------
+// Avatar rangi ismga qarab (har kim o'z rangida)
+const avTone = (name) => { let h = 0; for (const c of String(name || '')) h = (h * 31 + c.codePointAt(0)) >>> 0; return `av-${h % 6}`; };
+const avatarHtml = (p, cls = '') => `<span class="avatar ${avTone(p.name)} ${cls}">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : esc(initials(p.name))}</span>`;
 const rateText = (p) => (p.rate_formatted ? `${p.rate_formatted} ${t(`ru_${p.rate_unit || 'hour'}`)}` : '');
 function personCard(p) {
   const tags = [...p.skills.map((k) => t(`sk_${k}`)), ...p.license.map((k) => (k === 'tractor' ? t('lic_tractor') : k === 'special' ? t('lic_special') : k))];
   return `<a class="person" href="${esc(p.card_url || `/specialist/${p.id}`)}">
-    <span class="avatar">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : esc(initials(p.name))}</span>
+    ${avatarHtml(p)}
     <div><h4>${p.demo ? `<span class="tag grey demo-tag">${esc(t('demo_tag'))}</span> ` : ''}${esc(p.headline)}</h4>
       <div class="m">${esc([p.name, p.experience_years ? t('years_exp', { n: p.experience_years }) : null, p.location.city || p.location.region_name].filter(Boolean).join(' · '))}</div>
       <div class="chips" style="gap:4px;margin-top:8px">${tags.slice(0, 6).map((x) => `<span class="chip-x">${esc(x)}</span>`).join('')}${p.mobile ? `<span class="tag green">${esc(t('mobile_badge'))}</span>` : ''}${p.available ? `<span class="tag">${esc(t('available_lbl'))}</span>` : ''}</div>
@@ -114,7 +117,7 @@ async function peopleSection(kind, query) {
     : await api(`/specialists${qs({ kind, country, q: query.q, skill: query.skill, license: query.license, mobile: query.mobile, page: query.page })}`);
   const path = `/${kind}`;
   const html = `
-  ${head(kind, `<div style="display:flex;gap:8px;flex-wrap:wrap">${kind === 'mechanic' ? `<a href="/request/new?want=service" class="btn btn-primary">${icon('gear')} ${esc(t('call_mechanic'))}</a>` : ''}<button class="btn btn-soft" data-post-job>${icon('plus')} ${esc(t('post_vacancy'))}</button><a href="/resume?kind=${kind}" class="btn btn-soft" data-post-resume>${icon('user')} ${esc(t('post_resume'))}</a></div>`)}
+  ${head(kind, `<div class="ppl-actions">${kind === 'mechanic' ? `<a href="/request/new?want=service" class="btn btn-primary">${icon('gear')} ${esc(t('call_mechanic'))}</a>` : ''}<button class="btn btn-soft" data-post-job>${icon('plus')} ${esc(t('post_vacancy'))}</button><a href="/resume?kind=${kind}" class="btn btn-soft" data-post-resume>${icon('user')} ${esc(t('post_resume'))}</a></div>`)}
   ${['mechanic', 'driver'].includes(state.user?.account_type) || state.user?.specialist ? pushCard('push_card_mech') : ''}
   <div class="tabs"><a class="tab ${tab === 'people' ? 'on' : ''}" href="${path}">${esc(t('resumes_tab'))}</a><a class="tab ${tab === 'jobs' ? 'on' : ''}" href="${path}?tab=jobs">${esc(t('vacancies_tab'))}</a></div>
   <form class="search" data-sq style="margin-bottom:12px">${icon('search')}<input name="q" value="${esc(query.q || '')}" placeholder="${esc(t(tab === 'people' ? 'search_resumes' : 'search_jobs'))}"><button class="btn btn-primary">${esc(t('find'))}</button></form>
@@ -123,7 +126,11 @@ async function peopleSection(kind, query) {
       : `<label class="check"><input type="checkbox" data-mobile ${query.mobile ? 'checked' : ''}> ${esc(t('mobile_lbl'))}</label>`}` : ''}
   <div class="results-head" style="margin-top:10px"><h2>${esc(t('found_items', { n: num(data.total) }))}</h2></div>
   ${data.items.length ? (tab === 'jobs' ? data.items.map(jobCard).join('') : data.items.map(personCard).join('')) : emptyBox(t('nothing_found'))}
-  ${pager(data.page, data.pages, (p) => `${path}${qs({ ...query, page: p })}`)}`;
+  ${pager(data.page, data.pages, (p) => `${path}${qs({ ...query, page: p })}`)}
+  ${tab === 'people' && !state.user?.specialist ? `<a class="join-card" href="/resume?kind=${kind}">
+    <span class="join-ic">${icon(kind === 'driver' ? 'truck' : 'wrench')}</span>
+    <span><b>${esc(t(kind === 'driver' ? 'join_driver' : 'join_mechanic'))}</b><small>${esc(t('join_sub'))}</small></span>
+    <span class="btn btn-accent btn-sm">${icon('plus')} ${esc(t('post_resume'))}</span></a>` : ''}`;
   return {
     title: t(`sec_${kind}`),
     html,
@@ -200,11 +207,20 @@ export async function specialist({ params }) {
   ${crumbs([[t('home'), '/'], [t(`sec_${p.kind}`), `/${p.kind}`], [p.name || p.headline]])}
   <div class="detail">
     <div>
-      <div class="box" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
-        <span class="avatar" style="width:84px;height:84px;font-size:26px">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : esc(initials(p.name))}</span>
-        <div style="flex:1;min-width:220px"><span class="tag">${esc(t(p.kind === 'driver' ? 'type_driver' : 'type_mechanic'))}</span>
-          <h1 style="font-size:26px;margin:6px 0 4px">${esc(p.headline)}</h1>
-          <div class="small muted">${esc([p.name, p.experience_years ? t('years_exp', { n: p.experience_years }) : null, [p.location.city, p.location.region_name, p.location.country_name].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</div></div>
+      <div class="box sp-hero sp-${p.kind}">
+        <div class="sp-band">${icon(p.kind === 'driver' ? 'truck' : 'wrench')}</div>
+        <div class="sp-top">
+          ${avatarHtml(p, 'sp-av')}
+          <div class="sp-id"><div class="sp-tags"><span class="tag">${esc(t(p.kind === 'driver' ? 'type_driver' : 'type_mechanic'))}</span>${p.demo ? `<span class="tag grey">${esc(t('demo_tag'))}</span>` : ''}${p.available ? `<span class="tag green">${esc(t('available_lbl'))}</span>` : ''}</div></div>
+        </div>
+        <h1>${esc(p.headline)}</h1>
+            <div class="sp-name">${esc(p.name || '')}${p.location.city || p.location.region_name ? ` <span>· ${icon('pin')} ${esc([p.location.city, p.location.region_name, p.location.country_name].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', '))}</span>` : ''}</div>
+        <div class="sp-stats">
+          ${p.experience_years ? `<div><b>${esc(t('sp_years', { n: p.experience_years }))}</b><small>${esc(t('sp_exp'))}</small></div>` : ''}
+          ${rateText(p) ? `<div><b>${esc(rateText(p))}</b><small>${esc(t('price'))}</small></div>` : ''}
+          ${p.reviews_count ? `<div><b>★ ${String(p.rating).replace('.', ',')}</b><small>${esc(t('reviews', { n: p.reviews_count }))}</small></div>` : ''}
+          <div><b>${num(p.views || 0)}</b><small>${esc(t('sp_views'))}</small></div>
+        </div>
       </div>
       <div class="box"><h3>${esc(t(p.kind === 'driver' ? 'skills_driver' : 'skills_mechanic'))}</h3><div class="chips" style="gap:6px">${tags(p.skills, (k) => t(`sk_${k}`))}</div>
         ${p.license.length ? `<h3 style="margin-top:16px">${esc(t('license_cats'))}</h3><div class="chips" style="gap:6px">${tags(p.license, (k) => (k === 'tractor' ? t('lic_tractor') : k === 'special' ? t('lic_special') : k))}</div>` : ''}
@@ -231,16 +247,28 @@ export async function specialist({ params }) {
         </div>
       </div>` : ''}
     </aside>
-  </div>`;
+  </div>
+  ${!p.is_owner && !p.demo ? `<div class="contact-bar">
+    <button class="btn btn-primary" data-cb-phone>${icon('phone')} <span>${esc(t('cb_call'))}</span></button>
+    <button class="btn btn-soft" data-cb-write>${icon('chat')} ${esc(t('cb_write'))}</button>
+  </div>` : ''}`;
   return {
     title: p.headline,
     html,
     mount(main) {
-      $('[data-phone]', main)?.addEventListener('click', async (e) => {
-        if (!requireLogin(onAuthChanged)) return;
-        const r = await api(`/specialists/${p.id}/phone`, { method: 'POST' });
-        e.currentTarget.outerHTML = `<a class="btn btn-primary" href="tel:${esc(r.phone)}">${icon('phone')} ${esc(r.phone)}</a>`;
-      });
+      let phone = null;
+      const reveal = async () => {
+        if (phone) return phone;
+        if (!requireLogin(onAuthChanged)) return null;
+        phone = (await api(`/specialists/${p.id}/phone`, { method: 'POST' })).phone;
+        const link = (cls) => `<a class="btn btn-primary${cls}" href="tel:${esc(phone)}">${icon('phone')} ${esc(phone)}</a>`;
+        const b1 = $('[data-phone]', main); if (b1) b1.outerHTML = link('');
+        const b2 = $('[data-cb-phone]', main); if (b2) b2.outerHTML = link('');
+        return phone;
+      };
+      $('[data-phone]', main)?.addEventListener('click', reveal);
+      $('[data-cb-phone]', main)?.addEventListener('click', async () => { if (await reveal()) location.href = `tel:${phone}`; });
+      $('[data-cb-write]', main)?.addEventListener('click', () => $('[data-write]', main)?.click());
       $('[data-write]', main)?.addEventListener('click', () => { if (requireLogin(onAuthChanged)) writeModal(p.user_id, p.headline); });
       const cardUrl = `${location.origin}/u/${p.slug}`;
       $('[data-copy]', main)?.addEventListener('click', async () => {
@@ -280,7 +308,14 @@ export async function resume({ query }) {
   if (!state.user) {
     return {
       title: t('res_title'),
-      html: `<div class="box empty" style="max-width:520px;margin:20px auto"><h3>${esc(t('res_title'))}</h3><p class="muted">${esc(t('res_login'))}</p><button class="btn btn-primary" data-login style="margin-top:14px">${esc(t('login'))}</button></div>`,
+      html: `${crumbs([[t('home'), '/'], [t(query.kind === 'driver' ? 'sec_driver' : 'sec_mechanic'), `/${query.kind === 'driver' ? 'driver' : 'mechanic'}`], [t('res_title')]])}
+      <div class="res-guest">
+        <span class="res-guest-ic">${icon(query.kind === 'driver' ? 'truck' : 'wrench')}</span>
+        <h1>${esc(t('res_guest_t'))}</h1>
+        <p class="muted">${esc(t('res_login'))}</p>
+        <ul>${['res_ben1', 'res_ben2', 'res_ben3'].map((k) => `<li>${icon('check')} <span>${esc(t(k))}</span></li>`).join('')}</ul>
+        <button class="btn btn-primary btn-block" data-login>${icon('user')} ${esc(t('res_start'))}</button>
+      </div>`,
     };
   }
   const [opts, spec] = await Promise.all([api('/specialists/options'), api('/me/specialist', { silent: true }).catch(() => null)]);

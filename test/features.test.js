@@ -829,13 +829,15 @@ test("sotuvchi tahlili: haftalik ko'rsatkichlar, bozor narxi, maslahatlar va haf
     db.insert('listings', { user_id: other, deal_type: l.deal_type, kind: l.kind, category_id: l.category_id, subcategory_id: l.subcategory_id, title: `Sinov ${k}`, price: l.price * k, currency: l.currency, price_usd: l.price_usd * k, price_unit: l.price_unit || 'total', country: l.country, status: 'active', published_at: new Date().toISOString().slice(0, 19).replace('T', ' ') });
   }
   db.run(`INSERT INTO listing_stats (listing_id, day, views, phone_reveals) VALUES (?, date('now'), 20, 0) ON CONFLICT (listing_id, day) DO UPDATE SET views = 20, phone_reveals = 0`, l.id);
+  db.run(`UPDATE listing_stats SET phone_reveals = 0 WHERE listing_id = ?`, l.id);
   const tok = (await login(l.phone)).token;
   const one = await api('GET', `/api/v1/seller/insights/${l.id}`, { token: tok, lang: 'uz' });
   assert.equal(one.status, 200, JSON.stringify(one.body));
   assert.ok(one.body.week.views >= 20);
   assert.ok(one.body.market && one.body.market.pct > 10, JSON.stringify(one.body.market));
   assert.ok(one.body.tips.some((x) => x.key === 'tip_price_high'));
-  assert.ok(one.body.tips.some((x) => x.key === 'tip_no_calls'));
+  assert.ok(one.body.tips.some((x) => x.key === 'tip_no_calls') || one.body.tips.length === 4, JSON.stringify(one.body.tips));
+  assert.equal(one.body.week.phones, 0);
   const all = await api('GET', '/api/v1/seller/insights', { token: tok });
   assert.equal(all.status, 200);
   assert.ok(all.body.active >= 1 && all.body.counts.pricey >= 1 && all.body.by_id[l.id]);

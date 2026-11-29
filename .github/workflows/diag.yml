@@ -5,14 +5,28 @@ on:
 permissions:
   contents: write
 jobs:
-  viz:
+  audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: app }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: Lokal nusxa
+        run: |
+          cd app && npm ci --no-audit --no-fund >/dev/null 2>&1
+          export DB_FILE=/tmp/t.db UPLOAD_DIR=/tmp/up PORT=4799
+          NODE_ENV=development node --disable-warning=ExperimentalWarning seed.js 2>&1 | tail -1
+          node --disable-warning=ExperimentalWarning -e "
+            const db=require('./src/db'); db.open('/tmp/t.db'); require('./src/lib/settings').load();
+            const {hashPassword}=require('./src/routes/auth');
+            for (const p of ['+998901234567','+998907654321','+998935551122','+998977778899']) db.run('UPDATE users SET password_hash=? WHERE phone=?', hashPassword('Pentest2026x'), p);"
+          export NODE_ENV=production APP_SECRET=$(openssl rand -hex 32) SMS_PROVIDER=log
+          nohup node --disable-warning=ExperimentalWarning src/server.js > /tmp/app.log 2>&1 &
+          for i in $(seq 30); do curl -s localhost:4799/health >/dev/null && break; sleep 1; done
       - run: npm i --no-save playwright@1.48.2 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-      - run: node .github/diag/viz.js
+      - run: node .github/diag/audit.js; grep -iE "error" /tmp/app.log | grep -v Experimental | tail -5 | sed 's/^/::notice::app-log /'
       - run: |
           git config user.name Claude; git config user.email noreply@anthropic.com
-          mkdir -p /tmp/s && cp *.png /tmp/s/; git checkout --orphan shots && git rm -rfq . && cp /tmp/s/* . && git add -A && git commit -qm shots && git push -f origin shots
+          cp -r shots /tmp/sh && git checkout --orphan shots && git rm -rfq . && cp /tmp/sh/* . && git add -A && git commit -qm shots && git push -f origin shots

@@ -196,6 +196,7 @@ export function accountLayout(active, content) {
   const items = [
     ['/dashboard', 'dash', t('dashboard')],
     ['/my/listings', 'list', t('my_listings')],
+    ['/my/insights', 'chart', t('ins_title')],
     ['/my/import', 'upload', t('import')],
     ['/my/promos', 'target', t('my_promos')],
     ['/my/orders', 'box', t('my_orders')],
@@ -204,7 +205,7 @@ export function accountLayout(active, content) {
     ['/profile', 'user', t('nav_profile')],
   ];
   if (c) items.splice(1, 0, ['/business', 'building', t('business')]);
-  if (u?.specialist) items.splice(items.length - 1, 0, [`/specialist/${u.specialist.id}`, 'gear', t('specialist_profile')]);
+  if (u?.specialist) items.splice(items.length - 1, 0, ['/work', 'bolt', t(u.specialist.kind === 'driver' ? 'work_title_drv' : 'work_title')], [`/specialist/${u.specialist.id}`, 'gear', t('specialist_profile')]);
   if (u?.role === 'admin' || u?.role === 'moderator') items.push(['/admin', 'shield', t('admin')]);
   return `<div class="acc">
     <aside class="acc-side">
@@ -385,7 +386,8 @@ export function mobileMenu() {
   ];
   const mine = [];
   if (u) {
-    mine.push(['/dashboard', 'dash', t('menu_cabinet')], ['/my/listings', 'list', t('my_listings')], ['/my/import', 'upload', t('import')], ['/my/orders', 'box', t('my_orders')],
+    if (u.specialist || ['driver', 'mechanic'].includes(u.account_type)) mine.push(['/work', 'bolt', t(u.specialist?.kind === 'driver' || u.account_type === 'driver' ? 'work_title_drv' : 'work_title')]);
+    mine.push(['/dashboard', 'dash', t('menu_cabinet')], ['/my/listings', 'list', t('my_listings')], ['/my/insights', 'chart', t('ins_title')], ['/my/import', 'upload', t('import')], ['/my/orders', 'box', t('my_orders')],
       ['/notifications', 'bell', t('menu_notif'), state.badges?.notifications || 0]);
     if (u.company) mine.push(['/crm', 'chart', t('crm')], ['/business', 'building', t('business')]);
     if (['driver', 'mechanic'].includes(u.account_type)) mine.push(['/resume', 'file', t('menu_resume')]);

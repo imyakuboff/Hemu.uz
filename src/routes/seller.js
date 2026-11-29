@@ -378,6 +378,16 @@ r.get('/my/leads', requireAuth, (req, res) => {
   res.json(rows.map((x) => leadView(x, req.lang, req.currency)));
 });
 
+// E'lonlar tahlili: haftalik ko'rsatkichlar, bozor narxi bilan solishtirish va maslahatlar
+r.get('/seller/insights', requireAuth, (req, res) => {
+  res.json(require('../lib/insights').sellerSummary(req.user.id, req.lang, req.currency));
+});
+r.get('/seller/insights/:id', requireAuth, (req, res) => {
+  const l = db.get('SELECT * FROM listings WHERE id = ?', Number(req.params.id));
+  if (!l || l.user_id !== req.user.id) notFound();
+  res.json({ ...require('../lib/insights').listingInsight(l, req.lang, req.currency), title: l.title, status: l.status });
+});
+
 // Batafsil statistika: ?days=30
 r.get('/seller/stats', requireAuth, (req, res) => {
   const days = Math.min(365, Math.max(1, Number(req.query.days) || 30));

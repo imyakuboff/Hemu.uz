@@ -4,7 +4,7 @@ const cats = require('../lib/categories');
 const money = require('../lib/money');
 const { notify } = require('../lib/notify');
 const { requireAuth, rateLimit } = require('../lib/auth');
-const { fail, notFound, forbidden, validate, paging, pageResult } = require('../lib/http');
+const { fail, notFound, forbidden, validate, paging, pageResult, parseJson } = require('../lib/http');
 const { COUNTRY, CURRENCY_CODES, isValidRegion, regionName, countryName, normalizePhone } = require('../geo');
 const upload = require('../lib/upload');
 const { specialistsToNotify } = require('../lib/people');
@@ -137,6 +137,80 @@ r.get('/requests', (req, res) => {
   const total = db.get(`SELECT COUNT(*) AS n FROM requests WHERE ${sql}`, ...params).n;
   const rows = db.all(`SELECT * FROM requests WHERE ${sql} ORDER BY id DESC LIMIT ? OFFSET ?`, ...params, pg.perPage, pg.offset);
   res.json(pageResult(rows.map((x) => requestView(x, req)), total, pg));
+});
+
+// ---------- Ustalar va haydovchilar uchun "Bugungi buyurtmalar" ----------
+// Mexanik: ochiq ta'mir so'rovlari; haydovchi: ochiq vakansiyalar. Yaqin (o'z viloyati) yoki butun mamlakat, bugun / hafta / hammasi.
+// Matnda usta yo'nalishiga oid so'zlar bo'lsa — "mos" belgisi (so'zlar normalizeSearch dan keyin, lotinda)
+const SKILL_WORDS = {
+  hydraulics: ['gidrav', 'nasos', 'silindr', 'silindir', 'raspredel', 'taksimla', 'shlang', 'rukav'],
+  engine: ['dvigat', 'motor', 'porshen', 'turbin', 'forsunk', 'tnvd', 'kapital'],
+  electrics: ['elektr', 'starter', 'generator', 'akkumul', 'provod', 'simlar'],
+  transmission: ['korobk', 'kpp', 'transmis', 'stsepl', 'mufta', 'reduktor', 'most'],
+  undercarriage: ['gusenit', 'katok', 'yurish', 'hodov', 'lenivet', 'zvezdoch'],
+  welding: ['payvand', 'svark', 'kovsh', 'treshin', 'yoriq'],
+  diagnostics: ['diagnost', 'oshibk', 'hato', 'skaner', 'kompyuter', 'ne zavod', 'yurmay', 'ishlamay'],
+  ac: ['kondits', 'konditsioner', 'kondisioner', 'freon', 'pech'],
+  tires: ['shina', 'balon', 'gildirak', 'kolesa', 'kolyos', 'vulkan'],
+};
+const { normalizeSearch } = require('../i18n');
+const skillHits = (text, skills) => {
+  const s = normalizeSearch(text);
+  return skills.filter((k) => (SKILL_WORDS[k] || []).some((w) => s.includes(normalizeSearch(w))));
+};
+
+r.get('/me/work', requireAuth, (req, res) => {
+  const spec = db.get('SELECT * FROM specialists WHERE user_id = ?', req.user.id);
+  const kind = spec?.kind || (req.query.kind === 'driver' ? 'driver' : 'mechanic');
+  const country = spec?.country || req.user.country || 'UZ';
+  const region = spec?.region || null;
+  const scope = req.query.scope === 'all' || !region ? 'all' : 'near';
+  const period = ['today', 'week'].includes(req.query.period) ? req.query.period : 'all';
+  const skills = parseJson(spec?.skills, []);
+  const table = kind === 'driver' ? 'jobs' : 'requests';
+  const base = [`status = 'open'`, 'country = ?', 'user_id != ?'];
+  const bp = [country, req.user.id];
+  if (table === 'requests') base.push(`want = 'service'`);
+  const count = (extra = [], ps = []) => db.get(`SELECT COUNT(*) AS n FROM ${table} WHERE ${[...base, ...extra].join(' AND ')}`, ...bp, ...ps).n;
+  const nearW = region ? ['(region = ? OR region IS NULL)'] : [];
+  const nearP = region ? [region] : [];
+  const todayW = [`created_at > datetime('now', '-1 day')`];
+  const weekW = [`created_at > datetime('now', '-7 days')`];
+  const myOffers = table === 'requests'
+    ? db.get(`SELECT COUNT(*) AS n, COALESCE(SUM(o.status = 'accepted'), 0) AS acc FROM request_offers o JOIN requests x ON x.id = o.request_id WHERE o.seller_id = ? AND x.want = 'service'`, req.user.id)
+    : { n: 0, acc: 0 };
+  const stats = {
+    today: count(todayW),
+    today_near: region ? count([...todayW, ...nearW], nearP) : null,
+    week: count(weekW),
+    open: count(),
+    open_near: region ? count(nearW, nearP) : null,
+    my_offers: myOffers.n,
+    accepted: myOffers.acc,
+  };
+  const where = [...base];
+  const ps = [...bp];
+  if (scope === 'near') { where.push(...nearW); ps.push(...nearP); }
+  if (period === 'today') where.push(...todayW);
+  if (period === 'week') where.push(...weekW);
+  const pg = paging(req.query, 20);
+  const total = db.get(`SELECT COUNT(*) AS n FROM ${table} WHERE ${where.join(' AND ')}`, ...ps).n;
+  // Avval o'z viloyati, keyin yangilari
+  const rows = db.all(`SELECT * FROM ${table} WHERE ${where.join(' AND ')} ORDER BY (region = ?) DESC, id DESC LIMIT ? OFFSET ?`, ...ps, region || '', pg.perPage, pg.offset);
+  const { jobView } = require('./people');
+  const items = rows.map((x) => {
+    const v = table === 'jobs' ? jobView(x, req) : requestView(x, req);
+    const hits = table === 'jobs' ? parseJson(x.requirements, []).filter((k) => skills.includes(k)) : skillHits(`${x.title} ${x.description}`, skills);
+    return { ...v, near: Boolean(region && x.region === region), is_new: Date.parse(`${String(x.created_at).replace(' ', 'T')}Z`) > Date.now() - 864e5, match: hits };
+  });
+  res.json({
+    kind,
+    has_profile: Boolean(spec),
+    available: spec ? Boolean(spec.available) : null,
+    region_name: region ? regionName(country, region, req.lang) : null,
+    scope, period, stats,
+    ...pageResult(items, total, pg),
+  });
 });
 
 r.get('/my/requests', requireAuth, (req, res) => {

@@ -41,6 +41,7 @@ const PREF = {
   request_repair: 'notify_orders',
   job_new: 'notify_orders',
   expiring: 'notify_orders',
+  weekly_report: 'notify_orders',
 };
 
 // Push sarlavhasi: yangi e'lon turidagi xabarlar telefonda darhol ajralib tursin
@@ -50,6 +51,7 @@ const PUSH_TITLE = {
   request_repair: { uz: '🔧 Yangi buyurtma', ru: '🔧 Новый заказ', en: '🔧 New job' },
   request_match: { uz: '📋 Yangi so\'rov', ru: '📋 Новая заявка', en: '📋 New request' },
   urgent_call: { uz: '⚡ Shoshilinch', ru: '⚡ Срочно', en: '⚡ Urgent' },
+  weekly_report: { uz: '📊 Haftalik hisobot', ru: '📊 Отчёт за неделю', en: '📊 Weekly report' },
   message: { uz: '💬 Yangi xabar', ru: '💬 Новое сообщение', en: '💬 New message' },
 };
 // Rasm (e'lon muqovasi), guruhlash tegi va ikonkadagi son
@@ -86,6 +88,7 @@ function render(row, lang) {
   if (params.purpose_key) params.purpose = t(lang, params.purpose_key);
   if (params.reason_key) params.reason = t(lang, params.reason_key);
   if (params.what_key) params.what = t(lang, params.what_key);
+  if (params.tip_key) params.tip = t(lang, params.tip_key, { n: params.tip_n });
   if (params.category_slug) {
     const c = require('./categories').bySlug(params.category_slug);
     if (c) params.category = require('../i18n').pick(c.names, lang);

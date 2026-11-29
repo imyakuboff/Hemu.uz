@@ -819,3 +819,67 @@ test("usta profili: markalar, shahar, demo belgisi olib tashlanadi, ro'yxatda /u
   const list = await api('GET', '/api/v1/specialists?kind=mechanic');
   assert.ok(list.body.items.every((x) => x.card_url && x.card_url.startsWith('/u/')));
 });
+
+test("sotuvchi tahlili: haftalik ko'rsatkichlar, bozor narxi, maslahatlar va haftalik hisobot", async () => {
+  const l = db.get(`SELECT l.*, u.phone FROM listings l JOIN users u ON u.id = l.user_id WHERE l.status = 'active' AND l.kind = 'equipment' AND l.price_usd > 0 AND l.subcategory_id IS NOT NULL AND u.phone NOT LIKE '+000%' LIMIT 1`);
+  assert.ok(l, "sinov uchun faol texnika e'loni yo'q");
+  // Shu bo'limda 4 ta arzonroq o'xshash e'lon — narx "bozordan qimmat" chiqishi kerak
+  const other = db.get('SELECT id FROM users WHERE id != ? LIMIT 1', l.user_id).id;
+  for (const k of [0.6, 0.65, 0.7, 0.75]) {
+    db.insert('listings', { user_id: other, deal_type: l.deal_type, kind: l.kind, category_id: l.category_id, subcategory_id: l.subcategory_id, title: `Sinov ${k}`, price: l.price * k, currency: l.currency, price_usd: l.price_usd * k, price_unit: l.price_unit || 'total', country: l.country, status: 'active', published_at: new Date().toISOString().slice(0, 19).replace('T', ' ') });
+  }
+  db.run(`INSERT INTO listing_stats (listing_id, day, views, phone_reveals) VALUES (?, date('now'), 20, 0) ON CONFLICT (listing_id, day) DO UPDATE SET views = 20, phone_reveals = 0`, l.id);
+  const tok = (await login(l.phone)).token;
+  const one = await api('GET', `/api/v1/seller/insights/${l.id}`, { token: tok, lang: 'uz' });
+  assert.equal(one.status, 200, JSON.stringify(one.body));
+  assert.ok(one.body.week.views >= 20);
+  assert.ok(one.body.market && one.body.market.pct > 10, JSON.stringify(one.body.market));
+  assert.ok(one.body.tips.some((x) => x.key === 'tip_price_high'));
+  assert.ok(one.body.tips.some((x) => x.key === 'tip_no_calls'));
+  const all = await api('GET', '/api/v1/seller/insights', { token: tok });
+  assert.equal(all.status, 200);
+  assert.ok(all.body.active >= 1 && all.body.counts.pricey >= 1 && all.body.by_id[l.id]);
+  // Begona e'lon tahlili ko'rinmaydi
+  const stranger = (await login('+998901112299')).token;
+  assert.equal((await api('GET', `/api/v1/seller/insights/${l.id}`, { token: stranger })).status, 404);
+  // Haftalik hisobot: dushanba 10:00 (Toshkent) — bir marta yuboriladi
+  const insights = require('../src/lib/insights');
+  const monday = new Date('2026-11-30T05:00:00Z');
+  const before = db.get(`SELECT COUNT(*) AS n FROM notifications WHERE type = 'weekly_report'`).n;
+  assert.ok(insights.weeklyReports(monday) >= 1);
+  assert.equal(insights.weeklyReports(monday), 0);
+  assert.equal(insights.weeklyReports(new Date('2026-12-01T05:00:00Z')), 0); // seshanba
+  assert.ok(db.get(`SELECT COUNT(*) AS n FROM notifications WHERE type = 'weekly_report'`).n > before);
+  const n = await api('GET', '/api/v1/notifications', { token: tok, lang: 'uz' });
+  const wr = (n.body.items || n.body).find((x) => x.type === 'weekly_report');
+  assert.ok(wr && /Haftalik hisobot/.test(wr.text) && /qimmat/.test(wr.text), wr && wr.text);
+});
+
+test("ustalar uchun bugungi buyurtmalar: hudud, mos yo'nalish, taklif soni", async () => {
+  const mech = (await login('+998901112233')).token;
+  const put = await api('PUT', '/api/v1/me/specialist', { token: mech, body: { kind: 'mechanic', headline: 'Gidravlika ustasi', skills: ['hydraulics', 'engine'], region: 'tashkent', available: true } });
+  assert.equal(put.status, 200, JSON.stringify(put.body));
+  const client = (await login('+998901112244')).token;
+  const rq = await api('POST', '/api/v1/requests', { token: client, body: { want: 'service', deal_type: 'service', category: 'special', subcategory: 'excavators', title: 'Ekskavator gidravlikasi buzildi', description: 'JCB JS220 gidravlika shlangi yorildi, Chirchiqda turibdi.', region: 'tashkent', currency: 'UZS' } });
+  assert.equal(rq.status, 201, JSON.stringify(rq.body));
+  const far = await api('POST', '/api/v1/requests', { token: client, body: { want: 'service', deal_type: 'service', category: 'special', subcategory: 'excavators', title: 'Buldozer elektrikasi', description: 'Starter ishlamayapti, Samarqandda.', region: 'samarkand', currency: 'UZS' } });
+  assert.equal(far.status, 201);
+  const w = await api('GET', '/api/v1/me/work', { token: mech, lang: 'uz' });
+  assert.equal(w.status, 200, JSON.stringify(w.body));
+  assert.equal(w.body.kind, 'mechanic');
+  assert.equal(w.body.scope, 'near');
+  assert.ok(w.body.stats.today >= 2 && w.body.stats.today_near >= 1);
+  const it = w.body.items.find((x) => x.id === rq.body.id);
+  assert.ok(it && it.near && it.is_new && it.match.includes('hydraulics'), JSON.stringify(it));
+  assert.ok(!w.body.items.some((x) => x.id === far.body.id), "boshqa viloyat 'yaqin' ro'yxatda bo'lmasligi kerak");
+  const allc = await api('GET', '/api/v1/me/work?scope=all&period=today', { token: mech });
+  assert.ok(allc.body.items.some((x) => x.id === far.body.id));
+  // Taklif yuborilgach — "Takliflarim" soni oshadi va e'londa my_offer bor
+  assert.equal((await api('POST', `/api/v1/requests/${rq.body.id}/offers`, { token: mech, body: { message: 'Bugun kelaman, shlang bor', price: 300000 } })).status, 201);
+  const w2 = await api('GET', '/api/v1/me/work', { token: mech });
+  assert.equal(w2.body.stats.my_offers, 1);
+  assert.ok(w2.body.items.find((x) => x.id === rq.body.id).my_offer);
+  // Mijoz o'z so'rovini ustalar ro'yxatida ko'rmaydi
+  const own = await api('GET', '/api/v1/me/work?scope=all', { token: client });
+  assert.ok(!own.body.items.some((x) => x.id === rq.body.id));
+});

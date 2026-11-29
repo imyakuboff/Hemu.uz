@@ -34,14 +34,17 @@ async function statsModal(l) {
     </div>
     <div class="tiny muted" style="display:flex;justify-content:space-between;margin-top:6px"><span>${esc(fmtDate(series[0].day))}</span><span>${esc(fmtDate(series[days - 1].day))}</span></div>
     <div class="tiny" style="display:flex;gap:14px;margin-top:10px"><span><i style="display:inline-block;width:10px;height:10px;background:var(--blue);border-radius:2px"></i> ${esc(t('views_lbl'))}</span><span><i style="display:inline-block;width:10px;height:10px;background:var(--teal);border-radius:2px"></i> ${esc(t('f_phone_reveals'))}</span></div>
-    <a class="btn btn-soft btn-block" style="margin-top:14px" href="/analytics" data-close-link>${esc(t('details'))}</a>`, { wide: true, onMount: (el) => el.querySelector('[data-close-link]').addEventListener('click', closeModal) });
+    <div class="row2i" style="margin-top:14px"><button class="btn btn-primary" data-ins-open>${icon('bolt')} ${esc(t('ins_one_title'))}</button><a class="btn btn-soft" href="/analytics" data-close-link>${esc(t('details'))}</a></div>`, { wide: true, onMount: (el) => {
+    el.querySelector('[data-close-link]').addEventListener('click', closeModal);
+    el.querySelector('[data-ins-open]').addEventListener('click', async () => { closeModal(); (await import('./work.js')).insightModal(l.id); });
+  } });
 }
 
 // ---------- Mening e'lonlarim ----------
 export async function myListings({ query }) {
   if (!state.user) return needLogin();
   const st = query.status || '';
-  const res = await api(`/my/listings${qs({ status: st, page: query.page })}`);
+  const [res, ins] = await Promise.all([api(`/my/listings${qs({ status: st, page: query.page })}`), api('/seller/insights', { silent: true }).catch(() => null)]);
   const c = res.counts || {};
   const all = Object.entries(c).filter(([k]) => k !== 'deleted').reduce((a, [, b]) => a + b, 0);
   const label = (s) => state.meta.listing_statuses.find((x) => x.value === s)?.label;
@@ -89,6 +92,8 @@ export async function myListings({ query }) {
       <div class="tabs">${tabs.map(([v, l]) => `<a class="tab ${st === v ? 'on' : ''}" href="/my/listings${qs({ status: v })}">${esc(l)}</a>`).join('')}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><a href="/my/promos" class="btn btn-soft">${icon('target')} ${esc(t('my_promos'))}</a><a href="/my/import" class="btn btn-soft">${icon('upload')} ${esc(t('import'))}</a><a href="/create" class="btn btn-primary">${icon('plus')} ${esc(t('post_listing'))}</a></div>
     </div>
+    ${ins?.active && (!st || st === 'active') ? `<a class="ins-strip" href="/my/insights">${icon('chart')}
+      <span><b>${esc(t('ins_strip', { v: num(ins.week.views), p: num(ins.week.phones) }))}</b><small>${esc(ins.counts.pricey || ins.counts.few_photos || ins.counts.no_calls ? t('ins_strip_warn', { n: ins.attention.length }) : t('ins_strip_ok'))}</small></span>${icon('chevron')}</a>` : ''}
     ${st === 'deleted' ? `<p class="small muted" style="margin:0 0 10px">${icon('calendar')} ${esc(t('deleted_note'))}</p>` : ''}
     ${res.items.length ? res.items.map(row).join('') : emptyBox(t('empty'))}
     ${pager(res.page, res.pages, (p) => `/my/listings${qs({ status: st, page: p })}`)}`);

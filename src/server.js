@@ -48,6 +48,7 @@ function startJobs() {
   const care = () => {
     const m = require('./lib/maintenance');
     try { m.escrowAutoComplete(); m.expiryReminders(); } catch (e) { console.warn('[jobs]', e.message); }
+    try { require('./lib/insights').weeklyReports(); } catch (e) { console.warn('[weekly]', e.message); }
   };
   timers.push(setTimeout(care, 3 * 60000), setInterval(care, 3600000));
   // Kunlik izchil zaxira nusxa (14 kun saqlanadi; xohlansa adminlarga Telegram orqali)

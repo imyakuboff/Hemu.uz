@@ -54,7 +54,8 @@ function upsertSpecialist(user, kind, body) {
   const row = { ...v, kind, skills: v.skills, license: v.license, brands: v.brands || [] };
   const ex = db.get('SELECT id FROM specialists WHERE user_id = ?', user.id);
   if (ex) {
-    db.update('specialists', ex.id, { ...row, updated_at: new Date().toISOString().replace('T', ' ').slice(0, 19) });
+    // Egasi o'zi to'ldirgan profil endi namuna (demo) emas
+    db.update('specialists', ex.id, { ...row, demo: 0, updated_at: new Date().toISOString().replace('T', ' ').slice(0, 19) });
     ensureSlug(db.get('SELECT * FROM specialists WHERE id = ?', ex.id));
     return ex.id;
   }

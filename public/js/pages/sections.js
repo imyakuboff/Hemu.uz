@@ -86,7 +86,7 @@ export const sparepart = ({ query }) => listingSection('sparepart', query);
 const rateText = (p) => (p.rate_formatted ? `${p.rate_formatted} ${t(`ru_${p.rate_unit || 'hour'}`)}` : '');
 function personCard(p) {
   const tags = [...p.skills.map((k) => t(`sk_${k}`)), ...p.license.map((k) => (k === 'tractor' ? t('lic_tractor') : k === 'special' ? t('lic_special') : k))];
-  return `<a class="person" href="/specialist/${p.id}">
+  return `<a class="person" href="${esc(p.card_url || `/specialist/${p.id}`)}">
     <span class="avatar">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : esc(initials(p.name))}</span>
     <div><h4>${p.demo ? `<span class="tag grey demo-tag">${esc(t('demo_tag'))}</span> ` : ''}${esc(p.headline)}</h4>
       <div class="m">${esc([p.name, p.experience_years ? t('years_exp', { n: p.experience_years }) : null, p.location.city || p.location.region_name].filter(Boolean).join(' · '))}</div>
@@ -275,6 +275,7 @@ export async function application({ query }) {
 // ---------- Rezyume joylash (haydovchi / mexanik) — oddiy, bosib tanlanadigan forma ----------
 const EXP = [[0, 'res_exp_0'], [2, 'res_exp_1_3'], [4, 'res_exp_3_5'], [7, 'res_exp_5_10'], [12, 'res_exp_10']];
 const expBucket = (n) => (n === null || n === undefined ? null : n < 1 ? 0 : n <= 3 ? 2 : n <= 5 ? 4 : n <= 10 ? 7 : 12);
+const RES_BRANDS = ['JCB', 'CAT', 'Komatsu', 'Hyundai', 'Hitachi', 'Volvo', 'Doosan', 'XCMG', 'SANY', 'Shantui', 'XGMA', 'LiuGong', 'SDLG', 'Liebherr', 'Case', 'KAMAZ', 'MAZ', 'Shacman', 'HOWO', 'MTZ', 'Ivanovets'];
 export async function resume({ query }) {
   if (!state.user) {
     return {
@@ -305,10 +306,14 @@ export async function resume({ query }) {
       <div class="res-chips" data-skills>${skillsHtml(kind)}</div></div>
     <div class="box" data-lic ${kind === 'driver' ? '' : 'hidden'}><h3>${esc(t('license_cats'))}</h3>
       <div class="res-chips">${opts.licenses.map((x) => chip('license', x, licLabel(x), spec?.license?.includes(x))).join('')}</div></div>
+    <div class="box"><h3>${esc(t('res_brands'))} <span class="tiny muted" style="font-weight:400">· ${esc(t('optional'))}</span></h3><p class="tiny muted" style="margin:-6px 0 10px">${esc(t('res_brands_sub'))}</p>
+      <div class="res-chips">${RES_BRANDS.map((x) => chip('brands', x, x, (spec?.brands || []).some((y) => y.toLowerCase() === x.toLowerCase()))).join('')}</div>
+      <input class="input" name="brands_other" maxlength="200" style="margin-top:10px" placeholder="${esc(t('res_brands_other'))}" value="${esc((spec?.brands || []).filter((y) => !RES_BRANDS.some((x) => x.toLowerCase() === y.toLowerCase())).join(', '))}"></div>
     <div class="box"><h3>${esc(t('experience'))}</h3>
       <div class="res-chips">${EXP.map(([v, k]) => radio('exp', v, t(k), exp === v)).join('')}</div></div>
     <div class="box"><h3>${esc(t('res_where'))} <span class="req">*</span></h3>
       <select class="input" name="region"><option value="">${esc(t('choose'))}</option>${regs.map((r) => `<option value="${r.code}" ${r.code === reg ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
+      <input class="input" name="city" maxlength="80" style="margin-top:10px" placeholder="${esc(t('res_city'))}" value="${esc(spec?.location?.city || '')}">
       <label class="check" style="margin-top:12px"><input type="checkbox" name="mobile" ${spec ? (spec.mobile ? 'checked' : '') : 'checked'}> ${esc(t(kind === 'driver' ? 'res_travel' : 'mobile_lbl'))}</label></div>
     <div class="box"><h3>${esc(t('res_pay'))} <span class="tiny muted" style="font-weight:400">· ${esc(t('optional'))}</span></h3>
       <div class="row2i"><input class="input" name="rate" inputmode="numeric" placeholder="${esc(t('rate_lbl'))}" value="${esc(spec?.rate ?? '')}">
@@ -353,13 +358,14 @@ export async function resume({ query }) {
           const r = await api('/me/specialist', { method: 'PUT', body: {
             kind, headline, skills, license: kind === 'driver' ? vals('license') : [],
             experience_years: expV !== undefined ? Number(expV) : undefined,
-            region: form.region.value, mobile: form.mobile.checked, available: true,
+            region: form.region.value, city: form.city.value.trim() || undefined, mobile: form.mobile.checked, available: true,
+            brands: [...new Set([...vals('brands'), ...form.brands_other.value.split(/[,;]/).map((x) => x.trim()).filter(Boolean)])].slice(0, 20),
             rate: rate > 0 ? rate : undefined, rate_unit: form.rate_unit.value, about: form.about.value.trim() || undefined,
             ...(spec?.status === 'hidden' ? {} : { hidden: false }),
           } });
           state.user.account_type = state.user.account_type === 'client' ? kind : state.user.account_type;
           toast(t('res_done'), 'ok');
-          go(`/specialist/${r.id}`);
+          go(r.card_url || `/specialist/${r.id}`);
         } finally { btn.disabled = false; }
       });
     },

@@ -803,3 +803,19 @@ test("ijara shartlari: tariflar, yetkazish, hududlar; hudud bo'yicha qidiruv", a
   await api('PATCH', `/api/v1/listings/${r.body.id}`, { token: owner.token, body: { deal_type: 'sale' } });
   assert.equal(db.get('SELECT rent_terms FROM listings WHERE id = ?', r.body.id).rent_terms, null);
 });
+
+test("usta profili: markalar, shahar, demo belgisi olib tashlanadi, ro'yxatda /u/ manzil", async () => {
+  const demo = db.get('SELECT s.*, u.phone FROM specialists s JOIN users u ON u.id = s.user_id WHERE s.demo = 1 LIMIT 1');
+  if (demo) {
+    const tok = (await login(demo.phone)).token;
+    const r = await api('PUT', '/api/v1/me/specialist', { token: tok, body: { kind: demo.kind, headline: 'Gidravlika ustasi JCB va CAT', skills: ['hydraulics'], region: 'tashkent', city: 'Chirchiq', brands: ['JCB', 'CAT', 'Ivanovets'] } });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const row = db.get('SELECT demo, city, brands FROM specialists WHERE id = ?', demo.id);
+    assert.equal(row.demo, 0);
+    assert.equal(row.city, 'Chirchiq');
+    assert.deepEqual(JSON.parse(row.brands), ['JCB', 'CAT', 'Ivanovets']);
+    assert.equal(r.body.card_url, `/u/${r.body.slug}`);
+  }
+  const list = await api('GET', '/api/v1/specialists?kind=mechanic');
+  assert.ok(list.body.items.every((x) => x.card_url && x.card_url.startsWith('/u/')));
+});

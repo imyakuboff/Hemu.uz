@@ -51,13 +51,25 @@ function watch(p) {
     await p.locator('[data-post-job]').click().catch(() => {}); await sleep(800); note(`mehmon vakansiya bosdi -> modal: ${await p.locator('.modal').count()}`);
     await ctx.close();
   }
+  // ---------- 1b) Lokal nusxa, mehmon ----------
+  {
+    const ctx = await b.newContext({ ...devices['iPhone 13'], locale: 'uz' });
+    await ctx.addInitScript(() => { try { localStorage.setItem('mx_lang', 'uz'); localStorage.setItem('mx_ios_hint', '1'); } catch {} });
+    const p = await ctx.newPage(); const errs = watch(p);
+    await p.goto(LOCAL + '/resume?kind=mechanic', { waitUntil: 'load' }); await check(p, 'g-resume-mehmon', errs);
+    await p.goto(LOCAL + '/mechanic', { waitUntil: 'load' }); await check(p, 'g-mexanik', errs);
+    const h = await p.locator('a.person').nth(1).getAttribute('href'); await p.goto(LOCAL + h, { waitUntil: 'load' }); await check(p, 'g-profil', errs);
+    note(`mehmon profil: pastki panel=${await p.locator('.contact-bar').count()} stats=${await p.locator('.sp-stats > div').count()}`);
+    await p.locator('[data-cb-phone]').click().catch(() => {}); await sleep(800); note(`pastki qo'ng'iroq -> login oynasi: ${await p.locator('.modal').count()}`);
+    await ctx.close();
+  }
   // ---------- 2) Lokal nusxa, kirgan foydalanuvchi ----------
   {
     const lr = await (await fetch(`${LOCAL}/api/v1/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: '+998935551122', password: 'Pentest2026x' }) })).json();
     if (!lr.token) { warn('lokal login yo\'q: ' + JSON.stringify(lr).slice(0, 200)); return; }
     for (const [dev, opts] of [['tel', devices['iPhone 13']], ['pc', { viewport: { width: 1366, height: 900 } }]]) {
       const ctx = await b.newContext({ ...opts, locale: 'uz' });
-      await ctx.addInitScript((tk) => { try { localStorage.setItem('mx_token', tk); localStorage.setItem('mx_lang', 'uz'); } catch {} }, lr.token);
+      await ctx.addInitScript((tk) => { try { localStorage.setItem('mx_token', tk); localStorage.setItem('mx_lang', 'uz'); localStorage.setItem('mx_ios_hint', '1'); } catch {} }, lr.token);
       const p = await ctx.newPage(); const errs = watch(p);
       await p.goto(`${LOCAL}/resume?kind=mechanic`, { waitUntil: 'load' }); await check(p, `l-${dev}-resume-bosh`, errs);
       if (dev === 'tel') {

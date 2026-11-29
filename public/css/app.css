@@ -1595,3 +1595,20 @@ html[data-theme="dark"] .imp-banner { background: #2a2410; border-color: #5a4a12
 .elsewhere span { flex: 1; }
 .elsewhere svg { flex: none; width: 20px; height: 20px; }
 html[data-theme="dark"] .elsewhere { background: #10233a; }
+
+/* Ijara shartlari */
+.sub-h { margin: 18px 0 8px; font-size: 15px; }
+.rates-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.rates-grid .rate { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.rates-grid .rate small { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+.input.mini { width: 56px; padding: 4px 8px; height: 30px; }
+.chip-check { display: inline-flex; cursor: pointer; }
+.chip-check input { position: absolute; opacity: 0; pointer-events: none; }
+.chip-check span { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card, #fff); font-size: 13px; font-weight: 600; }
+.chip-check input:checked + span { background: var(--blue); border-color: var(--blue); color: #fff; }
+.chip-check input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+.rates-view { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.rates-view > div { padding: 12px 14px; border-radius: 12px; background: var(--bg2, #f3f6fa); display: grid; gap: 4px; }
+.rates-view span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.rates-view b { font-size: 17px; }
+@media (max-width: 760px) { .rates-grid { grid-template-columns: 1fr 1fr; } }

@@ -950,6 +950,42 @@ card_dl_card|Vizitkani yuklab olish (90×50 mm)|Скачать визитку (9
 card_dl_sticker|Mashina uchun stiker (A6)|Наклейка на машину (A6)|Car sticker (A6)|Көлікке стикер (A6)|Унаага стикер (A6)|Стикер барои мошин (A6)|Maşyn üçin stiker (A6)|Maşın üçün stiker (A6)|برچسب خودرو (A6)|د موټر سټیکر (A6)
 card_print_hint|Bosmaxona uchun vektor fayl (SVG)|Векторный файл для типографии (SVG)|Vector file for printing (SVG)|Баспаханаға вектор файл (SVG)|Басмакана үчүн вектор файл (SVG)|Файли векторӣ барои чопхона (SVG)|Çaphana üçin wektor faýl (SVG)|Mətbəə üçün vektor fayl (SVG)|فایل برداری برای چاپ (SVG)|د چاپ لپاره ویکټور فایل (SVG)
 elsewhere_hint|Bu hududda e'lon yo'q, lekin barcha mamlakatlarda {n} ta bor — ko'rish|В этом регионе нет объявлений, но во всех странах их {n} — показать|No listings here, but there are {n} in all countries — show|Бұл аймақта хабарландыру жоқ, бірақ барлық елдерде {n} бар — көрсету|Бул аймакта жарнама жок, бирок бардык өлкөлөрдө {n} бар — көрсөтүү|Дар ин минтақа эълон нест, вале дар ҳамаи кишварҳо {n} ҳаст — нишон додан|Bu sebitde bildiriş ýok, ýöne ähli ýurtlarda {n} bar — görkez|Bu regionda elan yoxdur, amma bütün ölkələrdə {n} var — göstər|در این منطقه آگهی نیست، اما در همه کشورها {n} هست — نمایش|په دې سیمه کې اعلان نشته، خو په ټولو هېوادونو کې {n} شته — ښودل
+rent_terms|Ijara shartlari|Условия аренды|Rental terms|Жалға беру шарттары|Ижара шарттары|Шартҳои иҷора|Kärende şertleri|İcarə şərtləri|شرایط اجاره|د کرایې شرطونه
+rent_rates|Tariflar|Тарифы|Rates|Тарифтер|Тарифтер|Тарифҳо|Tarifler|Tariflər|نرخ‌ها|نرخونه
+rate_hour|Soatiga|За час|Per hour|Сағатына|Саатына|Барои соат|Sagadyna|Saatlıq|ساعتی|په ساعت
+rate_shift|Smenasiga|За смену|Per shift|Ауысымына|Сменасына|Барои смена|Smena üçin|Növbəlik|هر شیفت|په شفټ
+rate_day|Kuniga|За сутки|Per day|Тәулігіне|Суткасына|Барои шабонарӯз|Gije-gündizine|Günlük|روزانه|ورځنی
+rate_week|Haftasiga|За неделю|Per week|Аптасына|Жумасына|Барои ҳафта|Hepdesine|Həftəlik|هفتگی|اونیز
+rate_month|Oyiga|За месяц|Per month|Айына|Айына|Барои моҳ|Aýyna|Aylıq|ماهانه|میاشتنی
+shift_hours|smena:|смена:|shift:|ауысым:|смена:|смена:|smena:|növbə:|شیفت:|شفټ:
+n_hours|{n} soat|{n} ч|{n} h|{n} сағ|{n} саат|{n} соат|{n} sag|{n} saat|{n} ساعت|{n} ساعته
+rent_rates_hint|Kamida bitta narxni kiriting. Valyuta — «Narx va joylashuv» bo'limida.|Укажите хотя бы одну цену. Валюта — в разделе «Цена и местоположение».|Enter at least one rate. Currency is set in «Price and location».|Кемінде бір бағаны жазыңыз. Валюта — «Баға және орны» бөлімінде.|Жок дегенде бир бааны жазыңыз. Валюта — «Баа жана жайгашуу» бөлүмүндө.|Ақаллан як нархро нависед. Асъор — дар бахши «Нарх ва ҷойгиршавӣ».|Iň bolmanda bir bahany ýazyň. Walýuta — «Baha we ýerleşiş» bölüminde.|Ən azı bir qiymət yazın. Valyuta — «Qiymət və yer» bölməsində.|حداقل یک نرخ وارد کنید. ارز در بخش «قیمت و مکان» است.|لږ تر لږه یوه بیه ولیکئ. اسعار د «بیه او ځای» برخه کې ده.
+rent_min|Eng kam muddat|Минимальный срок|Minimum term|Ең аз мерзім|Эң аз мөөнөт|Мӯҳлати ҳадди ақал|Iň az möhlet|Minimum müddət|حداقل مدت|لږترلږه موده
+min_1h|1 soat|1 час|1 hour|1 сағат|1 саат|1 соат|1 sagat|1 saat|۱ ساعت|۱ ساعت
+min_2h|2 soat|2 часа|2 hours|2 сағат|2 саат|2 соат|2 sagat|2 saat|۲ ساعت|۲ ساعته
+min_4h|4 soat|4 часа|4 hours|4 сағат|4 саат|4 соат|4 sagat|4 saat|۴ ساعت|۴ ساعته
+min_shift|1 smena|1 смена|1 shift|1 ауысым|1 смена|1 смена|1 smena|1 növbə|۱ شیفت|۱ شفټ
+min_day|1 kun|1 сутки|1 day|1 тәулік|1 сутка|1 шабонарӯз|1 gün|1 gün|۱ روز|۱ ورځ
+min_week|1 hafta|1 неделя|1 week|1 апта|1 жума|1 ҳафта|1 hepde|1 həftə|۱ هفته|۱ اونۍ
+min_month|1 oy|1 месяц|1 month|1 ай|1 ай|1 моҳ|1 aý|1 ay|۱ ماه|۱ میاشت
+min_n|Kamida {v}|Минимум {v}|Minimum {v}|Кемінде {v}|Жок дегенде {v}|Ақаллан {v}|Iň az {v}|Ən azı {v}|حداقل {v}|لږترلږه {v}
+rent_fuel|Yoqilg'i narxga kiradi|Топливо входит в цену|Fuel included|Жанармай бағаға кіреді|Күйүүчү май баага кирет|Сӯзишворӣ ба нарх дохил аст|Ýangyç bahanyň içinde|Yanacaq qiymətə daxildir|سوخت شامل قیمت است|تېل په بیه کې شامل دی
+rent_delivery|Obyektga yetkazish|Доставка на объект|Delivery to site|Нысанға жеткізу|Объектиге жеткирүү|Расонидан ба объект|Desga eltip bermek|Obyektə çatdırılma|تحویل در محل|ځای ته رسول
+deliv_none|Yetkazilmaydi|Без доставки|No delivery|Жеткізілмейді|Жеткирилбейт|Бе расонидан|Eltilmeýär|Çatdırılmır|بدون تحویل|رسول نشته
+deliv_free|Bepul yetkazib beramiz|Бесплатная доставка|Free delivery|Тегін жеткізу|Акысыз жеткирүү|Расонидани ройгон|Mugt eltip bermek|Pulsuz çatdırılma|تحویل رایگان|وړیا رسول
+deliv_paid|Pullik yetkazish|Платная доставка|Paid delivery|Ақылы жеткізу|Акы төлөнүүчү жеткирүү|Расонидани пулакӣ|Tölegli eltip bermek|Ödənişli çatdırılma|تحویل با هزینه|په پیسو رسول
+deliv_price|Yetkazish narxi|Стоимость доставки|Delivery price|Жеткізу бағасы|Жеткирүү баасы|Нархи расонидан|Eltip bermegiň bahasy|Çatdırılma qiyməti|هزینه تحویل|د رسولو بیه
+rent_from|Qachondan bo'sh|Свободна с|Available from|Қашаннан бос|Качантан бош|Аз кай холӣ|Haçandan boş|Nə vaxtdan boşdur|آزاد از|له کله وزګار
+free_from|{d} dan bo'sh|Свободна с {d}|Available from {d}|{d} бастап бос|{d} баштап бош|Аз {d} холӣ|{d} senesinden boş|{d} tarixindən boşdur|آزاد از {d}|له {d} وزګار
+rent_prepay|Oldindan to'lov, %|Предоплата, %|Prepayment, %|Алдын ала төлем, %|Алдын ала төлөм, %|Пешпардохт, %|Öňünden töleg, %|Ön ödəniş, %|پیش‌پرداخت، ٪|مخکې تادیه، ٪
+prepay_n|Oldindan to'lov {n}%|Предоплата {n}%|Prepayment {n}%|Алдын ала төлем {n}%|Алдын ала төлөм {n}%|Пешпардохт {n}%|Öňünden töleg {n}%|Ön ödəniş {n}%|پیش‌پرداخت {n}٪|مخکې تادیه {n}٪
+rent_payment|To'lov usuli|Оплата|Payment|Төлем|Төлөм|Пардохт|Töleg|Ödəniş|پرداخت|تادیه
+pay_transfer|Pul o'tkazmasi|Перечисление|Bank transfer|Аударым|Которуу|Интиқол|Geçirim|Köçürmə|انتقال بانکی|بانکي لېږد
+rent_areas|Qaysi hududlarga boradi|Выезд в регионы|Works in regions|Қай аймақтарға барады|Кайсы аймактарга барат|Ба кадом минтақаҳо меравад|Haýsy sebitlere barýar|Hansı regionlara gedir|مناطق خدمت|کومو سیمو ته ځي
+rent_areas_hint|Belgilangan hududlarda qidirganlar ham e'loningizni ko'radi|Ваше объявление увидят и те, кто ищет в отмеченных регионах|People searching in the selected regions will also see your listing|Белгіленген аймақтарда іздегендер де көреді|Белгиленген аймактарда издегендер да көрөт|Онҳое, ки дар минтақаҳои қайдшуда меҷӯянд, низ мебинанд|Bellenen sebitlerde gözleýänler hem görer|Seçilmiş regionlarda axtaranlar da görəcək|جست‌وجوکنندگان در مناطق انتخابی هم آگهی را می‌بینند|په ټاکل شویو سیمو کې لټوونکي به یې هم وویني
+rent_need_rate|Kamida bitta tarif narxini kiriting|Укажите хотя бы одну цену аренды|Enter at least one rental rate|Кемінде бір жалға беру бағасын жазыңыз|Жок дегенде бир ижара баасын жазыңыз|Ақаллан як нархи иҷораро нависед|Iň bolmanda bir kärende bahasyny ýazyň|Ən azı bir icarə qiyməti yazın|حداقل یک نرخ اجاره وارد کنید|لږ تر لږه د کرایې یوه بیه ولیکئ
+rent_title_tpl|{name} ijaraga|Аренда {name}|{name} for rent|{name} жалға|{name} ижарага|{name} ба иҷора|{name} kärendä|{name} icarəyə|{name} برای اجاره|{name} په کرایه
+rent_title_op| — operator bilan| с оператором| with operator| — оператормен| — оператор менен| — бо оператор| — operator bilen| — operatorla| — با اپراتور| — له چلوونکي سره
 imp_banner|E'lonlaringiz ko'pmi? Excel yoki Word fayldan birdaniga yuklang|Много объявлений? Загрузите сразу из Excel или Word|Many listings? Upload them at once from Excel or Word|Хабарландыру көп пе? Excel не Word файлынан бірден жүктеңіз|Жарнамалар көппү? Excel же Word файлынан дароо жүктөңүз|Эълонҳо зиёданд? Аз файли Excel ё Word якбора бор кунед|Bildirişler köpmi? Excel ýa-da Word faýlyndan birden ýükläň|Elanlar çoxdur? Excel və ya Word faylından birdən yükləyin|آگهی زیاد دارید؟ یکجا از Excel یا Word بارگذاری کنید|ډېر اعلانونه لرئ؟ له Excel یا Word څخه یوځای پورته یې کړئ
 imp_banner_sub|Ehtiyot qism va texnika — 500 tagacha, rasmlari bilan|Запчасти и техника — до 500, вместе с фото|Parts and machines — up to 500, with photos|Бөлшектер мен техника — 500-ге дейін, суреттерімен|Тетиктер жана техника — 500гө чейин, сүрөттөрү менен|Қисмҳо ва техника — то 500, бо аксҳо|Enjamlar we tehnika — 500-e çenli, suratlary bilen|Hissələr və texnika — 500-ə qədər, şəkilləri ilə|قطعات و ماشین‌آلات — تا ۵۰۰، همراه با عکس|پرزې او ماشینونه — تر ۵۰۰ پورې، د انځورونو سره
 imp_kind|Nima yuklayapsiz?|Что загружаете?|What are you uploading?|Не жүктейсіз?|Эмне жүктөйсүз?|Чӣ бор мекунед?|Näme ýükleýärsiňiz?|Nə yükləyirsiniz?|چه چیزی بارگذاری می‌کنید؟|څه پورته کوئ؟

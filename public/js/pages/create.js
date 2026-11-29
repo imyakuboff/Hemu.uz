@@ -29,6 +29,39 @@ async function regionOpts(country, v) {
   return [['', t('choose')], ...regs.map((r) => [r.code, r.name])].map(([val, l]) => `<option value="${esc(val)}" ${val === (v || '') ? 'selected' : ''}>${esc(l)}</option>`).join('');
 }
 
+// ---------- Ijara shartlari ----------
+let rentRegs = []; // ish hududlari ro'yxati (tanlangan mamlakat viloyatlari)
+const RENT_MIN = ['1h', '2h', '4h', 'shift', 'day', 'week', 'month'];
+const RENT_PAY = ['cash', 'card', 'transfer', 'vat'];
+function rentHtml(e) {
+  const rt = e.rent_terms || {};
+  const r = rt.rates || {};
+  const rate = (k, extra = '') => `<label class="rate"><span>${esc(t(`rate_${k}`))}</span><input class="input" name="r_${k}" inputmode="decimal" value="${esc(r[k] ?? '')}" placeholder="0">${extra}</label>`;
+  const areas = new Set(rt.areas || []);
+  return `<div class="form-grid">${field(t('brand'), input('brand', e.brand))}${field(t('model'), input('model', e.model))}
+      ${field(t('year'), numIn('year', e.year))}${field(t('rent_min'), sel('r_min', [['', t('choose')], ...RENT_MIN.map((m) => [m, t(`min_${m}`)])], rt.min || ''))}</div>
+    <h4 class="sub-h">${esc(t('rent_rates'))} *</h4>
+    <div class="rates-grid">
+      ${rate('hour')}
+      ${rate('shift', `<small class="tiny muted">${esc(t('shift_hours'))} <input class="input mini" name="r_shift_hours" inputmode="numeric" value="${esc(rt.shift_hours ?? 8)}"></small>`)}
+      ${rate('day')}${rate('month')}
+    </div>
+    <p class="tiny muted" style="margin:6px 0 0">${esc(t('rent_rates_hint'))}</p>
+    <div class="form-grid" style="margin-top:14px">
+      <label class="check full"><input type="checkbox" name="with_operator" ${e.with_operator ? 'checked' : ''}> ${esc(t('with_operator'))}</label>
+      <label class="check full"><input type="checkbox" name="r_fuel" ${rt.fuel ? 'checked' : ''}> ${esc(t('rent_fuel'))}</label>
+      ${field(t('rent_delivery'), sel('r_delivery', [['', t('choose')], ['none', t('deliv_none')], ['free', t('deliv_free')], ['paid', t('deliv_paid')]], rt.delivery || ''))}
+      <div data-deliv-price ${rt.delivery === 'paid' ? '' : 'hidden'}>${field(t('deliv_price'), input('r_delivery_price', rt.delivery_price ?? '', 'inputmode="decimal"'))}</div>
+      ${field(t('rent_from'), `<input class="input" type="date" name="r_from" value="${esc(rt.available_from || '')}">`)}
+      ${field(t('rent_prepay'), input('r_prepay', rt.prepay ?? '', 'inputmode="numeric" placeholder="0"'))}
+    </div>
+    <label class="lbl" style="margin-top:14px">${esc(t('rent_payment'))}</label>
+    <div class="chips" style="gap:6px">${RENT_PAY.map((p) => `<label class="chip-check"><input type="checkbox" name="r_pay" value="${p}" ${(rt.payment || []).includes(p) ? 'checked' : ''}><span>${esc(t(`pay_${p}`))}</span></label>`).join('')}</div>
+    ${rentRegs.length ? `<label class="lbl" style="margin-top:14px">${esc(t('rent_areas'))}</label><p class="tiny muted" style="margin:0 0 8px">${esc(t('rent_areas_hint'))}</p>
+    <div class="chips" style="gap:6px">${rentRegs.map((g) => `<label class="chip-check"><input type="checkbox" name="r_area" value="${esc(g.code)}" ${areas.has(g.code) ? 'checked' : ''}><span>${esc(g.name)}</span></label>`).join('')}</div>` : ''}
+    ${more(`${field(t('sp_capacity'), numIn('capacity_t', e.capacity_t))}${field(t('sp_power'), numIn('power_hp', e.power_hp))}`, filled(e.capacity_t, e.power_hp))}`;
+}
+
 // Kategoriya turiga qarab xarakteristikalar
 function specsHtml(kind, e, deal) {
   const conds = [['', t('choose')], ...state.meta.conditions.map((c) => [c.value, c.label])];
@@ -54,6 +87,7 @@ function specsHtml(kind, e, deal) {
       <datalist id="mat-grades">${['M-400', 'M-500', 'M-100', 'M-150', 'D500', 'D600', 'B2.5', '1-sort', '2-sort', 'OSB-3', 'Fraksiya 5–20', 'Fraksiya 20–40'].map((g) => `<option value="${g}">`).join('')}</datalist>
     </div>`;
   }
+  if (deal === 'rent' && kind !== 'service') return rentHtml(e);
   if (kind === 'service' || deal === 'rent') {
     return `<div class="form-grid">${field(t('brand'), input('brand', e.brand))}${field(t('model'), input('model', e.model))}
       ${field(t('year'), numIn('year', e.year))}${field(t('min_order'), input('min_order', e.min_order))}
@@ -99,6 +133,7 @@ export async function listing({ params }) {
     } catch { /* saqlanmagan */ }
   }
   const root = findRoot(e.category) || state.cats[0];
+  rentRegs = await regionsOf(e.country).catch(() => []);
   const company = u.company;
   const cur = state.meta.currencies.map((c) => [c.code, c.code]);
   const vats = [['', t('vat_none')], ...[12, 15, 18, 20].map((n) => [n, t('vat_incl', { n })])];
@@ -127,8 +162,8 @@ export async function listing({ params }) {
     <!-- Tavsif kerak emas: e'lon xarakteristikalar bilan to'ldiriladi -->
     <div class="box"><h3>${esc(t('price_location'))}</h3>
       <div class="form-grid">
-        <div class="row2i">${field(t('price'), numIn('price', e.price), { req: true })}${field(t('currency'), sel('currency', cur, e.currency))}</div>
-        <div data-unit style="display:contents">${unitField(root.kind, e.deal_type, e.price_unit)}</div>
+        <div class="row2i"><div data-main-price ${e.deal_type === 'rent' && root.kind !== 'service' ? 'hidden' : ''}>${field(t('price'), numIn('price', e.price), { req: true })}</div>${field(t('currency'), sel('currency', cur, e.currency))}</div>
+        <div data-unit style="display:contents" ${e.deal_type === 'rent' && root.kind !== 'service' ? 'hidden' : ''}>${unitField(root.kind, e.deal_type, e.price_unit)}</div>
         ${field(t('country'), sel('country', state.meta.countries.map((c) => [c.code, c.name]), e.country), { req: true })}
         ${field(t('city'), `<select class="input" name="region">${await regionOpts(e.country, e.region)}</select>`, { req: true })}
       </div>
@@ -192,16 +227,33 @@ export async function listing({ params }) {
         // Yashirin "umumiy" qiymat ijaraga o'tganda soatbay narxga almashadi
         const prevUnit = form.price_unit?.tagName === 'SELECT' ? v.price_unit : undefined;
         $('[data-unit]', main).innerHTML = unitField(kind, deal, prevUnit);
+        const rentMode = deal === 'rent' && kind !== 'service';
+        $('[data-main-price]', main).hidden = rentMode;
+        $('[data-unit]', main).hidden = rentMode;
       };
       const collect = () => {
         const v = {};
         for (const el of form.elements) {
-          if (!el.name || el.disabled || el.name.startsWith('d_') || el.name === 'accept_rules') continue;
+          if (!el.name || el.disabled || el.name.startsWith('d_') || el.name.startsWith('r_') || el.name === 'accept_rules') continue;
           v[el.name] = el.type === 'checkbox' ? el.checked : el.value.trim();
         }
         v.deal_type = deal;
         for (const k of ['price', 'year', 'hours', 'mileage_km', 'power_hp', 'weight_kg', 'stock_qty', 'warranty_months', 'capacity_t']) if (k in v) v[k] = v[k].replace(/[\s ]/g, '').replace(',', '.');
         if ('compatibility' in v) v.compatibility = v.compatibility ? v.compatibility.split(',').map((s) => s.trim()).filter(Boolean) : [];
+        if (deal === 'rent' && kind !== 'service' && form.r_hour) {
+          const clean = (x) => String(x || '').replace(/[\s ]/g, '').replace(',', '.');
+          const rates = Object.fromEntries(['hour', 'shift', 'day', 'month'].map((k) => [k, clean(form[`r_${k}`].value)]).filter(([, x]) => Number(x) > 0));
+          const checked = (n) => [...form.querySelectorAll(`input[name=${n}]:checked`)].map((x) => x.value);
+          v.rent_terms = {
+            rates, shift_hours: form.r_shift_hours?.value, min: form.r_min.value || undefined, fuel: form.r_fuel.checked,
+            delivery: form.r_delivery.value || undefined, delivery_price: clean(form.r_delivery_price?.value) || undefined,
+            available_from: form.r_from.value || undefined, prepay: clean(form.r_prepay.value) || undefined,
+            payment: checked('r_pay'), areas: checked('r_area'),
+          };
+          // Asosiy narx (qidiruv, saralash, kartochka) — smena > kun > soat > oy
+          const main = ['shift', 'day', 'hour', 'month'].find((k) => rates[k]);
+          if (main) { v.price = rates[main]; v.price_unit = main === 'month' ? 'total' : main; } else v.price = '';
+        }
         if (form.d_pickup || form.d_local) {
           const d = { pickup: form.d_pickup?.value.trim(), local: form.d_local?.value.trim(), national: form.d_national?.value.trim(), payment: form.d_payment?.value.trim() };
           v.delivery = Object.values(d).some(Boolean) ? d : null;
@@ -241,8 +293,20 @@ export async function listing({ params }) {
 
       // Avtomatik saqlash (qoralama mavjud bo'lsa)
       const autosave = debounce(() => { if (id && !isActive) save({ silent: true }).catch(() => {}); }, 1500);
+      // Ijara: pullik yetkazishda narx maydoni; nom bo'sh bo'lsa marka+modeldan taklif
+      let titleTouched = Boolean(e.title);
+      form.addEventListener('change', (ev) => {
+        if (ev.target.name === 'r_delivery') $('[data-deliv-price]', main).hidden = ev.target.value !== 'paid';
+        if (deal === 'rent' && !titleTouched && ['brand', 'model', 'with_operator'].includes(ev.target.name)) {
+          const name = [form.brand?.value.trim(), form.model?.value.trim()].filter(Boolean).join(' ');
+          if (name) {
+            form.title.value = `${t('rent_title_tpl', { name })}${form.with_operator?.checked ? t('rent_title_op') : ''}`.slice(0, 80);
+            $('[data-tcount]', main).textContent = form.title.value.length;
+          }
+        }
+      });
       form.addEventListener('input', (ev) => {
-        if (ev.target.name === 'title') $('[data-tcount]', main).textContent = ev.target.value.length;
+        if (ev.target.name === 'title') { titleTouched = true; $('[data-tcount]', main).textContent = ev.target.value.length; }
         if (ev.target.name === 'description') $('[data-dcount]', main).textContent = t('desc_hint', { n: ev.target.value.length });
         ev.target.classList.remove('err');
         autosave();
@@ -272,6 +336,8 @@ export async function listing({ params }) {
         form.region.innerHTML = await regionOpts(form.country.value, '');
         const c = state.meta.countries.find((x) => x.code === form.country.value);
         if (c) form.currency.value = c.currency;
+        rentRegs = await regionsOf(form.country.value).catch(() => []);
+        if (deal === 'rent') redraw();
       });
 
       // Xaritada joy belgilash
@@ -317,6 +383,12 @@ export async function listing({ params }) {
         ev.preventDefault();
         guard(async () => {
           if (!form.accept_rules.checked) { form.accept_rules.parentElement.style.color = 'var(--red)'; return; }
+          if (deal === 'rent' && kind !== 'service' && form.r_hour && !['hour', 'shift', 'day', 'month'].some((k) => Number(String(form[`r_${k}`].value).replace(/[\s ]/g, '')) > 0)) {
+            toast(t('rent_need_rate'));
+            form.r_shift.classList.add('err');
+            form.r_shift.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+          }
           await save();
           const tier = chosenTier();
           if (isActive) { toast(t('saved'), 'ok'); go(tier ? `/my/listings?promote=${id}&tier=${tier}` : `/listing/${id}`); return; }

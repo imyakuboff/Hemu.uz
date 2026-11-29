@@ -49,6 +49,27 @@ function specRows(l) {
 }
 const table = (rows) => `<table class="spec">${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>`;
 
+// Ijara shartlari: tariflar jadvali, shartlar va ish hududlari
+function rentBox(l) {
+  const rt = l.rent_terms;
+  if (!rt) return '';
+  const rates = ['hour', 'shift', 'day', 'month'].filter((k) => rt.rates_fmt?.[k]);
+  const chips = [
+    l.facts?.with_operator ? t('with_operator') : null,
+    rt.fuel ? t('rent_fuel') : null,
+    rt.delivery === 'free' ? t('deliv_free') : rt.delivery === 'paid' ? `${t('deliv_paid')}${rt.delivery_price_fmt ? `: ${rt.delivery_price_fmt}` : ''}` : rt.delivery === 'none' ? t('deliv_none') : null,
+    rt.min ? t('min_n', { v: t(`min_${rt.min}`) }) : null,
+    rt.prepay ? t('prepay_n', { n: rt.prepay }) : null,
+    rt.available_from && rt.available_from > new Date().toISOString().slice(0, 10) ? t('free_from', { d: rt.available_from.split('-').reverse().join('.') }) : null,
+    rt.payment?.length ? `${t('rent_payment')}: ${rt.payment.map((p) => t(`pay_${p}`)).join(', ')}` : null,
+  ].filter(Boolean);
+  return `<div class="box rent-box"><h3>${icon('calendar')} ${esc(t('rent_terms'))}</h3>
+    ${rates.length ? `<div class="rates-view">${rates.map((k) => `<div><span>${esc(t(`rate_${k}`))}${k === 'shift' && rt.shift_hours ? ` · ${esc(t('n_hours', { n: rt.shift_hours }))}` : ''}</span><b>${esc(rt.rates_fmt[k])}</b></div>`).join('')}</div>` : ''}
+    ${chips.length ? `<div class="chips" style="gap:6px;margin-top:12px">${chips.map((c) => `<span class="chip-x">${esc(c)}</span>`).join('')}</div>` : ''}
+    ${rt.area_names?.length ? `<p class="small" style="margin:12px 0 0"><b>${esc(t('rent_areas'))}:</b> ${esc(rt.area_names.join(', '))}</p>` : ''}
+  </div>`;
+}
+
 function sellerCard(l, part) {
   const s = l.seller;
   const since = s.since ? t('on_since', { y: s.since }) : '';
@@ -149,6 +170,7 @@ export default async function listing({ params, query }) {
       ${gallery}
       <div style="margin-top:16px">${left}
         ${serialBox}
+        ${rentBox(l)}
         ${l.rent ? `<div class="box"><h3>${icon('calendar')} ${esc(t('calendar'))}</h3><div data-cal></div>
           ${l.is_owner ? '' : `<form data-book class="form-grid" style="margin-top:14px">
             <div><label class="lbl">${esc(t('start_date'))}</label><input class="input" type="date" name="start_date" required min="${new Date().toISOString().slice(0, 10)}"></div>

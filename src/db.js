@@ -900,6 +900,7 @@ const COLUMNS = [
   ['messages', 'attachment_name', 'TEXT'],
   ['messages', 'attachment_size', 'INTEGER'],
   ['listings', 'promoted_until', 'TEXT'],
+  ['listings', 'rent_terms', 'TEXT'], // ijara shartlari (JSON): tariflar, yoqilg'i, yetkazish, hududlar, to'lov
   ['listings', 'tier', 'TEXT'], // vip | gold | premium
   ['users', 'username', 'TEXT'], // ixtiyoriy login (asosan admin/moderator uchun): telefon o'rniga
   ['listings', 'tier_until', 'TEXT'],

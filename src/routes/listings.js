@@ -137,6 +137,7 @@ r.get('/listings/:id', (req, res, next) => {
       compatibility: parseJson(raw.compatibility, []),
       attrs: parseJson(raw.attrs, []),
       delivery: parseJson(raw.delivery, null),
+      rent_terms: parseJson(raw.rent_terms, null),
     };
   }
   res.json(out);
@@ -256,6 +257,7 @@ const RULES = {
   stock_qty: { type: 'int', min: 0, max: 1e7 },
   attrs: { type: 'array', max: 30 },
   delivery: { type: 'object' },
+  rent_terms: { type: 'object' },
   docs: { type: 'string', max: 120 },
   with_operator: { type: 'bool' },
   min_order: { type: 'string', max: 60 },
@@ -271,6 +273,31 @@ const RULES = {
   contact_email: { type: 'string', max: 120, pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ },
   accept_messages: { type: 'bool' },
 };
+
+// Ijara shartlarini tozalash: faqat ma'lum kalitlar, sonlar chegarada, hududlar shu mamlakatniki
+const RENT_MIN = ['1h', '2h', '4h', 'shift', 'day', 'week', 'month'];
+const RENT_PAY = ['cash', 'card', 'transfer', 'vat'];
+function cleanRentTerms(x, country) {
+  if (!x || typeof x !== 'object') return null;
+  const num = (n, max) => { const v = Number(String(n ?? '').replace(/[\s,]/g, '')); return Number.isFinite(v) && v > 0 && v <= max ? Math.round(v * 100) / 100 : undefined; };
+  const rates = {};
+  for (const k of ['hour', 'shift', 'day', 'week', 'month']) { const v = num(x.rates?.[k], 1e13); if (v) rates[k] = v; }
+  const out = {
+    rates,
+    shift_hours: num(x.shift_hours, 24) ? Math.round(num(x.shift_hours, 24)) : undefined,
+    min: RENT_MIN.includes(x.min) ? x.min : undefined,
+    fuel: x.fuel === true || x.fuel === 'true' || x.fuel === 1 ? true : undefined,
+    delivery: ['none', 'free', 'paid'].includes(x.delivery) ? x.delivery : undefined,
+    delivery_price: x.delivery === 'paid' ? num(x.delivery_price, 1e13) : undefined,
+    areas: Array.isArray(x.areas) ? [...new Set(x.areas.map(String))].filter((r) => isValidRegion(country, r)).slice(0, 30) : undefined,
+    prepay: num(x.prepay, 100) ? Math.round(num(x.prepay, 100)) : undefined,
+    payment: Array.isArray(x.payment) ? x.payment.filter((p) => RENT_PAY.includes(p)) : undefined,
+    available_from: /^\d{4}-\d{2}-\d{2}$/.test(String(x.available_from || '')) ? x.available_from : undefined,
+  };
+  for (const k of Object.keys(out)) if (out[k] === undefined || (Array.isArray(out[k]) && !out[k].length)) delete out[k];
+  if (!Object.keys(out.rates).length) delete out.rates;
+  return Object.keys(out).length ? out : null;
+}
 
 function prepare(req, body, existing) {
   // attrs: [{label, value}] — massiv ichidagi obyektlar alohida tekshiriladi
@@ -306,6 +333,15 @@ function prepare(req, body, existing) {
     const p = normalizePhone(v.contact_phone, v.country);
     if (!p) fail(422, 'err.invalid_phone', { contact_phone: 'invalid' });
     v.contact_phone = p.e164;
+  }
+  // Ijara shartlari: faqat ijara e'lonida; asosiy narx berilmasa — tariflardan (smena > kun > soat)
+  const deal = merged.deal_type;
+  if (v.rent_terms !== undefined || (v.deal_type && v.deal_type !== 'rent')) {
+    v.rent_terms = deal === 'rent' ? cleanRentTerms(v.rent_terms ?? parseJson(existing?.rent_terms, null), v.country) : null;
+  }
+  if (deal === 'rent' && v.rent_terms?.rates && (v.price === undefined || v.price === null || v.price === '') && !(existing?.price)) {
+    const main = ['shift', 'day', 'hour'].find((k) => v.rent_terms.rates[k]);
+    if (main) { v.price = v.rent_terms.rates[main]; v.price_unit = main; }
   }
   const currency = v.currency || existing?.currency;
   const price = v.price !== undefined ? v.price : existing?.price;

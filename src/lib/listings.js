@@ -189,8 +189,17 @@ function detail(l, ctx) {
     const { brand, model } = M.find(M.slug(l.brand), l.model && l.kind === 'equipment' ? M.slug(l.model) : null);
     if (brand) modelUrl = model ? `/model/${brand.slug}/${model.slug}` : `/model/${brand.slug}`;
   }
+  // Ijara shartlari: tariflar e'lon valyutasida formatlanadi, hududlar nomi bilan
+  const rt = l.deal_type === 'rent' ? parseJson(l.rent_terms, null) : null;
+  const rentTerms = rt ? {
+    ...rt,
+    rates_fmt: Object.fromEntries(Object.entries(rt.rates || {}).map(([k, v]) => [k, money.formatAmount(v, l.currency, lang)])),
+    delivery_price_fmt: rt.delivery_price ? money.formatAmount(rt.delivery_price, l.currency, lang) : null,
+    area_names: (rt.areas || []).map((r) => regionName(l.country, r, lang)).filter(Boolean),
+  } : null;
   return {
     model_url: modelUrl,
+    rent_terms: rentTerms,
     ...base,
     description: l.description,
     photos,
@@ -273,7 +282,8 @@ function buildWhere(q, currency, exclude = null) {
   const countries = list(q.country).map((c) => c.toUpperCase());
   if (countries.length) add(`l.country IN (${countries.map(() => '?').join(',')})`, ...countries);
   const regions = list(q.region);
-  if (regions.length) add(`l.region IN (${regions.map(() => '?').join(',')})`, ...regions);
+  // Ijara texnikasi o'z hududidan tashqari "ishlash hududlari"da ham topiladi
+  if (regions.length) add(`(l.region IN (${regions.map(() => '?').join(',')}) OR (l.deal_type = 'rent' AND (${regions.map(() => 'l.rent_terms LIKE ?').join(' OR ')})))`, ...regions, ...regions.map((r) => `%"${r}"%`));
   if (q.city) add('l.search_text LIKE ?', `%${normalizeSearch(q.city)}%`);
   const pmin = Number(q.price_min);
   const pmax = Number(q.price_max);

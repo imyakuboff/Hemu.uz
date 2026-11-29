@@ -768,3 +768,38 @@ test("elektron vizitka: /u/manzil, QR, vizitka va stiker, SEO", async () => {
   const ownView = await api('GET', `/api/v1/specialists/${mine.slug}`, { token: mech.token });
   assert.equal(ownView.body.card_key, require('../src/lib/vizitka').ownerKey(mine.slug));
 });
+
+test("ijara shartlari: tariflar, yetkazish, hududlar; hudud bo'yicha qidiruv", async () => {
+  const owner = await login('+998935554466');
+  const body = {
+    deal_type: 'rent', category: 'special', subcategory: 'excavators', title: 'JCB 3CX ijaraga — operator bilan', with_operator: true,
+    brand: 'JCB', model: '3CX', country: 'UZ', region: 'tashkent', currency: 'UZS',
+    rent_terms: {
+      rates: { hour: '250 000', shift: '1800000', day: 0, month: 'abc' }, shift_hours: 8, min: 'shift', fuel: true,
+      delivery: 'paid', delivery_price: '300000', areas: ['samarkand', 'jizzakh', 'no-such-region'], prepay: 30, payment: ['cash', 'transfer', 'bitcoin'],
+      available_from: '2030-01-15', hacker: '<script>',
+    },
+  };
+  const r = await api('POST', '/api/v1/listings', { token: owner.token, body });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const row = db.get('SELECT price, price_unit, rent_terms FROM listings WHERE id = ?', r.body.id);
+  assert.equal(Number(row.price), 1800000);
+  assert.equal(row.price_unit, 'shift');
+  const rt = JSON.parse(row.rent_terms);
+  assert.deepEqual(rt.rates, { hour: 250000, shift: 1800000 });
+  assert.equal(rt.delivery_price, 300000);
+  assert.ok(rt.areas.includes('samarkand') && !rt.areas.includes('no-such-region'));
+  assert.deepEqual(rt.payment, ['cash', 'transfer']);
+  assert.equal(rt.hacker, undefined);
+  const d = await api('GET', `/api/v1/listings/${r.body.id}`, { token: owner.token, lang: 'uz' });
+  assert.ok(d.body.rent_terms.rates_fmt.shift);
+  assert.ok(d.body.rent_terms.area_names.length >= 1);
+  assert.equal(d.body.edit.rent_terms.min, 'shift');
+  db.run(`UPDATE listings SET status = 'active' WHERE id = ?`, r.body.id);
+  const found = await api('GET', '/api/v1/listings?region=samarkand&deal_type=rent');
+  assert.ok(found.body.items.some((x) => x.id === r.body.id));
+  const notFound = await api('GET', '/api/v1/listings?region=khorezm&deal_type=rent');
+  assert.ok(!notFound.body.items.some((x) => x.id === r.body.id));
+  await api('PATCH', `/api/v1/listings/${r.body.id}`, { token: owner.token, body: { deal_type: 'sale' } });
+  assert.equal(db.get('SELECT rent_terms FROM listings WHERE id = ?', r.body.id).rent_terms, null);
+});

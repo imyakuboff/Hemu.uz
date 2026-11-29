@@ -66,9 +66,14 @@ function watch(p) {
         await p.locator('.res-chip:has(input[name=exp])').nth(2).click().catch(() => {});
         await p.selectOption('select[name=region]', { index: 1 });
         await p.fill('input[name=rate]', '150000');
+        await p.locator('.res-chip:has(input[name=brands][value=JCB])').click().catch((e) => warn('marka chip: ' + e.message));
+        await p.locator('.res-chip:has(input[name=brands][value=Komatsu])').click().catch(() => {});
+        await p.fill('input[name=brands_other]', 'Bobcat');
+        await p.fill('form input[name=city]', 'Chirchiq');
         await p.click('.res-submit button'); await sleep(2500);
         note(`saqlangandan keyin manzil: ${p.url().replace(LOCAL, '')}`);
         await check(p, `l-${dev}-profil-ega`, errs);
+        note(`profil matni: marka JCB=${await p.locator('main :text("JCB")').count()} Bobcat=${await p.locator('main :text("Bobcat")').count()} shahar=${await p.locator('main :text("Chirchiq")').count()}`);
         note(`vizitka bloki: ${await p.locator('.viz').count()} yuklab olish tugmalari: ${await p.locator('.viz a[download]').count()}`);
         const dl = await p.locator('.viz a[download]').first().getAttribute('href').catch(() => null);
         if (dl) { const r = await fetch(LOCAL + dl); note(`vizitka yuklab olish: ${r.status} ${r.headers.get('content-type')}`); }
@@ -92,6 +97,7 @@ function watch(p) {
         note(`vakansiyalar soni: ${await p.locator('.order').count()} url=${p.url().replace(LOCAL, '')}`);
         // Boshqa profilni ko'rish: telefon va yozish
         await p.goto(`${LOCAL}/mechanic`, { waitUntil: 'load' }); await sleep(1500);
+        note(`lokal kartalar havolalari: ${(await p.locator('a.person').evaluateAll((a) => a.slice(0, 4).map((x) => x.getAttribute('href')))).join(' ')}`);
         const other = p.locator('a.person').first(); await other.click().catch(() => {}); await sleep(1500);
         await p.locator('[data-phone]').click().catch(() => {}); await sleep(1200);
         note(`telefon ochildi: ${await p.locator('a[href^="tel:"]').count()}`);

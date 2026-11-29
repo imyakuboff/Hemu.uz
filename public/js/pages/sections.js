@@ -216,8 +216,8 @@ export async function specialist({ params }) {
         <h1>${esc(p.headline)}</h1>
             <div class="sp-name">${esc(p.name || '')}${p.location.city || p.location.region_name ? ` <span>· ${icon('pin')} ${esc([p.location.city, p.location.region_name, p.location.country_name].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', '))}</span>` : ''}</div>
         <div class="sp-stats">
+          ${rateText(p) ? `<div class="sp-rate"><b>${esc(rateText(p))}</b><small>${esc(t('price'))}</small></div>` : ''}
           ${p.experience_years ? `<div><b>${esc(t('sp_years', { n: p.experience_years }))}</b><small>${esc(t('sp_exp'))}</small></div>` : ''}
-          ${rateText(p) ? `<div><b>${esc(rateText(p))}</b><small>${esc(t('price'))}</small></div>` : ''}
           ${p.reviews_count ? `<div><b>★ ${String(p.rating).replace('.', ',')}</b><small>${esc(t('reviews', { n: p.reviews_count }))}</small></div>` : ''}
           <div><b>${num(p.views || 0)}</b><small>${esc(t('sp_views'))}</small></div>
         </div>

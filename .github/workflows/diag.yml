@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: main, path: app }
+        with: { ref: seller-work, path: app }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Lokal nusxa
@@ -26,7 +26,7 @@ jobs:
           nohup node --disable-warning=ExperimentalWarning src/server.js > /tmp/app.log 2>&1 &
           for i in $(seq 30); do curl -s localhost:4799/health >/dev/null && break; sleep 1; done
       - run: npm i --no-save playwright@1.48.2 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-      - run: node .github/diag/audit.js; grep -iE "error" /tmp/app.log | grep -v Experimental | tail -5 | sed 's/^/::notice::app-log /'
+      - run: node .github/diag/audit2.js; grep -iE "error" /tmp/app.log | grep -v Experimental | tail -5 | sed 's/^/::notice::app-log /'
       - run: |
           git config user.name Claude; git config user.email noreply@anthropic.com
           cp -r shots /tmp/sh && rm -rf app && git checkout --orphan shots && git rm -rfq . && rm -rf shots && cp /tmp/sh/* . && git add -A && git commit -qm shots && git push -f origin shots

@@ -71,7 +71,7 @@ export async function work({ query }) {
       ${d.region_name ? `<div class="seg-chips"><a class="chip ${d.scope === 'near' ? 'on' : ''}" href="${nav({ scope: undefined })}">${icon('pin')} ${esc(d.region_name)}</a><a class="chip ${d.scope === 'all' ? 'on' : ''}" href="${nav({ scope: 'all' })}">${esc(t('work_all_country'))}</a></div>` : ''}
       <div class="seg-chips">${[['', 'work_p_all'], ['today', 'work_p_today'], ['week', 'work_p_week']].map(([v, k]) => `<a class="chip ${(d.period === 'all' ? '' : d.period) === v ? 'on' : ''}" href="${nav({ period: v || undefined })}">${esc(t(k))}</a>`).join('')}</div>
     </div>
-    <div class="results-head"><h2>${esc(t('found_n', { n: num(d.total) }))}</h2></div>
+    <div class="results-head"><h2>${esc(t('work_found', { n: num(d.total) }))}</h2></div>
     ${d.items.length ? d.items.map(itemHtml).join('') : `<div class="box empty">${icon(driver ? 'truck' : 'wrench')}<h3>${esc(t('work_empty'))}</h3><p class="muted small">${esc(t(d.scope === 'near' ? 'work_empty_near' : 'work_empty_sub'))}</p>${d.scope === 'near' ? `<a class="btn btn-soft btn-sm" style="margin-top:10px" href="${nav({ scope: 'all' })}">${esc(t('work_all_country'))}</a>` : ''}</div>`}
     ${pager(d.page, d.pages, (pg) => `${path}${qs({ ...q, page: pg })}`)}`;
   return {

@@ -79,7 +79,7 @@ function listingInsight(l, lang = 'uz', currency = 'USD') {
   const tips = [];
   if (market && market.pct >= 10) tips.push({ key: 'tip_price_high', params: { pct: market.pct, median: market.median }, level: 'warn' });
   if (!l.price && l.deal_type !== 'service') tips.push({ key: 'tip_no_price', level: 'warn' });
-  if (photos < 3) tips.push({ key: 'tip_photos', params: { n: photos }, level: 'warn' });
+  if (l.kind === 'part' ? photos < 2 : photos < 3) tips.push({ key: l.kind === 'part' ? 'tip_photos_part' : 'tip_photos', params: { n: photos }, level: 'warn' });
   else if (photos < 6 && l.kind === 'equipment') tips.push({ key: 'tip_more_photos', params: { n: photos } });
   if (week.views >= 15 && week.phones === 0) tips.push({ key: 'tip_no_calls', params: { n: week.views } });
   if (avg !== null && week.views < avg * 0.5 && bumpedDays >= 3) tips.push({ key: 'tip_bump', params: { avg: Math.round(avg) } });
@@ -106,7 +106,7 @@ function sellerSummary(userId, lang, currency) {
   const week = weekStats(rows.map((l) => l.id));
   const items = rows.map((l) => ({ ...listingInsight(l, lang, currency), title: l.title }));
   const pricey = items.filter((x) => x.market && x.market.pct >= 10).length;
-  const fewPhotos = items.filter((x) => x.photos < 3).length;
+  const fewPhotos = items.filter((x) => x.tips.some((tp) => tp.key.startsWith('tip_photos'))).length;
   const noCalls = items.filter((x) => x.week.views >= 15 && x.week.phones === 0).length;
   // Eng ko'p e'tibor kerak bo'lganlar: ogohlantirish soni, keyin ko'rish
   const attention = items

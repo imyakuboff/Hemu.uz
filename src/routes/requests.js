@@ -149,7 +149,7 @@ const SKILL_WORDS = {
   transmission: ['korobk', 'kpp', 'transmis', 'stsepl', 'mufta', 'reduktor', 'most'],
   undercarriage: ['gusenit', 'katok', 'yurish', 'hodov', 'lenivet', 'zvezdoch'],
   welding: ['payvand', 'svark', 'kovsh', 'treshin', 'yoriq'],
-  diagnostics: ['diagnost', 'oshibk', 'hato', 'skaner', 'kompyuter', 'ne zavod', 'yurmay', 'ishlamay'],
+  diagnostics: ['diagnost', 'oshibk', 'hato kod', 'skaner', 'kompyuter', 'chek engine'],
   ac: ['kondits', 'konditsioner', 'kondisioner', 'freon', 'pech'],
   tires: ['shina', 'balon', 'gildirak', 'kolesa', 'kolyos', 'vulkan'],
 };

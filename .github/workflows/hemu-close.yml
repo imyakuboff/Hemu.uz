@@ -1,0 +1,60 @@
+# Hemu'ni yopish (egasi so'ragan). 1-bosqich: to'liq zaxira va bog'liqlik tekshiruvi. Bu bosqichda hech narsa o'chirilmaydi.
+# MovexGo, tg-voice va boshqa loyihalarga tegilmaydi. Sirlar va IP chiqarilmaydi.
+name: Hemu yopish
+
+on:
+  push:
+    branches: [claude/compassionate-wright-se5acb]
+    paths: ['.github/workflows/hemu-close.yml']
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: SSH kalitini tayyorlash
+        env:
+          RAW_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          [ -n "$RAW_KEY" ] || { echo "::error::SSH_KEY yo'q"; exit 1; }
+          K=$(printf '%s' "$RAW_KEY" | tr -d '\r')
+          if ! printf '%s' "$K" | grep -q 'BEGIN OPENSSH PRIVATE KEY'; then K=$(printf '%s' "$K" | tr -d ' \n\t' | base64 -d 2>/dev/null || true); fi
+          BODY=$(printf '%s' "$K" | sed -e 's/.*-----BEGIN OPENSSH PRIVATE KEY-----//' -e 's/-----END OPENSSH PRIVATE KEY-----.*//' | tr -d ' \n\t\r')
+          printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----\n' "$(printf '%s' "$BODY" | fold -w 70)" > ~/k && chmod 600 ~/k
+
+      - name: Zaxira va tekshiruv
+        env:
+          HOST: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
+        run: |
+          ssh -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR root@"$HOST" 'bash -s' <<'REMOTE'
+          set -uo pipefail; umask 077
+          A=/opt/hemu; U=$(stat -c %U $A/package.json); B=/root/hemu-final; mkdir -p $B
+          echo "== Zaxira"
+          DB=$(grep -E '^DB_DATABASE=' $A/laravel/.env | cut -d= -f2 | tr -d '"\r '); echo "baza nomi hemu: $([ "$DB" = hemu ] && echo ha || echo YOQ)"
+          (cd /tmp && sudo -u postgres pg_dump -Fc hemu) > $B/hemu-pg.dump && echo "pg_dump: $(du -h $B/hemu-pg.dump | cut -f1), jadval nusxalari: $(pg_restore -l $B/hemu-pg.dump | grep -c 'TABLE DATA')"
+          echo "bazadagi jadvallar: $(cd /tmp; sudo -u postgres psql -Atqc "select count(*) from pg_tables where schemaname not in ('pg_catalog','information_schema')" hemu)"
+          tar czf $B/hemu-files.tgz -C /opt hemu; echo "tar kodi: $?"; tar tzf $B/hemu-files.tgz >/dev/null && echo "arxiv butun: $(du -h $B/hemu-files.tgz | cut -f1), fayllar $(tar tzf $B/hemu-files.tgz | grep -vc '/$') / $(find $A ! -type d | wc -l)"
+          CF=$(ls -d /etc/nginx/sites-available/hemu* /etc/nginx/sites-enabled/hemu* /etc/nginx/conf.d/hemu* /etc/php/8.3/fpm/pool.d/hemu* /etc/cron.d/hemu* /etc/systemd/system/hemu* /usr/local/bin/hemu* 2>/dev/null); echo "$CF"
+          tar czf $B/hemu-config.tgz $CF 2>/dev/null; tar tzf $B/hemu-config.tgz | wc -l | sed 's/^/sozlama fayllari zaxirada: /'
+          (cd $B && sha256sum hemu-* > SHA256 && sha256sum -c --quiet SHA256 && echo "nazorat summasi togri")
+          echo "== Bogliqlik"
+          echo "egasi hemu foydalanuvchisi: $([ "$U" = hemu ] && echo ha || echo "yoq")"
+          echo "shu foydalanuvchining Hemu'dan tashqari jarayonlari:"; for p in $(pgrep -u "$U"); do c=$(readlink /proc/$p/cwd); e=$(tr '\0' ' ' < /proc/$p/cmdline | cut -c1-60); echo "$c $e" | grep -qi hemu || echo "  $c | $e"; done
+          echo "shu foydalanuvchining /opt/hemu'dan tashqari papkalari:"; find /opt /var/www /srv /home -maxdepth 2 -user "$U" ! -path '/opt/hemu*' 2>/dev/null | head
+          echo "Hemu papkasini ochib turgan begona jarayonlar:"; for d in /proc/[0-9]*; do o=$(stat -c %U $d 2>/dev/null); [ "$o" = "$U" ] && continue; { readlink $d/cwd; readlink $d/fd/* ; } 2>/dev/null | grep -q '^/opt/hemu' && echo "  $o $(cat $d/comm)"; done
+          echo "Hemu'ga murojaat qiladigan boshqa tizim fayllari:"; grep -rlsE '/opt/hemu|hemu\.uz|hemu-|127\.0\.0\.1:47(00|10|11)' /etc/nginx /etc/systemd/system /etc/cron* /var/spool/cron /etc/php /etc/redis | grep -v '/hemu'
+          echo "boshqa loyiha sozlamalarida Hemu izi:"; timeout 40 grep -rlsIE '/opt/hemu|hemu\.uz' --include='*.env' --include='.env*' --include='*.json' --include='*.conf' --include='*.yml' --include='*.service' --exclude-dir=node_modules --exclude-dir=vendor --exclude-dir=.git $(ls -d /opt/* /var/www/* /srv/* /home/* 2>/dev/null | grep -v '/hemu') 2>/dev/null | head; find /opt /var/www /srv /home -maxdepth 4 -type l -lname '*hemu*' 2>/dev/null | grep -v '^/opt/hemu' | head
+          echo "hemu-security.conf zonalarini boshqa saytlar ishlatishi:"; for z in $(grep -hoE 'zone=[a-z_0-9]+' /etc/nginx/conf.d/hemu* 2>/dev/null | cut -d= -f2 | sort -u); do grep -lsE "zone=$z\b|limit_conn $z\b" /etc/nginx/sites-available/* /etc/nginx/nginx.conf /etc/nginx/conf.d/* | grep -v '/hemu' | sed "s/^/  $z: /"; done
+          echo "hemu nginx fayllaridagi domenlar:"; grep -hE '^\s*server_name' /etc/nginx/sites-available/hemu* | sort -u
+          echo "sertifikat domenlari:"; certbot certificates 2>/dev/null | grep -E 'Certificate Name|Domains'
+          echo "Postgres bazalari:"; (cd /tmp; sudo -u postgres psql -Atqc "select datname||' ('||pg_get_userbyid(datdba)||')' from pg_database where not datistemplate")
+          echo "Redis kalitlar:"; redis-cli info keyspace 2>/dev/null | grep '^db'; echo "redis ulanishlari: $(redis-cli client list 2>/dev/null | grep -vc 'cmd=client')"
+          echo "nginx: $(nginx -t 2>&1 | tail -1)"; df -h / | awk 'NR==2{print "disk bosh: "$4}'
+          REMOTE

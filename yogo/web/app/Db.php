@@ -8,6 +8,8 @@ final class Db {
         if (self::$pdo) return self::$pdo;
         self::$pg = str_starts_with(env('DB_DSN'), 'pgsql:'); $o = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false];
         if (!self::$pg) $o[PDO::MYSQL_ATTR_INIT_COMMAND] = "SET time_zone='+00:00', sql_mode='STRICT_ALL_TABLES,NO_ENGINE_SUBSTITUTION'";
+        // Uzoqdagi baza (Supabase): so'rov bitta borish-kelishda, ulanish so'rovlar orasida saqlanadi
+        else $o += [PDO::PGSQL_ATTR_DISABLE_PREPARES => true, PDO::ATTR_PERSISTENT => PHP_SAPI !== 'cli'];
         $p = new PDO(env('DB_DSN'), env('DB_USER'), env('DB_PASS'), $o);
         // Jadvallar alohida "yogo" sxemasida: Supabase ochiq API faqat "public" ni ko'rsatadi
         if (self::$pg) $p->exec("SET TIME ZONE 'UTC'; SET search_path TO yogo");

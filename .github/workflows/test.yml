@@ -77,6 +77,8 @@ jobs:
           php -i | grep -E "memory_limit|variables_order|opcache.enable_cli"
           node -e "console.log('node', require('crypto').scryptSync('Hemu2026','abcd1234',64,{N:16384,r:8,p:1}).toString('hex').slice(0,32))"
           php -r 'require "vendor/autoload.php"; echo "php  ", substr(bin2hex(App\Hemu\Scrypt::hash("Hemu2026","abcd1234")),0,32), "\n";'
+          php -r 'require "vendor/autoload.php"; $p=new PDO("sqlite:/tmp/diag.db"); $h=$p->query("select password_hash from users where id=2")->fetchColumn(); $x=explode("$",$h); $want=base64_decode($x[2]); $got=App\Hemu\Scrypt::hash("Hemu2026", base64_decode($x[1]), strlen($want)); echo "salt ", bin2hex(base64_decode($x[1])), "\nwant ", bin2hex($want), "\ngot  ", bin2hex($got), "\n";'
+          node -e "const h=require('node:sqlite');const d=new h.DatabaseSync('/tmp/diag.db');const s=d.prepare('select password_hash from users where id=2').get().password_hash.split('\$');console.log('nodegot', require('crypto').scryptSync('Hemu2026',Buffer.from(s[1],'base64'),64).toString('hex'))"
           php -r '$p=new PDO("sqlite:/tmp/diag.db"); print_r($p->query("select id, phone, substr(password_hash,1,20) h from users where phone like \"+99890123%\"")->fetchAll(PDO::FETCH_ASSOC));'
           tail -c 3000 storage/logs/laravel.log 2>/dev/null || true
           tail -20 /tmp/php.log

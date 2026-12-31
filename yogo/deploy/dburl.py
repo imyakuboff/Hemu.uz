@@ -2,13 +2,19 @@
 import os, re, sys
 from urllib.parse import quote
 
-u = os.environ.get("DB_URL", "").strip().strip("\"'")
-if not u:
+raw = os.environ.get("DB_URL", "").strip()
+if not raw:
     sys.exit(0)  # baza hali berilmagan
-m = re.fullmatch(r"postgres(?:ql)?://([^:/@]+):(.+)@([^@/:]+):(\d+)/([^?]+)(?:\?.*)?", u)
+# Atrofidagi ortiqcha matn (YOGO_DB_URL=, psql, qo'shtirnoq, qator uzilishi) tashlab yuboriladi
+u = re.sub(r"[\r\n\t]+", "", raw)
+m = re.search(r"postgres(?:ql)?://\s*([^:/@\s]+):(.+)@([a-z0-9.-]+)(?::(\d+))?(?:/([A-Za-z0-9_]+))?", u, re.I)
 if not m:
-    sys.exit("::error::YOGO_DB_URL noto'g'ri: postgresql://... ko'rinishidagi to'liq manzil kerak")
-user, pw, host, port, db = m.groups()
+    # Qiymat chiqarilmaydi, faqat nimasi yetishmasligi
+    has = {"postgresql:// boshi": re.search(r"postgres(ql)?://", u, re.I), "@ belgisi": "@" in u, "pooler.supabase.com": "pooler.supabase.com" in u, "https:// (sayt manzili)": "https://" in u,
+           "parol o'rni (foydalanuvchi:parol@)": re.search(r"//[^/@]+:[^@]+@", u), "[YOUR-PASSWORD]": "YOUR-PASSWORD" in u.upper(), "psql -h ko'rinishi": re.search(r"-h\s", raw), "bo'sh joy": " " in raw}
+    sys.exit("::error::YOGO_DB_URL noto'g'ri: postgresql://... ko'rinishidagi to'liq manzil kerak. Ichida: " + ", ".join(f"{k}: {'bor' if v else 'YOQ'}" for k, v in has.items()))
+user, pw, host, _, db = m.groups()
+db = db or "postgres"
 if "YOUR-PASSWORD" in pw.upper():
     sys.exit("::error::YOGO_DB_URL ichida [YOUR-PASSWORD] o'rniga haqiqiy parolni yozing")
 if pw[0] == "[" and pw[-1] == "]":

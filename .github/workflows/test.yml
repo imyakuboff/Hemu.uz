@@ -75,6 +75,9 @@ jobs:
           sleep 2
           curl -s -i -H 'Content-Type: application/json' -d '{"phone":"+998901234567","password":"Hemu2026"}' 127.0.0.1:4799/api/v1/auth/login | head -c 1500; echo
           php -i | grep -E "memory_limit|variables_order|opcache.enable_cli"
+          node -e "console.log('node', require('crypto').scryptSync('Hemu2026','abcd1234',64,{N:16384,r:8,p:1}).toString('hex').slice(0,32))"
+          php -r 'require "vendor/autoload.php"; echo "php  ", substr(bin2hex(App\Hemu\Scrypt::hash("Hemu2026","abcd1234")),0,32), "\n";'
+          php -r '$p=new PDO("sqlite:/tmp/diag.db"); print_r($p->query("select id, phone, substr(password_hash,1,20) h from users where phone like \"+99890123%\"")->fetchAll(PDO::FETCH_ASSOC));'
           tail -c 3000 storage/logs/laravel.log 2>/dev/null || true
           tail -20 /tmp/php.log
       - name: PostgreSQL — migratsiya va SQLite'dan ko'chirish

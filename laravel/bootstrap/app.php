@@ -29,6 +29,15 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [\App\Http\Middleware\HemuContext::class]);
         $middleware->trustProxies(at: '*');
+        // Sayt uchun Laravel sessiyalari/cookie/CSRF kerak emas (o'z tokenlarimiz bor) — yengilroq va "sessions" jadvali bilan to'qnashmaydi
+        $middleware->removeFromGroup('web', [
+            \Illuminate\Session\Middleware\StartSession::class,
+            \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+            \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+            \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+            \Illuminate\Cookie\Middleware\EncryptCookies::class,
+            \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) use ($apiError): void {
         $exceptions->dontReport(ApiError::class);

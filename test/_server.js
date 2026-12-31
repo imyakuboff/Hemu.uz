@@ -18,7 +18,7 @@ async function start(dbFile) {
   const env = {
     ...process.env,
     APP_ENV: 'testing', APP_DEBUG: 'false', DB_CONNECTION: 'sqlite', DB_DATABASE: dbFile,
-    CACHE_STORE: 'file', CACHE_PREFIX: `t${port}_`, LOG_CHANNEL: 'stderr', PHP_CLI_SERVER_WORKERS: '4',
+    CACHE_STORE: 'file', CACHE_PATH: path.join(require("node:os").tmpdir(), `hemu-cache-${Date.now()}-${port}`), LOG_CHANNEL: 'stderr', PHP_CLI_SERVER_WORKERS: '4',
   };
   const child = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', path.join(root, 'public'), path.join(root, 'public', 'index.php')], { env, stdio: ['ignore', 'ignore', 'pipe'] });
   child.stderr.on('data', (d) => { const s = String(d); if (!/Accepted|Closing|\[200\]|\[20\d\]|\[30\d\]|\[4\d\d\]|Development Server|started/.test(s)) process.stderr.write(`[php] ${s}`); });

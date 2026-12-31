@@ -366,4 +366,4 @@ function save(key, lang, text) {
   settings.setRaw('pages', s);
 }
 
-module.exports = { KEYS, LANGS, get, all, save };
+module.exports = { KEYS, LANGS, get, all, save, DEFAULTS };

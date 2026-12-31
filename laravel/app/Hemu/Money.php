@@ -151,4 +151,27 @@ class Money
             Db::run('UPDATE listings SET price_usd = price / ? WHERE currency = ? AND price IS NOT NULL', $r, $code);
         }
     }
+
+    // O'zbekiston Markaziy banki kurslari
+    public static function syncFromCbu(): array
+    {
+        $r = \Illuminate\Support\Facades\Http::timeout(10)->get(Cfg::get('ratesUrl'));
+        if (!$r->successful()) throw new \RuntimeException('CBU HTTP ' . $r->status());
+        $uzs = [];
+        foreach ($r->json() ?? [] as $x) $uzs[$x['Ccy']] = (float) $x['Rate'] / (float) (($x['Nominal'] ?? null) ?: 1);
+        if (empty($uzs['USD'])) throw new \RuntimeException('CBU: USD kursi topilmadi');
+        $up = [];
+        Db::tx(function () use ($uzs, &$up) {
+            self::setRate('UZS', $uzs['USD'], 'cbu.uz');
+            $up['UZS'] = $uzs['USD'];
+            foreach (Geo::currencyCodes() as $c) {
+                if ($c === 'USD' || $c === 'UZS' || empty($uzs[$c])) continue;
+                $v = $uzs['USD'] / $uzs[$c];
+                self::setRate($c, $v, 'cbu.uz');
+                $up[$c] = $v;
+            }
+        });
+        self::recomputeUsdPrices();
+        return $up;
+    }
 }

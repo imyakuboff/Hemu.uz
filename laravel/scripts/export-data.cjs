@@ -29,6 +29,7 @@ for (const l of i18n.LANGS) {
   weekdays[l] = [0, 1, 2, 3, 4, 5, 6].map((d) => f.format(new Date(Date.UTC(2023, 0, 1 + d))));
 }
 const out = {
+  pages_defaults: require('../../src/lib/pages').DEFAULTS,
   weekdays,
   legal: legalOut,
   legal_fields: legal.FIELDS,

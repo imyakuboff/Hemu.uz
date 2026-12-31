@@ -189,7 +189,7 @@ export default async function listing({ params, query }) {
       <div class="side-card" style="padding:14px 16px">
         <div class="tool-row" style="margin:0">
           <button class="btn btn-primary btn-sm" data-share>${icon('send')} ${esc(t('share'))}</button>
-          ${!part && l.kind !== 'material' && l.deal_type === 'sale' && l.price.amount ? `<button class="btn btn-soft btn-sm" data-leasing>${icon('calc')} ${esc(t('leasing_calc'))}</button>` : ''}
+          ${l.leasing && !part && l.kind !== 'material' && l.deal_type === 'sale' && l.price.amount ? `<button class="btn btn-soft btn-sm" data-leasing>${icon('calc')} ${esc(t('leasing_calc'))}</button>` : ''}
           ${l.kind === 'equipment' ? `<button class="btn btn-soft btn-sm" data-cmp="${l.id}">${icon('scale')} ${esc(t('compare'))}</button>` : ''}
           ${!l.is_owner ? `<button class="btn btn-ghost btn-sm" data-report>${icon('flag')} ${esc(t('report'))}</button>` : ''}
         </div>

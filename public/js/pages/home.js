@@ -70,7 +70,6 @@ const TILES = [
 ];
 // Foydali takliflar: [manzil, nom kaliti, rang, belgi, rasm]
 const OFFERS = [
-  ['/catalog?leasing=1', 'of_leasing', 'mint', 'calc', ''],
   ['/transportrental?with_operator=1', 'of_operator', 'orange', 'user', ''],
   ['/catalog?verified=1', 'of_verified', 'blue', 'shield', ''],
   ['/catalog?period_days=1', 'of_today', 'violet', 'calendar', ''],

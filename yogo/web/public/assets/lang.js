@@ -337,6 +337,38 @@ sentabr|сентября|September
 oktabr|октября|October
 noyabr|ноября|November
 dekabr|декабря|December
-Avtopark badali|Плата автопарка|Fleet fee`;
+Avtopark badali|Плата автопарка|Fleet fee
+Buyurtmalar|Заказы|Orders
+Pul|Деньги|Money
+Muloqot|Общение|Messages
+Reyting|Рейтинг|Rating
+Yana {n} ta buyurtma|Ещё заказов: {n}|{n} more orders
+kuniga {n} soatgacha|до {n} часов в день|up to {n} hours a day
+Bugun Go yig‘ish mumkin|Сегодня можно копить Go|Earn Go today
+Posilka|Посылка|Parcel
+Yangi yetkazish|Новая доставка|New delivery
+Olish|Забрать|Pick up
+Topshirish|Вручить|Drop off
+Posilkani olishga boring|Езжайте за посылкой|Head to pickup
+Posilkani oling|Заберите посылку|Collect the parcel
+Posilkani yetkazing|Доставьте посылку|Deliver the parcel
+Posilkani oldim|Посылку забрал|Parcel collected
+Topshirdim|Вручил|Delivered
+Yuboruvchi|Отправитель|Sender
+Yakunlash uchun surat kerak|Для завершения нужно фото|A photo is needed to finish
+Yuboruvchidan kodni so‘rang|Спросите код у отправителя|Ask the sender for the code
+Yechish mumkin: {s}|Доступно {s}|Available: {s}
+Kutmang, hoziroq so‘rov yuboring|Не откладывайте, отправьте запрос|Request a payout now
+Hisobni to‘ldiring|Пополните счёт|Top up your balance
+Komissiya shu hisobdan olinadi|С него списывается комиссия|Commission is taken from it
+Ulanmagan|Не подключена|Not active
+Faol buyurtma|Активный заказ|Active order
+Buyurtma bo‘yicha tezkor savollar|Быстрые вопросы по заказу|Quick questions about an order
+Murojaatlar va telefon|Обращения и телефон|Tickets and phone
+Xizmat xabarlari|Сообщения сервиса|Service messages
+Harakatlanish turi|Тип передвижения|Way of travel
+Tanlangan|Выбранный|Selected
+Istalgan payt almashtirish mumkin|Можно сменить в любой момент|Can be changed at any time
+{n} km gacha buyurtmalar keladi|Будут заказы до {n} км|You get orders up to {n} km`;
 const M = Object.fromEntries(D.split('\n').map(l => { const [k, ...v] = l.split('|'); return [k, v]; }));
 export const t = s => S.lang === 'uz' ? s : M[s]?.[S.lang === 'ru' ? 0 : 1] ?? s;

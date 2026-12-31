@@ -46,16 +46,19 @@ import androidx.compose.ui.unit.sp
 
 /** Ranglar: kulrang fon, oq kartalar, yorqin ko'k va yashil tugmalar */
 class Colors(val dark: Boolean) {
-    val blue = Color(0xFF406FE5); val navy = Color(0xFF14172B); val yellow = Color(0xFFFEC50C); val cyan = Color(0xFF38C8EA); val go = Color(0xFF3F9A22)
+    private val co = App.role == "courier" // kuryer: sariq tugmalar, iliq kulrang kartalar
+    val blue = Color(if (co) 0xFF3F60E3 else 0xFF406FE5); val navy = Color(0xFF14172B); val yellow = Color(if (co) 0xFFFFE135 else 0xFFFEC50C); val cyan = if (co) blue else Color(0xFF38C8EA); val go = Color(0xFF3F9A22)
     val hero = Brush.linearGradient(listOf(Color(0xFF7440AE), Color(0xFF3F63D8), Color(0xFF137FA6)))
     /** Safar sarlavhasi: havo rangdan binafshaga; hamyon: ko'k */
     val ride = Brush.linearGradient(listOf(Color(0xFF1C7E9A), Color(0xFF4A5AA0), Color(0xFF6A3F9C)))
     val purse = Brush.verticalGradient(listOf(Color(0xFF5B93F2), Color(0xFF5A6BEB), Color(0xFF6A5BE8)))
     val chip = Brush.linearGradient(listOf(Color(0xFF9A5CF0), Color(0xFF5B7CF0), Color(0xFF38C0EA)))
-    val page = if (dark) Color(0xFF0E1017) else Color(0xFFF0F1F2)
+    val page = if (dark) Color(0xFF0E1017) else Color(if (co) 0xFFEFEEEB else 0xFFF0F1F2)
     val card = if (dark) Color(0xFF1B1E29) else Color.White
-    val soft = if (dark) Color(0xFF2A2E3C) else Color(0xFFF0F1F2)
-    val softOn = if (dark) Color(0xFF2B3A66) else Color(0xFFE4EBFC)
+    val soft = if (dark) Color(0xFF2A2E3C) else Color(if (co) 0xFFF5F4F2 else 0xFFF0F1F2)
+    /** Tanlangan narsa chegarasi */
+    val pick get() = if (co) ink else blue
+    val softOn = if (dark) Color(0xFF2B3A66) else if (co) Color.White else Color(0xFFE4EBFC)
     val field = soft
     val ink = if (dark) Color(0xFFF2F3F7) else Color(0xFF16181D)
     val muted = if (dark) Color(0xFFA0A6B5) else Color(0xFF70757F)
@@ -102,7 +105,7 @@ private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "m
 }
 
 @Composable fun Btn(s: String, m: Modifier = Modifier, kind: String = "p", icon: String? = null, enabled: Boolean = true, on: () -> Unit) {
-    val bg = when (kind) { "p" -> C.blue; "d" -> C.redSoft; "y" -> C.yellow; "g" -> C.go; else -> C.soft }; val fg = when (kind) { "p", "g" -> Color.White; "d" -> C.red; "y" -> C.navy; else -> C.ink }
+    val kind = if (kind == "p" && App.role == "courier") "y" else kind; val bg = when (kind) { "p" -> C.blue; "d" -> C.redSoft; "y" -> C.yellow; "g" -> C.go; else -> C.soft }; val fg = when (kind) { "p", "g" -> Color.White; "d" -> C.red; "y" -> C.navy; else -> C.ink }
     Button(on, m.heightIn(min = 52.dp), enabled, RoundedCornerShape(14.dp), ButtonDefaults.buttonColors(bg, fg, bg.copy(alpha = .5f), fg.copy(alpha = .6f)), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
         if (icon != null) { Ico(icon, 20.dp); Spacer(Modifier.width(8.dp)) }; Txt(s, size = 16.sp, w = FontWeight.SemiBold)
     }
@@ -112,7 +115,7 @@ private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "m
 @Composable fun Tile(m: Modifier = Modifier, bg: Color = C.soft, pad: Dp = 16.dp, on: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
     Column(m.clip(RoundedCornerShape(16.dp)).background(bg).then(if (on != null) Modifier.clickable(role = Role.Button, onClick = on) else Modifier).padding(pad), content = content)
 @Composable fun Chip(s: String, sel: Boolean = false, m: Modifier = Modifier, on: () -> Unit) =
-    Surface(on, m.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp), color = if (sel) C.softOn else C.card, contentColor = C.ink, border = BorderStroke(if (sel) 2.dp else 1.dp, if (sel) C.blue else C.line)) { Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) { Txt(s, size = 14.sp, w = FontWeight.Medium) } }
+    Surface(on, m.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp), color = if (sel) C.softOn else C.card, contentColor = C.ink, border = BorderStroke(if (sel) 2.dp else 1.dp, if (sel) C.pick else C.line)) { Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) { Txt(s, size = 14.sp, w = FontWeight.Medium) } }
 @Composable fun Tag(s: String, bg: Color = C.soft, fg: Color = C.ink) = Txt(s, Modifier.background(bg, RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 3.dp), 12.sp, FontWeight.SemiBold, fg)
 @Composable fun Field(v: String, label: String, m: Modifier = Modifier, type: KeyboardType = KeyboardType.Text, lines: Int = 1, on: (String) -> Unit) =
     OutlinedTextField(v, on, m.fillMaxWidth(), label = { Text(label, letterSpacing = 0.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = lines == 1, minLines = lines, keyboardOptions = KeyboardOptions(keyboardType = type), shape = RoundedCornerShape(14.dp), textStyle = TextStyle(fontSize = 16.sp, color = C.ink, fontFamily = INTER),
@@ -167,7 +170,7 @@ private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "m
         CompositionLocalProvider(LocalContentColor provides if (hero != null) Color.White else C.ink) {
             Column(if (hero != null) Modifier.background(C.purse) else Modifier.background(C.card)) {
                 Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp).heightIn(min = 48.dp), Alignment.Center) {
-                    if (back != null) IcoBtn("back", T("Orqaga"), Modifier.align(Alignment.CenterStart), Color.Transparent, LocalContentColor.current, on = back); Txt(title, Modifier.padding(horizontal = 52.dp), 18.sp, FontWeight.Medium, max = 1); Row(Modifier.align(Alignment.CenterEnd), content = tools)
+                    if (back != null) IcoBtn("back", T("Orqaga"), Modifier.align(Alignment.CenterStart), Color.Transparent, LocalContentColor.current, on = back); if (back != null) Txt(title, Modifier.padding(horizontal = 52.dp), 18.sp, FontWeight.Medium, max = 1) else Txt(title, Modifier.align(Alignment.CenterStart).padding(start = 12.dp, end = 170.dp), 18.sp, FontWeight.Medium, max = 2); Row(Modifier.align(Alignment.CenterEnd), content = tools)
                 }
                 if (hero != null) Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, content = hero)
             }

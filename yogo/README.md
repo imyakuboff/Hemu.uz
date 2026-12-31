@@ -9,6 +9,12 @@ Sayt, haydovchi/kuryer, kompaniya va avtopark kabinetlari, dispetcherlik va bosh
 | Baza | MySQL 8 yoki PostgreSQL 15+ (Supabase) | `sql/schema.sql`, `sql/schema.pg.sql` |
 | Android: mijoz, haydovchi, kuryer | Kotlin, Java | `android/` |
 
+
+### Kuryer ilovasi
+`android/app/src/main/kotlin/uz/yogo/app/Courier.kt`. Pastda to'rtta bo'lim: Buyurtmalar, Pul, Muloqot, Profil.
+Liniyaga chiqish va har bosqich ("Yetib keldim", "Posilkani oldim", "Topshirdim") surib tasdiqlanadi.
+Eshik oldiga qoldirilgan posilka suratsiz yakunlanmaydi. Haydovchi ekranlari `Driver.kt` da, daromad, maqsad va sozlama sahifalari umumiy.
+
 ## Lokal ishga tushirish (bitta buyruq)
 Docker o'rnatilgan bo'lsa (Windows, macOS, Linux), `yogo/` papkasida:
 

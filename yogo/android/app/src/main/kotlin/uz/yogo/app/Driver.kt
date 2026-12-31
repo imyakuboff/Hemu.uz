@@ -48,13 +48,14 @@ private suspend fun jpeg(u: Uri): ByteArray = withContext(Dispatchers.IO) {
     ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
 }
 /** Surat tanlash va yuborish */
-@Composable private fun rememberUpload(done: suspend () -> Unit): (String, Map<String, String>) -> Unit {
+@Composable internal fun rememberUpload(done: suspend () -> Unit): (String, Map<String, String>) -> Unit {
     val scope = rememberCoroutineScope(); var job by remember { mutableStateOf<Pair<String, Map<String, String>>?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> val j = job; if (u != null && j != null) scope.act { val b = try { jpeg(u) } catch (_: java.io.IOException) { throw ApiException("file", T("Surat ochilmadi")) }; withContext(Dispatchers.IO) { App.api.upload(j.first, b, j.second) }; done() } }
     return { p, f -> job = p to f; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 }
 
 @Composable fun DriverScreens(nav: Nav) {
+    var tab by remember { mutableStateOf("orders") } // kuryer bo'limi: yozishmadan qaytganda saqlanadi
     var d by remember { mutableStateOf<JSONObject?>(null) }; var err by remember { mutableStateOf("") }; val scope = rememberCoroutineScope()
     suspend fun load() { try { d = App.obj("/driver"); App.me = d!!.o("me"); err = "" } catch (e: ApiException) { if (e.code == "not_driver") err = e.message ?: ""; throw e } }
     val up: () -> Unit = { scope.act { load() } }
@@ -69,7 +70,7 @@ private suspend fun jpeg(u: Uri): ByteArray = withContext(Dispatchers.IO) {
         p[0] == "chat" -> ChatPage("${p[1]}/${p[2]}", nav::back)
         p[0] == "help" -> Help(nav)
         p[0] == "notices" -> Notices(nav)
-        v.s("status") == "approved" -> Work(nav, v, up)
+        v.s("status") == "approved" -> if (v.s("kind") == "courier") CourierWork(nav, v, tab, { tab = it }, up) else Work(nav, v, up)
         v.s("status") in listOf("draft", "rejected") -> Join(v) { load() }
         else -> Page(T(if (v.s("status") == "pending") "Ariza tekshirilmoqda" else "Hisob bloklangan"), tools = { Langs() }) { Car(if (v.s("kind") == "courier") "scooter" else "economy", Modifier.fillMaxWidth().height(180.dp)); Tile(Modifier.fillMaxWidth()) { Txt(if (v.s("status") == "pending") T("Ma’lumotlaringiz xodimlarda. Javob bildirishnomada keladi.") else v.s("reject_reason").ifEmpty { T("Yordam xizmatiga yozing.") }) }; Btn(T("Yordam"), Modifier.fillMaxWidth(), "s", "chat") { nav.go("help") }; Btn(T("Chiqish"), Modifier.fillMaxWidth(), "s", "out") { scope.act { App.logout() } } }
     }
@@ -83,7 +84,7 @@ private suspend fun jpeg(u: Uri): ByteArray = withContext(Dispatchers.IO) {
     Page(T(if (co) "Kuryer bo‘ling" else "Haydovchi bo‘ling"), tools = { Langs() }) {
         LinearProgressIndicator({ ((if (set) 1 else 0) + ready) / (docs.size + 1f) }, Modifier.fillMaxWidth(), C.blue, C.soft); if (d.s("reject_reason").isNotEmpty()) Tile(Modifier.fillMaxWidth(), C.redSoft) { Txt(d.s("reject_reason"), color = C.red) }
         H("1. " + T(if (co) "Transport" else "Mashina"), size = 19.sp); Field(name, T("Ismi")) { name = it.take(80) }
-        if (co) App.config!!.list("transports").filter { it.s("code") != "car" }.forEach { t -> Tile(Modifier.fillMaxWidth(), if (tr == t.s("code")) C.softOn else C.soft, 10.dp, { tr = t.s("code") }) { Row(verticalAlignment = Alignment.CenterVertically) { Car(t.s("code"), Modifier.size(84.dp, 50.dp)); Spacer(Modifier.width(12.dp)); Column { Txt(App.name(t), w = FontWeight.SemiBold); Muted("${t.s("max_km")} ${T("km")}") } } } }
+        if (co) Rides(tr) { tr = it }
         else { Field(car, T("Marka va model")) { car = it.take(80) }; Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Field(color, T("Rangi"), Modifier.weight(1f)) { color = it.take(30) }; Field(year, T("Yili"), Modifier.weight(1f), KeyboardType.Number) { year = it.filter(Char::isDigit).take(4) } }; Field(plate, T("Davlat raqami") + " (01A123BC)") { plate = it.uppercase().take(12) }; Chips { App.classes("taxi").forEach { c -> Chip(App.name(c), cls == c.l("id")) { cls = c.l("id") } } } }
         Btn(T("Saqlash"), Modifier.fillMaxWidth(), if (set) "s" else "p", enabled = name.isNotBlank() && (co || (car.isNotBlank() && color.isNotBlank() && plate.isNotBlank() && year.length == 4))) { scope.act { App.me = App.call("PATCH", "/me", json("name" to name)) as JSONObject; App.post("/driver/profile", if (co) json("transport" to tr) else json("car" to car, "color" to color, "plate" to plate, "year" to year, "class_id" to cls)); reload(); App.toast = T("Saqlandi") } }
         H("2. " + T("Hujjatlar"), size = 19.sp)
@@ -96,7 +97,7 @@ private suspend fun jpeg(u: Uri): ByteArray = withContext(Dispatchers.IO) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun DocDate(close: () -> Unit, pick: (String) -> Unit) { val s = rememberDatePickerState(); DatePickerDialog(close, { TextButton({ pick(java.time.Instant.ofEpochMilli(s.selectedDateMillis!!).toString().take(10)) }, enabled = s.selectedDateMillis != null) { Text(T("Suratni tanlash")) } }) { DatePicker(s, title = { Txt(T("Amal qilish muddati"), Modifier.padding(24.dp, 16.dp)) }) } }
 
-private fun fine() = App.ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+internal fun fine() = App.ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
 @Composable private fun Work(nav: Nav, d: JSONObject, up: () -> Unit) {
     var tab by remember { mutableStateOf("line") }; var menu by remember { mutableStateOf(false) }; val offer = d.o("offer") != null; val home = { tab = "line" }; val dark = C.dark; val scope = rememberCoroutineScope()
@@ -114,7 +115,7 @@ private fun fine() = App.ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE
 
 @Composable private fun Line(nav: Nav, d: JSONObject, up: () -> Unit, open: (String) -> Unit, menu: () -> Unit) {
     val scope = rememberCoroutineScope(); val o = d.o("offer"); val r = d.o("ride"); val x = r ?: o?.o("ride"); val on = d.b("online"); var line by remember { mutableStateOf(emptyList<P>()) }; var me by remember { mutableStateOf<Pin?>(null) }; var gps by remember { mutableStateOf("") }; var code by remember { mutableStateOf<String?>(null) }; var cancel by remember { mutableStateOf(false) }
-    val pic = if (d.s("kind") == "courier") d.s("transport") else App.classes("taxi").firstOrNull { it.l("id") == d.l("class_id") }?.s("code") ?: "economy"; val upload = rememberUpload { up() }
+    val pic = App.classes("taxi").firstOrNull { it.l("id") == d.l("class_id") }?.s("code") ?: "economy"; val upload = rememberUpload { up() }
     LaunchedEffect(on) { while (true) { gps = LineService.state; LineService.last?.let { me = Pin(it.latitude, it.longitude, "me", it.bearing) }; delay(2000) } }
     val a = x?.point("from"); val b = x?.point("to"); LaunchedEffect(x?.l("id")) { line = emptyList(); if (a != null && b != null) quiet { line = App.obj("/route?a=${a.lat},${a.lng}&b=${b.lat},${b.lng}").line("line") } }
     var goals by remember { mutableStateOf(emptyList<JSONObject>()) }; LaunchedEffect(d.o("today")?.i("rides")) { if (App.on("goals")) quiet { goals = App.get("/driver/goals").rows() } }
@@ -123,7 +124,7 @@ private fun fine() = App.ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE
     fun step(s: String, body: JSONObject = JSONObject()) { scope.act { App.post("/driver/rides/${r!!.l("id")}/$s", body); up() } }
     // Talab zonalari: bo'sh paytda har 30 soniyada yangilanadi
     val ctl = remember { MapCtl() }; var heat by remember { mutableStateOf<Heat?>(null) }; var show by remember { mutableStateOf(true) }; var zone by remember { mutableStateOf<Int?>(null) }; var way by remember { mutableStateOf<JSONObject?>(null) }; var drawn by remember { mutableStateOf(false) }; var pre by remember { mutableStateOf(emptyList<P>()) }
-    val heatOn = App.on("surge") && d.s("kind") != "courier"; val at = me?.let { P("", it.lat, it.lng) }
+    val heatOn = App.on("surge"); val at = me?.let { P("", it.lat, it.lng) }
     LaunchedEffect(x == null, show, heatOn) { if (x != null) { zone = null; heat = null } else if (heatOn && show) while (true) { quiet { val h = Heat.of(App.obj("/driver/heat" + (LineService.last?.let { "?lat=${it.latitude}&lng=${it.longitude}" } ?: ""))); zone = zone?.let { z -> heat?.zones?.getOrNull(z) }?.let { o1 -> h.zones.indices.minByOrNull { mins(h.zones[it].at, o1.at) }?.takeIf { mins(h.zones[it].at, o1.at) < 12 } }; heat = h }; delay(30000) } else { zone = null; heat = null } }
     val hot = zone?.let { heat?.zones?.getOrNull(it) }; LaunchedEffect(hot?.at) { way = null; drawn = false; val a1 = at; val b1 = hot?.at; if (a1 != null && b1 != null) quiet { way = App.obj("/route?a=${a1.lat},${a1.lng}&b=${b1.lat},${b1.lng}") } }
     // Mijozgacha yo'l: taklifda va yo'lda kulrang chiziladi
@@ -187,7 +188,7 @@ private fun fine() = App.ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE
 private val TASKS = mapOf("telegram" to "Telegram kanalga a’zo bo‘ling", "instagram" to "Instagram sahifaga a’zo bo‘ling", "friends_sms" to "Do‘stlarga SMS orqali", "friends_tg" to "Do‘stlarga Telegram orqali", "drivers_sms" to "Haydovchilarga SMS orqali", "drivers_tg" to "Haydovchilarga Telegram orqali")
 private fun goalTint(g: JSONObject) = if (g.b("all_day")) Color(0xFF38C8EA) else if (g.s("from") < "12:00") Color(0xFFFF4A12) else Color(0xFF2E3A8C)
 /** Maqsadlar: belgilangan soatlarda n ta buyurtma uchun Yogo Go */
-@Composable private fun Goals(back: () -> Unit) {
+@Composable internal fun Goals(back: () -> Unit) {
     var all by remember { mutableStateOf<List<JSONObject>?>(null) }; var info by remember { mutableStateOf(false) }; var one by remember { mutableStateOf<JSONObject?>(null) }; val scope = rememberCoroutineScope(); var go by remember { mutableStateOf<JSONObject?>(null) }; var swap by remember { mutableStateOf(false) }; var opened by remember { mutableStateOf(setOf<String>()) }; LaunchedEffect(Unit) { scope.act { go = App.obj("/driver/go"); all = App.get("/driver/goals").rows() } }
     val time = { g: JSONObject -> if (g.b("all_day")) dayName(g.s("day")) else if (g.s("state") == "now") T("bugun {t} gacha").replace("{t}", g.s("to")) else "${g.s("from")} - ${g.s("to")}" }
     Page(T("Mening maqsadlarim"), back, plain = true) {
@@ -229,10 +230,10 @@ fun km1(v: Double): String = if (v >= 10) "${Math.round(v)}" else (Math.round(v 
         Tile(Modifier.weight(1f), pad = 13.dp) { Row { Txt(way?.let { "${it.i("min")} ${T("daqiqa")}" } ?: "—", size = 17.sp, w = FontWeight.Medium); if (way != null) Txt(" • ${km1(way.optDouble("km"))} ${T("km")}", size = 17.sp, color = C.muted, max = 1) }; Txt(T("yo‘lda"), size = 13.sp) } }
     Btn(T(if (drawn) "Navigator" else "Yo‘l chizish"), Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = way != null || drawn, on = go)
 }
-private fun buzz() { runCatching { android.media.RingtoneManager.getRingtone(App.ctx, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION))?.play() } }
+internal fun buzz() { runCatching { android.media.RingtoneManager.getRingtone(App.ctx, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION))?.play() } }
 
 /** Oldindan berilgan buyurtmalar taxtasi */
-@Composable private fun Board(back: () -> Unit, up: () -> Unit) {
+@Composable internal fun Board(back: () -> Unit, up: () -> Unit) {
     var b by remember { mutableStateOf<JSONObject?>(null) }; var leave by remember { mutableLongStateOf(0) }; val scope = rememberCoroutineScope(); suspend fun load() { b = App.obj("/driver/board") }
     LaunchedEffect(Unit) { while (true) { quiet { load() }; delay(20000) } }
     Page(T("Oldindan"), back, plain = true) { listOf("mine" to "Meniki", "free" to "Bo‘sh").forEach { (k, n) -> val l = b?.list(k).orEmpty(); Card { H(T(n), size = 18.sp); if (l.isEmpty()) Muted(T("Hali yo‘q")) }
@@ -242,12 +243,12 @@ private fun buzz() { runCatching { android.media.RingtoneManager.getRingtone(App
 
 private val WEEK = listOf("Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"); private val MONTHS = listOf("yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr")
 private fun date(s: String) = runCatching { java.time.LocalDate.parse(s) }.getOrNull()
-private fun dayName(s: String) = date(s)?.let { "${it.dayOfMonth} ${T(MONTHS[it.monthValue - 1])}" } ?: s
+internal fun dayName(s: String) = date(s)?.let { "${it.dayOfMonth} ${T(MONTHS[it.monthValue - 1])}" } ?: s
 private val DAYS = listOf("Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba")
-private fun bar(s: String, v: Long) = date(s)!!.let { Bar("${it.dayOfMonth}", T(WEEK[it.dayOfWeek.value - 1]), v, it.dayOfWeek.value > 5) }
+internal fun bar(s: String, v: Long) = date(s)!!.let { Bar("${it.dayOfMonth}", T(WEEK[it.dayOfWeek.value - 1]), v, it.dayOfWeek.value > 5) }
 /** Xizmat vaqt mintaqasidagi oxirgi n kun */
 private fun lastDays(n: Int): List<String> { val t = java.time.Instant.now().plusSeconds(3600L * (App.config?.i("tz") ?: 5)).atOffset(java.time.ZoneOffset.UTC).toLocalDate(); return (n - 1 downTo 0).map { t.minusDays(it.toLong()).toString() } }
-@Composable private fun Money(d: JSONObject, back: () -> Unit, up: () -> Unit) {
+@Composable internal fun Money(d: JSONObject, back: () -> Unit, up: () -> Unit) {
     var per by remember { mutableStateOf("day") }; var day by remember { mutableStateOf("") }; var dd by remember { mutableStateOf<JSONObject?>(null) }; var e by remember { mutableStateOf<JSONObject?>(null) }; var outs by remember { mutableStateOf(emptyList<JSONObject>()) }; var plans by remember { mutableStateOf(emptyList<JSONObject>()) }; var top by remember { mutableStateOf(false) }; var out by remember { mutableStateOf(false) }; var sub by remember { mutableStateOf<JSONObject?>(null) }; var table by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope()
     suspend fun load() { if (per == "day") dd = App.obj("/driver/day?day=$day"); e = App.obj("/driver/earnings?period=$per"); outs = App.get("/driver/payouts").rows(); if (App.on("driver_subs")) plans = App.get("/driver/plans").rows() }
     LaunchedEffect(per, day) { scope.act { load() } }
@@ -266,11 +267,15 @@ private fun lastDays(n: Int): List<String> { val t = java.time.Instant.now().plu
             Card { H(T("Harakatlar"), size = 18.sp); History(x.list("history")) } }
     }
     if (top) TopUp { top = false }
-    if (out) { var a by remember { mutableStateOf("") }; var c by remember { mutableStateOf("") }; Sheet(T("Pul yechish"), { out = false }) { Field(a, T("Summa"), type = KeyboardType.Number) { a = it.filter(Char::isDigit).take(9) }; Field(c, T("Karta raqami yoki hisob")) { c = it.take(120) }; Btn(T("Yuborish"), Modifier.fillMaxWidth(), enabled = a.isNotEmpty() && c.isNotBlank()) { scope.act { App.post("/driver/payouts", json("amount" to a.toLong(), "details" to c)); out = false; load() } } } }
+    if (out) Payout({ out = false }) { load() }
     sub?.let { p -> Ask("${p.s("name")}, ${som(p.l("price"))}. ${T("Obuna olinsinmi?")}", T("Tasdiqlash"), { sub = null }) { scope.act { App.post("/driver/plans/${p.l("id")}"); load(); up() } } }
 }
 
-@Composable private fun Setup(nav: Nav, d: JSONObject, back: () -> Unit, up: () -> Unit) {
+/** Pul yechish so'rovi */
+@Composable internal fun Payout(close: () -> Unit, done: suspend () -> Unit) { val scope = rememberCoroutineScope(); var a by remember { mutableStateOf("") }; var c by remember { mutableStateOf("") }
+    Sheet(T("Pul yechish"), close) { Field(a, T("Summa"), type = KeyboardType.Number) { a = it.filter(Char::isDigit).take(9) }; Field(c, T("Karta raqami yoki hisob")) { c = it.take(120) }; Btn(T("Yuborish"), Modifier.fillMaxWidth(), enabled = a.isNotEmpty() && c.isNotBlank()) { scope.act { App.post("/driver/payouts", json("amount" to a.toLong(), "details" to c)); close(); done() } } } }
+
+@Composable internal fun Setup(nav: Nav, d: JSONObject, back: () -> Unit, up: () -> Unit) {
     val scope = rememberCoroutineScope(); var goal by remember { mutableStateOf(d.l("day_goal").toString()) }; var home by remember { mutableStateOf(false) }; var ret by remember { mutableStateOf(false) }
     fun set(k: String, v: Any) { scope.act({ up() }) { App.post("/driver/profile", json(k to v)) } }
     if (home) return PlaceSearch(T("Uy"), null, { home = false }) { p -> home = false; scope.act({ up() }) { App.post("/me/places", p.json().put("kind", "home")); App.post("/driver/profile", json("home_on" to true)) } }

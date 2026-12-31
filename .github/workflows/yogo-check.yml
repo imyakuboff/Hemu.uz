@@ -1,0 +1,46 @@
+# Yogo uchun serverni tekshirish: FAQAT O'QISH, hech narsa o'zgarmaydi. IP va sirlar chiqarilmaydi.
+name: Yogo tekshiruvi
+
+on:
+  push:
+    branches: [claude/compassionate-wright-se5acb]
+    paths: ['.github/workflows/yogo-check.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: SSH kalitini tayyorlash
+        env:
+          RAW_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          [ -n "$RAW_KEY" ] || { echo "::error::SSH_KEY yo'q"; exit 1; }
+          K=$(printf '%s' "$RAW_KEY" | tr -d '\r')
+          if ! printf '%s' "$K" | grep -q 'BEGIN OPENSSH PRIVATE KEY'; then K=$(printf '%s' "$K" | tr -d ' \n\t' | base64 -d 2>/dev/null || true); fi
+          BODY=$(printf '%s' "$K" | sed -e 's/.*-----BEGIN OPENSSH PRIVATE KEY-----//' -e 's/-----END OPENSSH PRIVATE KEY-----.*//' | tr -d ' \n\t\r')
+          printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----\n' "$(printf '%s' "$BODY" | fold -w 70)" > ~/k && chmod 600 ~/k
+
+      - name: Tekshirish
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
+          username: root
+          key: ${{ env.DEPLOY_KEY }}
+          timeout: 60s
+          script: |
+            . /etc/os-release; echo "OS: $PRETTY_NAME, yadro soni: $(nproc)"
+            free -m | awk 'NR==2{print "Xotira MB: jami "$2", bosh "$7} NR==3{print "Swap MB: "$2", band "$3}'
+            df -h / | awk 'NR==2{print "Disk: jami "$2", bosh "$4}'; uptime | sed 's/.*load/load/'
+            for p in docker mysql mariadb psql php8.3 php-fpm8.3 nginx certbot go redis-server; do command -v $p >/dev/null && echo "bor: $p" || echo "yoq: $p"; done
+            php8.3 -m 2>/dev/null | grep -iE '^(pdo_mysql|pdo_pgsql|gd|curl|mbstring|sodium)$' | tr '\n' ' '; echo
+            systemctl is-active mysql mariadb nginx php8.3-fpm 2>/dev/null | tr '\n' ' '; echo
+            for p in 3306 4720 4721 8080 8090 8091; do ss -ltnH "sport = :$p" | grep -q . && echo "port $p band" || echo "port $p bosh"; done
+            ls -d /opt/yogo /etc/nginx/sites-enabled/*yogo* 2>/dev/null || echo "yogo hali yoq"
+            ls /etc/php/8.3/fpm/pool.d 2>/dev/null | tr '\n' ' '; echo
+            A=$(getent ahostsv4 yogo.hemu.uz | awk 'NR==1{print $1}'); H=$(getent ahostsv4 hemu.uz | awk 'NR==1{print $1}')
+            [ -z "$A" ] && echo "DNS: yogo.hemu.uz yoq" || { hostname -I | tr ' ' '\n' | grep -qxF "$A" && echo "DNS: yogo.hemu.uz shu serverga qaragan" || { [ "$A" = "$H" ] && echo "DNS: hemu.uz bilan bir xil manzil" || echo "DNS: yogo.hemu.uz boshqa joyga qaragan"; }; }
+            certbot certificates 2>/dev/null | grep -c "Certificate Name" | sed 's/^/sertifikatlar soni: /'

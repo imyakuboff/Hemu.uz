@@ -27,7 +27,7 @@ jobs:
       - name: Tekshirish
         env:
           HOST: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
-          ADMIN: ${{ secrets.ADMIN_PASSWORD }}
+          ADMIN: ${{ secrets.YOGO_ADMIN_PASSWORD || secrets.ADMIN_PASSWORD }}
         run: |
           echo "OS: tekshiruv"; U=https://gethelp.uz; J='Content-Type: application/json'
           t() { echo "$1: $(curl -s -o /tmp/r -w '%{http_code} %{time_total}s' --max-time 20 "${@:2}")"; }

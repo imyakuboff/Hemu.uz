@@ -51,6 +51,7 @@ return new class extends Migration
             $t->bigInteger('expires_at');
             $t->bigInteger('attempts')->default(0);
             $t->bigInteger('sent_at');
+            $t->primary(['phone']);
         });
 
         Schema::create('sessions', function (Blueprint $t) {
@@ -449,6 +450,7 @@ return new class extends Migration
             $t->double('per_usd');
             $t->string('updated_at', 191)->nullable();
             $t->string('source', 191)->nullable();
+            $t->primary(['code']);
         });
 
         Schema::create('payments', function (Blueprint $t) {
@@ -476,6 +478,7 @@ return new class extends Migration
             $t->bigInteger('perform_time')->default(0);
             $t->bigInteger('cancel_time')->default(0);
             $t->bigInteger('reason')->nullable();
+            $t->primary(['id']);
         });
 
         Schema::create('promotions', function (Blueprint $t) {
@@ -538,6 +541,7 @@ return new class extends Migration
             $t->string('serial', 191)->nullable();
             $t->text('note')->nullable();
             $t->string('created_at', 191)->nullable();
+            $t->primary(['serial']);
         });
 
         Schema::create('bookings', function (Blueprint $t) {
@@ -573,6 +577,7 @@ return new class extends Migration
             $t->string('code', 191)->nullable();
             $t->bigInteger('user_id');
             $t->bigInteger('expires_at');
+            $t->primary(['code']);
         });
 
         Schema::create('price_history', function (Blueprint $t) {
@@ -712,6 +717,7 @@ return new class extends Migration
             $t->bigInteger('n')->default(1);
             $t->bigInteger('results')->default(0);
             $t->string('last_at', 191)->nullable();
+            $t->primary(['q']);
         });
 
         Schema::create('urgent_calls', function (Blueprint $t) {
@@ -841,6 +847,7 @@ return new class extends Migration
             $t->string('key', 191)->nullable();
             $t->text('value');
             $t->string('updated_at', 191)->nullable();
+            $t->primary(['key']);
         });
 
         Schema::create('freight', function (Blueprint $t) {

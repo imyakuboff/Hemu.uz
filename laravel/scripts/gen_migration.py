@@ -47,7 +47,7 @@ for t in tabs:
             else:
                 s += f"->default({q(d.strip(chr(39)))})"
         out.append(s + ";")
-    if len(pk) > 1:
+    if len(pk) > 1 or (len(pk) == 1 and 'INT' not in (pk[0][2] or '').upper()):
         out.append("            $t->primary([" + ", ".join(q(x[1]) for x in pk) + "]);")
     for i in idx:
         if i[3] == 'pk':

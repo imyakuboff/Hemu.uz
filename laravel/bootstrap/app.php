@@ -1,5 +1,8 @@
 <?php
 
+// Kasr sonlar to'liq aniqlikda (Node bilan bir xil): bazaga yozishda 14 xonaga qisqarmasin
+ini_set('precision', '-1');
+
 use App\Hemu\ApiError;
 use App\Hemu\Ctx;
 use App\Hemu\I18n;

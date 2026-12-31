@@ -36,11 +36,6 @@ export default async function home() {
     return more.length ? `<section class="sec">${secHead(t('recommended'), t('recommended_sub'), t('more_offers'), '/feed')}${cards(more)}</section>` : '';
   })()}
 
-  <div class="cta-blue">
-    <div><h3>${esc(t('cta_title'))}</h3><p>${esc(t('cta_sub'))}</p></div>
-    <a href="/create" class="btn btn-white">${icon('plus')} ${esc(t('post_listing'))}</a>
-  </div>
-
   <div class="cta-white">
     <div><h3>${esc(t('not_found_title'))}</h3><p>${esc(t('not_found_sub'))}</p></div>
     <a href="/request/new" class="pill-link">${icon('arrow', 'arrow-flip')} ${esc(t('create_request'))}</a>

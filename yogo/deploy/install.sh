@@ -63,7 +63,7 @@ $(ssl)
     location / { return 503 "<!doctype html><title>Yogo</title><p>Yogo tez orada ishga tushadi.</p>"; }
 }
 NGX
-  rm -rf /opt/yogo/new
+  rm -rf /opt/yogo/new; sleep 2
   echo "https://$D → $(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$D/" || true)"
   echo "BAZA KUTILMOQDA: $D ulandi, hozircha kutish sahifasi chiqadi"; exit 0
 fi

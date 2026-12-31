@@ -22,8 +22,16 @@ for (const l of i18n.LANGS) {
 const legal = require('../../src/lib/legal');
 const legalOut = { countries: legal.COUNTRIES, docs: legal.DOCS, required_docs: legal.REQUIRED_DOCS, spec: {} };
 for (const cc of Object.keys(legal.COUNTRIES)) { legalOut.spec[cc] = {}; for (const l of i18n.LANGS) legalOut.spec[cc][l] = legal.spec(cc, l); }
+// Hafta kunlari qisqa nomi (Intl, UTC): 0 = yakshanba
+const weekdays = {};
+for (const l of i18n.LANGS) {
+  const f = new Intl.DateTimeFormat(i18n.byCode[l].locale || 'en-US', { weekday: 'short', timeZone: 'UTC' });
+  weekdays[l] = [0, 1, 2, 3, 4, 5, 6].map((d) => f.format(new Date(Date.UTC(2023, 0, 1 + d))));
+}
 const out = {
+  weekdays,
   legal: legalOut,
+  legal_fields: legal.FIELDS,
   money_fmt: fmt,
   languages: i18n.LANGUAGES,
   messages: i18n.MESSAGES,

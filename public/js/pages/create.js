@@ -296,7 +296,10 @@ export async function listing({ params }) {
         return v;
       };
 
-      const save = async ({ silent = false } = {}) => {
+      // Saqlashlar navbat bilan: rasm qo'shish, avtosaqlash va "Davom etish" bir vaqtda bo'lsa ham e'lon ikki marta yaratilmaydi
+      let saving = Promise.resolve();
+      const save = (opts) => { saving = saving.catch(() => {}).then(() => saveNow(opts)); return saving; };
+      const saveNow = async ({ silent = false } = {}) => {
         const body = collect();
         if (!id) {
           const r = await api('/listings', { method: 'POST', body, silent });

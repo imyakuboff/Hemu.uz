@@ -29,20 +29,17 @@ export default async function home() {
     <a class="ae-more" href="/catalog">${esc(t('ae_all_listings'))} ${icon('chevron')}</a>
   </section>
 
+  ${(() => {
+    // Qaynoq takliflarda chiqqan e'lonlar pastda takrorlanmaydi
+    const seen = new Set(hot.map((l) => l.id));
+    const more = [...(d.recommended || []), ...(d.recent || [])].filter((l) => !seen.has(l.id) && (seen.add(l.id), true)).slice(0, 8);
+    return more.length ? `<section class="sec">${secHead(t('recommended'), t('recommended_sub'), t('more_offers'), '/feed')}${cards(more)}</section>` : '';
+  })()}
+
   <div class="cta-blue">
     <div><h3>${esc(t('cta_title'))}</h3><p>${esc(t('cta_sub'))}</p></div>
     <a href="/create" class="btn btn-white">${icon('plus')} ${esc(t('post_listing'))}</a>
   </div>
-
-  <section class="sec">
-    ${secHead(t('recommended'), t('recommended_sub'), t('more_offers'), '/feed')}
-    ${cards(d.recommended)}
-  </section>
-
-  <section class="sec">
-    ${secHead(t('recent'), t('recent_sub'), t('all_new'), '/feed')}
-    ${cards(d.recent)}
-  </section>
 
   <div class="cta-white">
     <div><h3>${esc(t('not_found_title'))}</h3><p>${esc(t('not_found_sub'))}</p></div>

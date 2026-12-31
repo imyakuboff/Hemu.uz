@@ -1960,3 +1960,27 @@ body.is-home { background: var(--card); }
 .wz-draft small { display: block; font-size: 12px; color: var(--muted); }
 .wz-draft > svg.i:last-child { margin-inline-start: auto; color: var(--blue); }
 .wz [data-deal-wrap] { margin: 0 0 16px; }
+
+/* ---------- Tor telefonlar (320–360 px): uzun nomlar sahifani kengaytirmasin ---------- */
+.ae-hot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 960px) { .ae-hot { grid-template-columns: minmax(0, 1fr); } }
+.ae-row, .ae-row-txt { min-width: 0; }
+.ae-row-t { overflow-wrap: anywhere; }
+.ae-tiles, .wz-cats, .wz-subs { min-width: 0; }
+.ae-tile, .wz-cat, .wz-sub { min-width: 0; }
+.wz-sub span:last-child { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .wz-subs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 360px) {
+  .ae-row img { width: 96px; height: 74px; }
+  .ae-row-t { font-size: 15px; line-height: 20px; }
+  .ae-row b { font-size: 17px; }
+  .ae-tile b, .wz-cat b { font-size: 12.5px; }
+  .wz-sub { font-size: 12px; padding: 6px 8px 6px 6px; gap: 6px; }
+  .wz-sub img { width: 40px; height: 30px; }
+  .ae-h h2 { font-size: 17px; }
+}
+/* Ehtiyot chorasi: biror element kengayib ketsa ham sahifa yon tomonga surilmaydi (sticky buzilmaydi) */
+html, body { overflow-x: clip; }
+.lead { min-width: 0; }
+.lead > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 400px) { .lead { grid-template-columns: minmax(0, 1fr) auto !important; gap: 8px; } .lead .btn { padding: 0 10px; font-size: 12px; } }

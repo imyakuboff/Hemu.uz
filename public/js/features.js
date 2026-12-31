@@ -386,7 +386,7 @@ export function priceChart(h) {
       <polyline fill="none" stroke="var(--blue)" stroke-width="2.5" points="${pts}"/>
       ${h.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.price)}" r="4" fill="${i === h.length - 1 ? 'var(--teal)' : 'var(--blue)'}"><title>${esc(p.formatted)} · ${esc(date(p.at))}</title></circle>`).join('')}
     </svg>
-    <div style="display:flex;justify-content:space-between" class="tiny muted">${h.map((p) => `<span>${esc(date(p.at))}<br><b style="color:var(--ink)">${esc(p.formatted)}</b></span>`).join('')}</div>`;
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap" class="tiny muted">${h.map((p) => `<span style="min-width:0">${esc(date(p.at))}<br><b style="color:var(--ink)">${esc(p.formatted)}</b></span>`).join('')}</div>`;
 }
 
 // ---------- Ijara kalendari ----------

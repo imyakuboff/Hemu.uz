@@ -6,6 +6,21 @@ const net = require('node:net');
 
 const freePort = () => new Promise((res) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
 
+const cfgFile = path.join(require('node:os').tmpdir(), `hemu-test-cfg-${process.pid}.json`);
+const overrides = {};
+// Sozlamani testda o'zgartirish: Node config'iga va (HEMU_PHP=1 da) Laravel o'qiydigan faylga
+function setConfig(patch) {
+  const config = require('../src/config');
+  for (const [k, v] of Object.entries(patch)) {
+    const parts = k.split('.');
+    let o = config;
+    for (const p of parts.slice(0, -1)) o = o[p];
+    o[parts.at(-1)] = v;
+    overrides[k] = v;
+  }
+  if (process.env.HEMU_PHP === '1') require('node:fs').writeFileSync(cfgFile, JSON.stringify(overrides));
+}
+
 async function start(dbFile) {
   const { boot } = require('../src/server');
   const app = boot(dbFile);
@@ -18,9 +33,11 @@ async function start(dbFile) {
   const env = {
     ...process.env,
     APP_ENV: 'testing', APP_DEBUG: 'false', DB_CONNECTION: 'sqlite', DB_DATABASE: dbFile,
-    CACHE_STORE: 'file', CACHE_PATH: path.join(require("node:os").tmpdir(), `hemu-cache-${Date.now()}-${port}`), LOG_CHANNEL: 'stderr', PHP_CLI_SERVER_WORKERS: '4',
+    CACHE_STORE: 'file', CACHE_PATH: path.join(require("node:os").tmpdir(), `hemu-cache-${Date.now()}-${port}`), LOG_CHANNEL: 'stderr', HEMU_TEST_CFG: cfgFile, PHP_CLI_SERVER_WORKERS: '4',
   };
-  const child = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', path.join(root, 'public'), path.join(root, 'public', 'index.php')], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+  // Hujjat ildizi bo'sh papka: hamma so'rov Laravel'ga boradi (laravel/public dagi fayllar SPA yo'llarini buzmaydi)
+  const docroot = require('node:fs').mkdtempSync(path.join(require('node:os').tmpdir(), 'hemu-root-'));
+  const child = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', docroot, path.join(root, 'public', 'index.php')], { env, stdio: ['ignore', 'ignore', 'pipe'] });
   child.stderr.on('data', (d) => { const s = String(d); if (!/Accepted|Closing|\[200\]|\[20\d\]|\[30\d\]|\[4\d\d\]|Development Server|started/.test(s)) process.stderr.write(`[php] ${s}`); });
   const base = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 100; i++) {
@@ -29,4 +46,4 @@ async function start(dbFile) {
   return { base, close: () => child.kill() };
 }
 
-module.exports = { start };
+module.exports = { start, setConfig };

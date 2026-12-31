@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [\App\Http\Middleware\HemuContext::class]);
+        $middleware->web(prepend: [\App\Http\Middleware\HemuDomain::class]);
         $middleware->trustProxies(at: '*');
         // Sayt uchun Laravel sessiyalari/cookie/CSRF kerak emas (o'z tokenlarimiz bor) — yengilroq va "sessions" jadvali bilan to'qnashmaydi
         $middleware->removeFromGroup('web', [

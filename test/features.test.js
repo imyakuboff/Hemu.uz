@@ -7,6 +7,7 @@ const path = require('node:path');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hemu-feat-'));
 process.env.NODE_ENV = 'test';
+const { setConfig } = require('./_server');
 process.env.PROMO_TOP = '1'; // TOP paketlari ham sinovdan o'tadi
 process.env.LISTING_MODERATION = '1'; // moderatsiya oqimi sinovdan o'tadi
 process.env.DB_FILE = path.join(tmp, 'test.db');
@@ -370,8 +371,8 @@ test("tasdiq belgisi: guvohnoma YaTT/MChJ uchun majburiy, oylik obuna bilan galo
   const L = require('../src/lib/listings');
   assert.equal(L.hasPaidBadge(uid), false);
   const config = require('../src/config');
-  config.manualPay.card = '8600 1234 5678 9012';
-  config.manualPay.holder = 'HEMU ADMIN';
+  setConfig({ 'manualPay.card': '8600 1234 5678 9012' });
+  setConfig({ 'manualPay.holder': 'HEMU ADMIN' });
   // Rad etiladigan so'rov
   const p0 = await api('POST', '/api/v1/badge/subscribe', { token: S.buyer.token, body: { months: 1 }, currency: 'USD' });
   assert.equal(p0.status, 201);
@@ -422,10 +423,10 @@ test('SEO: IndexNow kalit fayli va Google/Yandex tasdiqlash tegi', async () => {
   assert.equal(await r.text(), k);
   assert.equal((await fetch(`${base}/${'0'.repeat(32)}.txt`)).status, 404);
   const config = require('../src/config');
-  config.googleVerification = 'GoogleCode_123-x';
+  setConfig({ 'googleVerification': 'GoogleCode_123-x' });
   const html = await (await fetch(`${base}/`)).text();
   assert.match(html, /<meta name="google-site-verification" content="GoogleCode_123-x">/);
-  config.googleVerification = '';
+  setConfig({ 'googleVerification': '' });
 });
 
 test("SEO: asosiy domenga 301 (www, nip.io, IP), API yo'naltirilmaydi; tashkilot va qidiruv JSON-LD", async () => {
@@ -436,7 +437,7 @@ test("SEO: asosiy domenga 301 (www, nip.io, IP), API yo'naltirilmaydi; tashkilot
     const u = new URL(base);
     http.get({ host: u.hostname, port: u.port, path, headers: { Host: host } }, (res) => { res.resume(); resolve({ status: res.statusCode, location: res.headers.location }); }).on('error', reject);
   });
-  config.siteUrl = 'https://hemu.uz';
+  setConfig({ 'siteUrl': 'https://hemu.uz' });
   try {
     assert.deepEqual(await get('/catalog?q=jcb', 'www.hemu.uz'), { status: 301, location: 'https://hemu.uz/catalog?q=jcb' });
     assert.equal((await get('/listing/1', '189-74-98-45.nip.io')).location, 'https://hemu.uz/listing/1');
@@ -449,7 +450,7 @@ test("SEO: asosiy domenga 301 (www, nip.io, IP), API yo'naltirilmaydi; tashkilot
     assert.match(html, /"@type":"WebSite"/);
     assert.match(html, /"urlTemplate":"https:\/\/hemu\.uz\/catalog\?q=\{search_term_string\}"/);
   } finally {
-    config.siteUrl = prev;
+    setConfig({ 'siteUrl': prev });
   }
   // Texnik manzil asosiy bo'lsa — hech qayerga yo'naltirilmaydi
   assert.equal((await get('/', 'www.example.com')).status, 200);
@@ -568,7 +569,7 @@ test("moderatsiya o'chiq: e'lon darhol faol bo'ladi; yoqilsa tekshiruvga tushadi
   };
   const prev = config.listingModeration;
   try {
-    config.listingModeration = false;
+    setConfig({ 'listingModeration': false });
     const a = await mk('Yuklagich SDLG 956');
     const pub = await api('POST', `/api/v1/listings/${a}/publish`, { token: u.token });
     assert.equal(pub.body.status, 'active', JSON.stringify(pub.body));
@@ -576,10 +577,10 @@ test("moderatsiya o'chiq: e'lon darhol faol bo'ladi; yoqilsa tekshiruvga tushadi
     // Faol e'lon nomi o'zgarsa ham faol qoladi
     await api('PATCH', `/api/v1/listings/${a}`, { token: u.token, body: { title: 'Yuklagich SDLG 956 (2024)' } });
     assert.equal(db.get('SELECT status FROM listings WHERE id = ?', a).status, 'active');
-    config.listingModeration = true;
+    setConfig({ 'listingModeration': true });
     await api('PATCH', `/api/v1/listings/${a}`, { token: u.token, body: { title: 'Yuklagich SDLG 956, 2024-yil' } });
     assert.equal(db.get('SELECT status FROM listings WHERE id = ?', a).status, 'moderation');
-  } finally { config.listingModeration = prev; }
+  } finally { setConfig({ 'listingModeration': prev }); }
 });
 
 test("CRM: raqamni ochgan va yozgan xaridorlar; Do'kon tarifisiz faqat sonlar; bosqich, izoh, chat", async () => {

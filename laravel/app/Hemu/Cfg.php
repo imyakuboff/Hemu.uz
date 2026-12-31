@@ -92,6 +92,9 @@ class Cfg
         $c['prices']['tierDays'] = ['vip' => 7, 'gold' => 7, 'premium' => 7];
         self::$c = $c;
         Settings::overlay(self::$c);
+        // Testlar: Node jarayonidagi config o'zgarishlari (test/_server.js setConfig) shu faylga yoziladi
+        $tf = $nodeEnv === 'test' ? $e('HEMU_TEST_CFG') : null;
+        if ($tf && is_file($tf)) foreach ((array) json_decode((string) file_get_contents($tf), true) as $k => $v) self::set($k, $v);
         return self::$c;
     }
 

@@ -29,7 +29,7 @@ pull)
   { echo 'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;'; for t in $T; do echo "\\copy (SELECT $(cat "$tmp/$t.cols") FROM yogo.\"$t\") TO '$tmp/$t.data'"; done; echo 'COMMIT;'; } | far -q
   { echo "BEGIN; TRUNCATE $ALL;"; for t in $T; do echo "COPY yogo.\"$t\" ($(cat "$tmp/$t.cols")) FROM stdin;"; cat "$tmp/$t.data"; echo '\.'; done
     echo "SELECT setval(s, coalesce(m,0)+1, false) FROM (VALUES (NULL::text,NULL::bigint)"
-    for t in $T; do grep -qE '(^|,)id(,|$)' "$tmp/$t.cols" && echo ",(pg_get_serial_sequence('yogo.\"$t\"','id'),(SELECT max(id)::bigint FROM yogo.\"$t\"))" || true; done
+    for t in $(near -Atqc "SELECT table_name FROM information_schema.columns WHERE table_schema='yogo' AND column_name='id' AND is_identity='YES'"); do echo ",(pg_get_serial_sequence('yogo.\"$t\"','id'),(SELECT max(id)::bigint FROM yogo.\"$t\"))"; done
     echo ") x(s,m) WHERE s IS NOT NULL;"; echo 'COMMIT;'; } | near -q >/dev/null ;;
 push)
   # Asosiy baza bo'sh qolgan bo'lsa, nusxa ustidan yozilmaydi

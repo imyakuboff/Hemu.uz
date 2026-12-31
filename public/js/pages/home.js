@@ -1,40 +1,36 @@
-import { state, t, esc, api, icon, num, qs } from '../core.js';
-import { cards, card, tierBadge, secHead, NAV_SLUGS, shortCat, catIcon, priceText, LOGO } from '../ui.js';
+import { state, t, esc, api, icon, num, qs, fmtRel } from '../core.js';
+import { cards, card, tierBadge, secHead, NAV_SLUGS, shortCat, catIcon, priceText, LOGO, factsLine, locLine, imgOf } from '../ui.js';
 import { voiceButton } from '../features.js';
-import { sectionsGrid } from './sections.js';
 import { promoStrip } from './promos.js';
 
 export default async function home() {
   const [d, secs, ads, promos] = await Promise.all([api(`/home${qs({ country: state.country })}`), api('/sections').catch(() => ({})), api('/banners', { silent: true }).catch(() => []), api('/promos', { silent: true }).catch(() => [])]);
   const tiles = d.categories.filter((c) => NAV_SLUGS.includes(c.slug));
   const often = (d.hero.popular_queries.length ? d.hero.popular_queries : ['JCB 3CX', 'КАМАЗ']).slice(0, 2);
+  const country = state.meta.countries?.find((c) => c.code === (state.country || 'UZ'))?.name || '';
+  const hot = [...(d.popular || []), ...(d.recent || [])].filter((l, k, a) => a.findIndex((x) => x.id === l.id) === k).slice(0, 8);
   const html = `
-  <section class="hero hero-solo">
-    <div class="left">
-      <div class="kicker">${esc(t('hero_kicker'))}</div>
-      <h1>${esc(t('hero_title'))}</h1>
-      <p>${esc(t('hero_sub'))}</p>
-      <form class="search" data-search>${icon('search')}<input name="q" placeholder="${esc(t('search_ph'))}">${voiceButton()}<button class="btn btn-primary"><span class="desktop-only">${esc(t('find_listings'))}</span><span class="mobile-only">${esc(t('find'))}</span></button></form>
-      <div class="often"><span>${esc(t('often_searched'))}</span>
-        ${often.map((q) => `<a href="/catalog?q=${encodeURIComponent(q)}">${esc(q)}</a><span class="sep">·</span>`).join('')}
-        <a href="/transportrental">${esc(t('crane_rent'))}</a>
-      </div>
-      <a class="urgent-cta" href="/urgent">${icon('bolt')}<span><b>${esc(t('urgent_title'))}</b><small>${esc(t('urgent_cta_sub'))}</small></span></a>
+  <section class="ae-top">
+    <form class="ae-search" data-search>${icon('search')}<input name="q" placeholder="${esc(t('ae_search_ph'))}" autocomplete="off">${voiceButton()}</form>
+    <div class="ae-tiles">
+      <a class="ae-tile ae-sell" href="/create"><span class="ae-plus">${icon('plus')}</span><b>${esc(t('ae_sell'))}</b></a>
+      ${TILES.map(([href, key, img]) => `<a class="ae-tile" href="${href}"><b>${esc(t(key))}</b>${secs[href.slice(1)] ? `<small>${num(secs[href.slice(1)])}</small>` : ''}<img src="/img/sec/${img}.webp" alt="" loading="lazy" onerror="this.src='/img/sec/${img}.png'"></a>`).join('')}
     </div>
+  </section>
+
+  <section class="ae-sec">
+    <h2>${esc(t('ae_offers'))}</h2>
+    <div class="ae-offers">${OFFERS.map(([href, key, tone, ic, img]) => `<a class="ae-offer ${tone}" href="${href}"><b>${esc(t(key))}</b>${img ? `<img src="/img/sec/${img}.webp" alt="" loading="lazy">` : `<span class="ae-coin">${icon(ic)}</span>`}</a>`).join('')}</div>
   </section>
 
   ${carousel(ads, d.tiers)}
 
   ${promoStrip(promos)}
 
-  <section class="sec">
-    ${secHead(t('sec_title'), '', t('all_categories'), '/categories')}
-    ${sectionsGrid(secs)}
-  </section>
-
-  <section class="sec">
-    ${secHead(t('popular'), t('popular_sub'), t('see_all'), '/catalog?sort=popular')}
-    ${cards(d.popular)}
+  <section class="ae-sec">
+    <h2>${esc(country ? t('ae_hot_in', { c: country }) : t('ae_hot'))}</h2>
+    <div class="ae-hot">${hot.map(hotRow).join('')}</div>
+    <a class="ae-more" href="/catalog">${esc(t('ae_all_listings'))} ${icon('chevron')}</a>
   </section>
 
   <div class="cta-blue">
@@ -64,6 +60,34 @@ export default async function home() {
       return () => stops.forEach((f) => f?.());
     },
   };
+}
+
+
+// Bosh sahifa plitkalari: [manzil, nom kaliti, rasm]
+const TILES = [
+  ['/transportsale', 'sec_transportsale', 'sale'],
+  ['/transportrental', 'sec_transportrental', 'rent'],
+  ['/sparepart', 'sec_sparepart', 'parts'],
+  ['/mechanic', 'sec_mechanic', 'repair'],
+  ['/driver', 'sec_driver', 'driver'],
+];
+// Foydali takliflar: [manzil, nom kaliti, rang, belgi, rasm]
+const OFFERS = [
+  ['/transportsale', 'of_market', 'dark', '', 'sale'],
+  ['/urgent', 'of_urgent', 'red', 'bolt', ''],
+  ['/catalog?leasing=1', 'of_leasing', 'green', 'calc', ''],
+  ['/transportrental?with_operator=1', 'of_operator', 'orange', 'user', ''],
+  ['/catalog?verified=1', 'of_verified', 'blue', 'shield', ''],
+  ['/catalog?period_days=1', 'of_today', 'violet', 'calendar', ''],
+  ['/zapchast-topish', 'fp_title', 'yellow', 'gear', ''],
+];
+// Qaynoq taklif qatori: nom (ko'k), narx, xarakteristikalar, joy va vaqt, o'ngda rasm
+function hotRow(l) {
+  return `<a class="ae-row" href="/listing/${l.id}">
+    <div class="ae-row-txt"><span class="ae-row-t">${esc(l.title)}</span><b>${esc(priceText(l.price))}</b>
+      <small>${esc(factsLine(l))}</small><small class="muted">${esc([locLine(l.location), fmtRel(l.bumped_at || l.published_at)].filter(Boolean).join(' · '))}</small></div>
+    <img src="${esc(imgOf(l))}" alt="" loading="lazy">
+  </a>`;
 }
 
 // ---------- Reklama karuseli: har 5 soniyada yon tomonga o'tadi ----------

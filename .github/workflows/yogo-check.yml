@@ -25,22 +25,20 @@ jobs:
           printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----\n' "$(printf '%s' "$BODY" | fold -w 70)" > ~/k && chmod 600 ~/k
 
       - name: Tekshirish
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
-          username: root
-          key: ${{ env.DEPLOY_KEY }}
-          timeout: 60s
-          script: |
-            . /etc/os-release; echo "OS: $PRETTY_NAME, yadro soni: $(nproc)"
-            free -m | awk 'NR==2{print "Xotira MB: jami "$2", bosh "$7} NR==3{print "Swap MB: "$2", band "$3}'
-            df -h / | awk 'NR==2{print "Disk: jami "$2", bosh "$4}'; uptime | sed 's/.*load/load/'
-            for p in docker mysql mariadb psql php8.3 php-fpm8.3 nginx certbot go redis-server; do command -v $p >/dev/null && echo "bor: $p" || echo "yoq: $p"; done
-            php8.3 -m 2>/dev/null | grep -iE '^(pdo_mysql|pdo_pgsql|gd|curl|mbstring|sodium)$' | tr '\n' ' '; echo
-            systemctl is-active mysql mariadb nginx php8.3-fpm 2>/dev/null | tr '\n' ' '; echo
-            for p in 3306 4720 4721 8080 8090 8091; do ss -ltnH "sport = :$p" | grep -q . && echo "port $p band" || echo "port $p bosh"; done
-            ls -d /opt/yogo /etc/nginx/sites-enabled/*yogo* 2>/dev/null || echo "yogo hali yoq"
-            ls /etc/php/8.3/fpm/pool.d 2>/dev/null | tr '\n' ' '; echo
-            A=$(getent ahostsv4 yogo.hemu.uz | awk 'NR==1{print $1}'); H=$(getent ahostsv4 hemu.uz | awk 'NR==1{print $1}')
-            [ -z "$A" ] && echo "DNS: yogo.hemu.uz yoq" || { hostname -I | tr ' ' '\n' | grep -qxF "$A" && echo "DNS: yogo.hemu.uz shu serverga qaragan" || { [ "$A" = "$H" ] && echo "DNS: hemu.uz bilan bir xil manzil" || echo "DNS: yogo.hemu.uz boshqa joyga qaragan"; }; }
-            certbot certificates 2>/dev/null | grep -c "Certificate Name" | sed 's/^/sertifikatlar soni: /'
+        env:
+          HOST: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
+        run: |
+          ssh -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR root@"$HOST" 'bash -s' <<'REMOTE'
+          . /etc/os-release; echo "OS: $PRETTY_NAME, yadro soni: $(nproc)"
+          free -m | awk 'NR==2{print "Xotira MB: jami "$2", bosh "$7} NR==3{print "Swap MB: "$2", band "$3}'
+          df -h / | awk 'NR==2{print "Disk: jami "$2", bosh "$4}'; uptime | sed 's/.*load/load/'
+          for p in docker mysql mariadb psql php8.3 php-fpm8.3 nginx certbot go redis-server; do command -v $p >/dev/null && echo "bor: $p" || echo "yoq: $p"; done
+          php8.3 -m 2>/dev/null | grep -iE '^(pdo_mysql|pdo_pgsql|gd|curl|mbstring|sodium)$' | tr '\n' ' '; echo
+          systemctl is-active mysql mariadb nginx php8.3-fpm 2>/dev/null | tr '\n' ' '; echo
+          for p in 3306 4720 4721 8080 8090 8091; do ss -ltnH "sport = :$p" | grep -q . && echo "port $p band" || echo "port $p bosh"; done
+          ls -d /opt/yogo /etc/nginx/sites-enabled/*yogo* 2>/dev/null || echo "yogo hali yoq"
+          ls /etc/php/8.3/fpm/pool.d 2>/dev/null | tr '\n' ' '; echo
+          A=$(getent ahostsv4 yogo.hemu.uz | awk 'NR==1{print $1}'); H=$(getent ahostsv4 hemu.uz | awk 'NR==1{print $1}')
+          [ -z "$A" ] && echo "DNS: yogo.hemu.uz yoq" || { hostname -I | tr ' ' '\n' | grep -qxF "$A" && echo "DNS: yogo.hemu.uz shu serverga qaragan" || { [ "$A" = "$H" ] && echo "DNS: hemu.uz bilan bir xil manzil" || echo "DNS: yogo.hemu.uz boshqa joyga qaragan"; }; }
+          certbot certificates 2>/dev/null | grep -c "Certificate Name" | sed 's/^/sertifikatlar soni: /'
+          REMOTE

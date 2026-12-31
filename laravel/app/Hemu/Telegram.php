@@ -11,6 +11,7 @@ class Telegram
     {
         $token = Cfg::get('telegramToken');
         if (!$token || Cfg::get('isTest')) return null;
+        if ($method === 'sendMessage' && Outbox::push(['kind' => 'telegram', 'token' => $token, 'method' => $method, 'body' => $body])) return ['ok' => true, 'queued' => true];
         try {
             return H::timeout(10)->post("https://api.telegram.org/bot$token/$method", $body)->json();
         } catch (\Throwable $e) {

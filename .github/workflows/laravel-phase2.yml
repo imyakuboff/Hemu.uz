@@ -1,0 +1,90 @@
+# 2-bosqich: Redis (kesh, rate limit, navbat) va Go ishchi (brauzer push, Telegram).
+# Ishga tushirish: laravel-phase2 branchiga push. Boshqa loyihalarga tegilmaydi; Redis faqat 127.0.0.1 da.
+name: Redis va Go ishchi
+
+on:
+  push:
+    branches: [laravel-phase2]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  phase2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+      - name: Go ishchini yig'ish (tashqi paketsiz)
+        working-directory: go/worker
+        run: |
+          go vet ./...
+          CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /tmp/hemu-worker .
+          ls -la /tmp/hemu-worker
+
+      - name: SSH kalitini tayyorlash
+        env:
+          RAW_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          [ -n "$RAW_KEY" ] || { echo "::error::SSH_KEY yo'q"; exit 1; }
+          K=$(printf '%s' "$RAW_KEY" | tr -d '\r')
+          if ! printf '%s' "$K" | grep -q 'BEGIN OPENSSH PRIVATE KEY'; then K=$(printf '%s' "$K" | tr -d ' \n\t' | base64 -d 2>/dev/null || true); fi
+          BODY=$(printf '%s' "$K" | sed -e 's/.*-----BEGIN OPENSSH PRIVATE KEY-----//' -e 's/-----END OPENSSH PRIVATE KEY-----.*//' | tr -d ' \n\t\r')
+          printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----\n' "$(printf '%s' "$BODY" | fold -w 70)" > ~/k && chmod 600 ~/k
+
+      - name: Serverga
+        env:
+          HOST: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
+        run: |
+          scp -q -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR /tmp/hemu-worker root@"$HOST":/root/hemu-worker.new
+          ssh -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR root@"$HOST" 'bash -s' <<'REMOTE'
+          set -eE
+          step() { echo "::notice::$1"; }
+          trap 'echo "::error::Xato: $BASH_COMMAND (qator $LINENO)"' ERR
+          U=$(stat -c %U /opt/hemu/package.json)
+          L=/opt/hemu/laravel
+
+          # 1) Redis (faqat ichki, xotira chegarasi bilan) va PHP kengaytmasi
+          PKG=""
+          command -v redis-server >/dev/null || PKG="$PKG redis-server"
+          php -m | grep -qix redis || PKG="$PKG php8.3-redis"
+          if [ -n "$PKG" ]; then
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends $PKG >/tmp/hemu-apt.log 2>&1 \
+              || { apt-get update -q >/dev/null 2>&1; DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends $PKG >/tmp/hemu-apt.log 2>&1; }
+            step "O'rnatildi:$PKG"
+          fi
+          RC=/etc/redis/redis.conf
+          grep -q '^# hemu' $RC || {
+            printf '\n# hemu: kesh kalitlari muddatli (eskisi o'"'"'chadi), navbat esa hech qachon o'"'"'chmaydi\nmaxmemory 96mb\nmaxmemory-policy volatile-lru\n' >> $RC
+          }
+          grep -qE '^bind 127\.0\.0\.1' $RC || echo "::warning::Redis bind sozlamasi standart emas — tekshiring"
+          systemctl enable -q redis-server; systemctl restart redis-server
+          redis-cli ping | grep -q PONG && step "Redis ishlayapti (127.0.0.1, 96 MB chegara)"
+
+          # 2) Go ishchi — alohida foydalanuvchi huquqida, xotira chegarasi bilan
+          install -m 755 /root/hemu-worker.new /usr/local/bin/hemu-worker && rm -f /root/hemu-worker.new
+          printf '[Unit]\nDescription=HEMU Go ishchi (push, Telegram)\nAfter=network.target redis-server.service\n\n[Service]\nUser=%s\nEnvironment=REDIS_ADDR=127.0.0.1:6379\nEnvironment=WORKERS=8\nExecStart=/usr/local/bin/hemu-worker\nRestart=always\nRestartSec=5\nMemoryMax=64M\nNoNewPrivileges=yes\nProtectSystem=strict\nProtectHome=yes\nPrivateTmp=yes\n\n[Install]\nWantedBy=multi-user.target\n' "$U" > /etc/systemd/system/hemu-worker.service
+          systemctl daemon-reload; systemctl enable -q hemu-worker; systemctl restart hemu-worker
+          sleep 2; systemctl is-active -q hemu-worker && step "Go ishchi ishlayapti ($(du -h /usr/local/bin/hemu-worker | cut -f1))"
+
+          # 3) Laravel: kesh va navbat Redis'da
+          cd $L
+          for kv in OUTBOX=redis CACHE_STORE=redis REDIS_CLIENT=phpredis REDIS_HOST=127.0.0.1 REDIS_PORT=6379 REDIS_PASSWORD=; do
+            k=${kv%%=*}; sed -i "/^$k=/d" .env; echo "$kv" >> .env
+          done
+          chown "$U": .env && chmod 600 .env
+          systemctl reload php8.3-fpm
+          sleep 1
+          H=$(curl -s --max-time 10 https://hemu.uz/health)
+          case "$H" in *'"ok":true'*) step "Sayt javob beryapti (Redis bilan)";; *) echo "::error::Sayt javob bermadi"; exit 1;; esac
+          C=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://hemu.uz/api/v1/home); step "API: $C"
+          step "Redis: $(redis-cli info memory | grep -E '^used_memory_human' | tr -d '\r'), kalitlar: $(redis-cli dbsize)"
+          step "RAM: $(free -m | awk '/Mem/{print $3"/"$2" MB"}')"
+          REMOTE

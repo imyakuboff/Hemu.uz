@@ -21,6 +21,7 @@ class Jobs
             'urgent' => Db::run("UPDATE urgent_calls SET status = 'expired' WHERE status = 'open' AND expires_at < ?", $now),
             'view_log' => Db::run('DELETE FROM listing_view_log WHERE day < ?', Util::today('-2 days')),
             'sessions' => Db::run('DELETE FROM sessions WHERE expires_at < ?', Util::iso()),
+            'push_gone' => Outbox::drainGone(),
         ];
         return $out;
     }

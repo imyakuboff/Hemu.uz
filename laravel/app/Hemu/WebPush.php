@@ -56,6 +56,8 @@ class WebPush
         ], fn ($v) => $v !== null), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $site = Cfg::get('siteUrl');
         $k = self::keys();
+        $subject = Cfg::env('VAPID_SUBJECT') ?: (str_starts_with($site, 'https') ? $site : 'mailto:admin@hemu.uz');
+        if (Outbox::push(['kind' => 'webpush', 'subs' => array_map(fn ($s) => ['endpoint' => $s['endpoint'], 'p256dh' => $s['p256dh'], 'auth' => $s['auth']], $subs), 'payload' => $payload, 'subject' => $subject, 'public' => $k['publicKey'], 'private' => $k['privateKey'], 'ttl' => 86400])) return count($subs);
         try {
             $wp = new WP(['VAPID' => ['subject' => Cfg::env('VAPID_SUBJECT') ?: (str_starts_with($site, 'https') ? $site : 'mailto:admin@hemu.uz'), 'publicKey' => $k['publicKey'], 'privateKey' => $k['privateKey']]], ['TTL' => 86400]);
             foreach ($subs as $s) $wp->queueNotification(Subscription::create(['endpoint' => $s['endpoint'], 'keys' => ['p256dh' => $s['p256dh'], 'auth' => $s['auth']]]), $payload);

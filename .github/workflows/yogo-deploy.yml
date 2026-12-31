@@ -1,5 +1,5 @@
 # Yogo'ni serverga yuklash (gethelp.uz). MovexGo va boshqa loyihalarga tegmaydi.
-# Secrets: SSH_KEY; YOGO_DB_URL (Supabase → Connect → Session pooler manzili, ichida haqiqiy parol); ADMIN_PASSWORD (admin panel paroli); RESEND_API_KEY (kirish kodi emailga)
+# Secrets: SSH_KEY; YOGO_DB_URL (Supabase → Connect → Session pooler manzili, ichida haqiqiy parol); ADMIN_PASSWORD (admin panel paroli); YOGO_ADMIN_PASSWORD (admin parolini almashtirish); RESEND_API_KEY (kirish kodi emailga)
 name: Yogo yuklash
 
 on:
@@ -33,6 +33,7 @@ jobs:
           RAW_KEY: ${{ secrets.SSH_KEY }}
           DB_URL: ${{ secrets.YOGO_DB_URL || secrets.YOGO_DB_PASSWORD }}
           DB_ADDR: ${{ secrets.YOGO_DB_ADDR }}
+          ADMIN_NEW: ${{ secrets.YOGO_ADMIN_PASSWORD }}
           RESEND: ${{ secrets.RESEND_API_KEY }}
           ADMIN: ${{ secrets.ADMIN_PASSWORD }}
         run: |
@@ -42,9 +43,9 @@ jobs:
           if ! printf '%s' "$K" | grep -q 'BEGIN OPENSSH PRIVATE KEY'; then K=$(printf '%s' "$K" | tr -d ' \n\t' | base64 -d 2>/dev/null || true); fi
           BODY=$(printf '%s' "$K" | sed -e 's/.*-----BEGIN OPENSSH PRIVATE KEY-----//' -e 's/-----END OPENSSH PRIVATE KEY-----.*//' | tr -d ' \n\t\r')
           printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----\n' "$(printf '%s' "$BODY" | fold -w 70)" > ~/k
-          printf '%s' "$ADMIN" > /tmp/yogo-admin
+          printf '%s' "$ADMIN" > /tmp/yogo-admin; printf '%s' "$ADMIN_NEW" | tr -d '\r\n' > /tmp/yogo-admin-new
           RESEND=$(printf '%s' "$RESEND" | tr -d ' \r\n'); [ -z "$RESEND" ] && : > /tmp/yogo-mail.env || printf 'RESEND_API_KEY=%s\n' "$RESEND" > /tmp/yogo-mail.env
-          echo "baza: YOGO_DB_URL $([ -n "$DB_URL" ] && echo bor || echo YOQ), YOGO_DB_ADDR $([ -n "$DB_ADDR" ] && echo bor || echo YOQ), resend: $([ -n "$RESEND" ] && echo bor || echo YOQ)"
+          echo "baza: YOGO_DB_URL $([ -n "$DB_URL" ] && echo bor || echo YOQ), YOGO_DB_ADDR $([ -n "$DB_ADDR" ] && echo bor || echo YOQ), admin paroli: $([ -n "$ADMIN_NEW" ] && echo yangi || echo eski), resend: $([ -n "$RESEND" ] && echo bor || echo YOQ)"
           python3 yogo/deploy/dburl.py > /tmp/yogo-db.env
       - name: O'rnatish
         env:
@@ -52,5 +53,5 @@ jobs:
         run: |
           O="-i $HOME/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR"
           scp -q $O /tmp/yogo.tgz root@"$HOST":/root/yogo-new.tgz
-          scp -q $O /tmp/yogo-db.env /tmp/yogo-admin /tmp/yogo-mail.env yogo/deploy/install.sh root@"$HOST":/root/
+          scp -q $O /tmp/yogo-db.env /tmp/yogo-admin /tmp/yogo-mail.env /tmp/yogo-admin-new yogo/deploy/install.sh root@"$HOST":/root/
           ssh $O root@"$HOST" "mv /root/install.sh /root/yogo-install.sh; DOMAIN=gethelp.uz bash /root/yogo-install.sh </dev/null"

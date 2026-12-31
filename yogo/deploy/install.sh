@@ -5,7 +5,7 @@ set -Eeuo pipefail
 D=${DOMAIN:?}; R=/opt/yogo; V=/var/lib/yogo; N=/etc/nginx; C=$N/sites-available/yogo.conf; CERT=/etc/letsencrypt/live/$D; W=$V/acme
 say() { echo "== $*"; }
 trap 'echo "XATO: qator $LINENO"' ERR
-trap 'rm -f /tmp/yogo-db.log /root/yogo-new.tgz /root/yogo-db.env /root/yogo-admin /root/yogo-mail.env' EXIT
+trap 'rm -f /tmp/yogo-db.log /root/yogo-new.tgz /root/yogo-db.env /root/yogo-admin /root/yogo-mail.env /root/yogo-admin-new' EXIT
 
 say "Kod"
 id yogo >/dev/null 2>&1 || useradd --system --home-dir $V --shell /usr/sbin/nologin yogo
@@ -93,6 +93,15 @@ if [ -s /root/yogo-admin ]; then
   export OWNER_PASSWORD; OWNER_PASSWORD=$(cat /root/yogo-admin)
   cli owner "admin@$D" Ega 2>&1 | grep -E 'Ega yaratildi|Parol' || echo "ega avvaldan bor"
   unset OWNER_PASSWORD
+fi
+# YOGO_ADMIN_PASSWORD yangi bo'lsagina parol almashadi: panelda keyin o'zgartirilgan parol har yuklashda bekor bo'lmaydi
+if [ -s /root/yogo-admin-new ]; then
+  H=$( { cat $R/secrets /root/yogo-admin-new; } | sha256sum | cut -d' ' -f1)
+  if [ "$H" != "$(cat $R/admin-mark 2>/dev/null || true)" ]; then
+    export OWNER_PASSWORD; OWNER_PASSWORD=$(cat /root/yogo-admin-new)
+    cli password "admin@$D" || { echo "::error::Admin paroli almashmadi (kamida 10 belgi bo'lsin)"; exit 1; }
+    unset OWNER_PASSWORD; (umask 077; echo "$H" > $R/admin-mark)
+  fi
 fi
 
 say "Ishga tushirish"

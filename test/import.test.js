@@ -23,9 +23,8 @@ let token;
 before(async () => {
   seed(process.env.DB_FILE);
   db.close();
-  const app = boot(process.env.DB_FILE);
-  await new Promise((r) => { server = app.listen(0, r); });
-  base = `http://127.0.0.1:${server.address().port}`;
+  server = await require('./_server').start(process.env.DB_FILE);
+  base = server.base;
   const res = await fetch(`${base}/api/v1/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: '+998901234567', password: 'Hemu2026' }) });
   token = (await res.json()).token;
 });

@@ -45,9 +45,8 @@ async function login(phone) {
 before(async () => {
   seed(process.env.DB_FILE);
   db.close();
-  const app = boot(process.env.DB_FILE);
-  await new Promise((r) => { server = app.listen(0, r); });
-  base = `http://127.0.0.1:${server.address().port}`;
+  server = await require('./_server').start(process.env.DB_FILE);
+  base = server.base;
   // Dilerning "sayti": CSV fayl va rasm
   feedServer = http.createServer((req, res) => {
     if (req.url.startsWith('/price.csv')) { res.setHeader('Content-Type', 'text/csv'); return res.end(csv); }

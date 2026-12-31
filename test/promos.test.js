@@ -33,9 +33,8 @@ const login = async (phone) => (await api('POST', '/api/v1/auth/login', { body: 
 before(async () => {
   seed(process.env.DB_FILE);
   db.close();
-  const app = boot(process.env.DB_FILE);
-  await new Promise((r) => { server = app.listen(0, r); });
-  base = `http://127.0.0.1:${server.address().port}`;
+  server = await require('./_server').start(process.env.DB_FILE);
+  base = server.base;
   S.admin = await login('+998900000001');
   S.seller = await login('+998901234567');
   S.buyer = await login('+998907654321');

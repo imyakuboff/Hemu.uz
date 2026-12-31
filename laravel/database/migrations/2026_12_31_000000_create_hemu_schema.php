@@ -25,7 +25,7 @@ return new class extends Migration
             $t->bigInteger('notify_prices')->default(1);
             $t->bigInteger('notify_news')->default(0);
             $t->bigInteger('blocked')->default(0);
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->string('last_seen_at', 191)->nullable();
             $t->string('city', 191)->nullable();
             $t->text('position')->nullable();
@@ -59,8 +59,8 @@ return new class extends Migration
             $t->string('token_hash', 191);
             $t->text('device')->nullable();
             $t->text('ip')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
-            $t->string('last_used_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
+            $t->string('last_used_at', 191)->nullable();
             $t->string('expires_at', 191);
             $t->unique(['token_hash'], 'sessions_sqlite_autoindex_sessions_1');
         });
@@ -85,7 +85,7 @@ return new class extends Migration
             $t->string('verified_at', 191)->nullable();
             $t->double('rating_avg')->default(0);
             $t->bigInteger('rating_count')->default(0);
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->text('reg_number')->nullable();
             $t->text('activities')->nullable();
             $t->text('cover')->nullable();
@@ -116,7 +116,7 @@ return new class extends Migration
             $t->bigInteger('company_id');
             $t->text('path');
             $t->text('original_name')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->string('doc_type', 191)->default('reg_cert');
             $t->bigInteger('size')->nullable();
         });
@@ -190,8 +190,8 @@ return new class extends Migration
             $t->string('published_at', 191)->nullable();
             $t->string('bumped_at', 191)->nullable();
             $t->string('expires_at', 191)->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
-            $t->string('updated_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
+            $t->string('updated_at', 191)->nullable();
             $t->text('promoted_until')->nullable();
             $t->text('rent_terms')->nullable();
             $t->text('tier')->nullable();
@@ -243,7 +243,7 @@ return new class extends Migration
             $t->bigInteger('user_id');
             $t->bigInteger('listing_id');
             $t->double('price_at_save')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->primary(['user_id', 'listing_id']);
         });
 
@@ -254,8 +254,8 @@ return new class extends Migration
             $t->text('query');
             $t->bigInteger('notify')->default(1);
             $t->bigInteger('new_count')->default(0);
-            $t->string('last_viewed_at', 191)->default('datetime(\'now\')');
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('last_viewed_at', 191)->nullable();
+            $t->string('created_at', 191)->nullable();
             $t->index(['user_id'], 'saved_searches_ix_saved_user');
         });
 
@@ -280,7 +280,7 @@ return new class extends Migration
             $t->text('contact_name')->nullable();
             $t->string('contact_phone', 191)->nullable();
             $t->string('status', 191)->default('open');
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->bigInteger('needs_delivery')->default(0);
             $t->string('contact_email', 191)->nullable();
             $t->text('company_name')->nullable();
@@ -299,7 +299,7 @@ return new class extends Migration
             $t->string('currency', 191)->nullable();
             $t->text('message');
             $t->string('status', 191)->default('pending');
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->unique(['request_id', 'seller_id'], 'request_offers_sqlite_autoindex_request_offers_1');
         });
 
@@ -308,7 +308,7 @@ return new class extends Migration
             $t->bigInteger('listing_id');
             $t->bigInteger('seller_id');
             $t->bigInteger('buyer_id');
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->index(['listing_id', 'buyer_id'], 'phone_reveal_log_ix_reveal_listing');
             $t->index(['seller_id', 'created_at'], 'phone_reveal_log_ix_reveal_seller');
         });
@@ -319,7 +319,7 @@ return new class extends Migration
             $t->text('stage')->nullable();
             $t->text('note')->nullable();
             $t->text('remind_on')->nullable();
-            $t->string('updated_at', 191)->default('datetime(\'now\')');
+            $t->string('updated_at', 191)->nullable();
             $t->primary(['seller_id', 'buyer_id']);
         });
 
@@ -334,7 +334,7 @@ return new class extends Migration
             $t->double('amount')->nullable();
             $t->string('currency', 191)->nullable();
             $t->string('status', 191)->default('new');
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->index(['seller_id', 'status'], 'leads_ix_leads_seller');
         });
 
@@ -358,8 +358,8 @@ return new class extends Migration
             $t->text('note')->nullable();
             $t->string('status', 191)->default('new');
             $t->text('cancel_reason')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
-            $t->string('updated_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
+            $t->string('updated_at', 191)->nullable();
             $t->bigInteger('escrow')->default(0);
             $t->string('escrow_status', 191)->nullable();
             $t->double('escrow_fee')->default(0);
@@ -375,7 +375,7 @@ return new class extends Migration
             $t->string('status', 191);
             $t->bigInteger('actor_id')->nullable();
             $t->text('note')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
         });
 
         Schema::create('conversations', function (Blueprint $t) {
@@ -383,8 +383,8 @@ return new class extends Migration
             $t->bigInteger('listing_id')->nullable();
             $t->bigInteger('buyer_id');
             $t->bigInteger('seller_id');
-            $t->string('last_message_at', 191)->default('datetime(\'now\')');
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('last_message_at', 191)->nullable();
+            $t->string('created_at', 191)->nullable();
             $t->bigInteger('auto_replied')->default(0);
             $t->text('context')->nullable();
             $t->index(['buyer_id', 'last_message_at'], 'conversations_ix_conv_buyer');
@@ -399,7 +399,7 @@ return new class extends Migration
             $t->text('body')->nullable();
             $t->text('attachment')->nullable();
             $t->string('read_at', 191)->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->text('attachment_name')->nullable();
             $t->bigInteger('attachment_size')->nullable();
             $t->index(['conversation_id', 'id'], 'messages_ix_messages_conv');
@@ -413,7 +413,7 @@ return new class extends Migration
             $t->bigInteger('order_id')->nullable();
             $t->bigInteger('rating');
             $t->text('text')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->index(['seller_id', 'created_at'], 'reviews_ix_reviews_seller');
             $t->unique(['order_id'], 'reviews_sqlite_autoindex_reviews_1');
         });
@@ -429,7 +429,7 @@ return new class extends Migration
             $t->string('kind', 191);
             $t->bigInteger('ref_id');
             $t->string('until', 191);
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->primary(['kind', 'ref_id', 'until']);
         });
 
@@ -440,14 +440,14 @@ return new class extends Migration
             $t->text('params')->nullable();
             $t->text('link')->nullable();
             $t->string('read_at', 191)->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->index(['user_id', 'id'], 'notifications_ix_notifications_user');
         });
 
         Schema::create('currency_rates', function (Blueprint $t) {
             $t->string('code', 191)->nullable();
             $t->double('per_usd');
-            $t->string('updated_at', 191)->default('datetime(\'now\')');
+            $t->string('updated_at', 191)->nullable();
             $t->string('source', 191)->nullable();
         });
 
@@ -462,7 +462,7 @@ return new class extends Migration
             $t->text('provider');
             $t->string('status', 191)->default('pending');
             $t->text('provider_tx')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->string('paid_at', 191)->nullable();
             $t->index(['user_id', 'id'], 'payments_ix_payments_user');
         });
@@ -483,7 +483,7 @@ return new class extends Migration
             $t->bigInteger('listing_id');
             $t->text('package');
             $t->bigInteger('payment_id')->nullable();
-            $t->string('starts_at', 191)->default('datetime(\'now\')');
+            $t->string('starts_at', 191)->nullable();
             $t->string('ends_at', 191);
         });
 
@@ -502,7 +502,7 @@ return new class extends Migration
             $t->string('status', 191)->default('open');
             $t->text('resolution')->nullable();
             $t->text('admin_note')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->string('resolved_at', 191)->nullable();
         });
 
@@ -520,7 +520,7 @@ return new class extends Migration
             $t->text('report')->nullable();
             $t->text('report_files')->nullable();
             $t->text('verdict')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
         });
 
         Schema::create('reports', function (Blueprint $t) {
@@ -530,14 +530,14 @@ return new class extends Migration
             $t->text('reason');
             $t->text('comment')->nullable();
             $t->string('status', 191)->default('open');
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->unique(['listing_id', 'reporter_id'], 'reports_sqlite_autoindex_reports_1');
         });
 
         Schema::create('serial_blacklist', function (Blueprint $t) {
             $t->string('serial', 191)->nullable();
             $t->text('note')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
         });
 
         Schema::create('bookings', function (Blueprint $t) {
@@ -552,7 +552,7 @@ return new class extends Migration
             $t->string('currency', 191)->nullable();
             $t->text('note')->nullable();
             $t->string('status', 191)->default('pending');
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->index(['listing_id', 'status', 'start_date'], 'bookings_ix_bookings_listing');
         });
 
@@ -566,7 +566,7 @@ return new class extends Migration
             $t->id('user_id');
             $t->string('chat_id', 191);
             $t->text('username')->nullable();
-            $t->string('linked_at', 191)->default('datetime(\'now\')');
+            $t->string('linked_at', 191)->nullable();
         });
 
         Schema::create('telegram_codes', function (Blueprint $t) {
@@ -580,7 +580,7 @@ return new class extends Migration
             $t->bigInteger('listing_id');
             $t->double('price');
             $t->string('currency', 191);
-            $t->string('changed_at', 191)->default('datetime(\'now\')');
+            $t->string('changed_at', 191)->nullable();
         });
 
         Schema::create('message_templates', function (Blueprint $t) {
@@ -610,8 +610,8 @@ return new class extends Migration
             $t->string('status', 191)->default('active');
             $t->bigInteger('views')->default(0);
             $t->text('search_text')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
-            $t->string('updated_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
+            $t->string('updated_at', 191)->nullable();
             $t->bigInteger('demo')->default(0);
             $t->string('slug', 191)->nullable();
             $t->index(['kind', 'status', 'country'], 'specialists_ix_spec_kind');
@@ -636,7 +636,7 @@ return new class extends Migration
             $t->string('city', 191)->nullable();
             $t->string('status', 191)->default('open');
             $t->text('search_text')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->string('expires_at', 191)->nullable();
             $t->index(['kind', 'status', 'country'], 'jobs_ix_jobs_kind');
         });
@@ -662,7 +662,7 @@ return new class extends Migration
             $t->text('price_unit')->nullable();
             $t->string('status', 191)->default('open');
             $t->text('search_text')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->string('expires_at', 191)->nullable();
         });
 
@@ -687,14 +687,14 @@ return new class extends Migration
             $t->text('name')->nullable();
             $t->string('role', 191)->default('manager');
             $t->bigInteger('user_id')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->unique(['company_id', 'phone'], 'company_members_sqlite_autoindex_company_members_1');
         });
 
         Schema::create('company_follows', function (Blueprint $t) {
             $t->bigInteger('user_id');
             $t->bigInteger('company_id');
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->primary(['user_id', 'company_id']);
             $t->index(['company_id'], 'company_follows_ix_follows_company');
         });
@@ -711,7 +711,7 @@ return new class extends Migration
             $t->text('display');
             $t->bigInteger('n')->default(1);
             $t->bigInteger('results')->default(0);
-            $t->string('last_at', 191)->default('datetime(\'now\')');
+            $t->string('last_at', 191)->nullable();
         });
 
         Schema::create('urgent_calls', function (Blueprint $t) {
@@ -733,7 +733,7 @@ return new class extends Migration
             $t->bigInteger('listing_id')->nullable();
             $t->string('taken_at', 191)->nullable();
             $t->string('expires_at', 191)->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->index(['user_id', 'status'], 'urgent_calls_ix_urgent_user');
         });
 
@@ -756,7 +756,7 @@ return new class extends Migration
             $t->string('last_status', 191)->nullable();
             $t->text('last_error')->nullable();
             $t->text('stats')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->unique(['user_id'], 'listing_feeds_sqlite_autoindex_listing_feeds_1');
         });
 
@@ -764,7 +764,7 @@ return new class extends Migration
             $t->bigInteger('listing_id');
             $t->string('visitor', 191);
             $t->text('channel')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->primary(['listing_id', 'visitor']);
             $t->index(['listing_id', 'created_at'], 'listing_share_visits_ix_share_visits_time');
         });
@@ -788,7 +788,7 @@ return new class extends Migration
             $t->bigInteger('admin_id')->nullable();
             $t->double('amount')->nullable();
             $t->string('currency', 191)->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->index(['user_id', 'id'], 'wallet_tx_ix_wallet_user');
         });
 
@@ -799,7 +799,7 @@ return new class extends Migration
             $t->text('p256dh');
             $t->text('auth');
             $t->text('user_agent')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->unique(['endpoint'], 'push_subscriptions_sqlite_autoindex_push_subscriptions_1');
         });
 
@@ -814,7 +814,7 @@ return new class extends Migration
             $t->bigInteger('recipients')->default(0);
             $t->bigInteger('push_sent')->default(0);
             $t->bigInteger('telegram_sent')->default(0);
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
         });
 
         Schema::create('admin_log', function (Blueprint $t) {
@@ -825,7 +825,7 @@ return new class extends Migration
             $t->bigInteger('target_id')->nullable();
             $t->text('details')->nullable();
             $t->text('ip')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->index(['id'], 'admin_log_ix_admin_log');
         });
 
@@ -840,7 +840,7 @@ return new class extends Migration
         Schema::create('settings', function (Blueprint $t) {
             $t->string('key', 191)->nullable();
             $t->text('value');
-            $t->string('updated_at', 191)->default('datetime(\'now\')');
+            $t->string('updated_at', 191)->nullable();
         });
 
         Schema::create('freight', function (Blueprint $t) {
@@ -874,8 +874,8 @@ return new class extends Migration
             $t->bigInteger('views')->default(0);
             $t->bigInteger('contacts')->default(0);
             $t->text('search_text')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
-            $t->string('bumped_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
+            $t->string('bumped_at', 191)->nullable();
             $t->string('expires_at', 191)->nullable();
             $t->index(['status', 'kind', 'bumped_at'], 'freight_ix_freight_open');
         });
@@ -889,7 +889,7 @@ return new class extends Migration
             $t->string('to_country', 191)->nullable();
             $t->string('to_city', 191)->nullable();
             $t->text('body')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
         });
 
         Schema::create('support_tickets', function (Blueprint $t) {
@@ -903,7 +903,7 @@ return new class extends Migration
             $t->text('reply')->nullable();
             $t->bigInteger('replied_by')->nullable();
             $t->string('replied_at', 191)->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->index(['status', 'id'], 'support_tickets_ix_support_status');
         });
 
@@ -921,7 +921,7 @@ return new class extends Migration
             $t->text('provider');
             $t->bigInteger('ok');
             $t->text('error')->nullable();
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
         });
 
         Schema::create('promos', function (Blueprint $t) {
@@ -937,7 +937,7 @@ return new class extends Migration
             $t->text('end_md')->nullable();
             $t->bigInteger('active')->default(1);
             $t->bigInteger('sort')->default(0);
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->bigInteger('owner_user_id')->nullable();
             $t->bigInteger('company_id')->nullable();
             $t->string('status', 191)->default('active');
@@ -951,7 +951,7 @@ return new class extends Migration
             $t->bigInteger('promo_id');
             $t->bigInteger('listing_id');
             $t->bigInteger('discount_pct');
-            $t->string('created_at', 191)->default('datetime(\'now\')');
+            $t->string('created_at', 191)->nullable();
             $t->primary(['promo_id', 'listing_id']);
             $t->index(['listing_id'], 'promo_listings_ix_promo_listings_listing');
         });

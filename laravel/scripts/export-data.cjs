@@ -1,0 +1,35 @@
+// Node manbalaridan (src/i18n.js, src/geo.js, src/catalog.js) PHP uchun JSON ma'lumot.
+// Ishga tushirish: node laravel/scripts/export-data.js
+const fs = require('node:fs');
+const path = require('node:path');
+const i18n = require('../../src/i18n');
+const geo = require('../../src/geo');
+const { CATALOG, REMOVED_ROOTS } = require('../../src/catalog');
+const re = (x) => (x instanceof RegExp ? x.source : x);
+const names = { country: {}, currency: {} };
+for (const l of i18n.LANGS) {
+  names.country[l] = Object.fromEntries(geo.COUNTRIES.map((c) => [c.code, geo.countryName(c.code, l)]));
+  names.currency[l] = Object.fromEntries(geo.CURRENCIES.map((c) => [c.code, geo.currencyName(c.code, l)]));
+}
+// Narx formatlari: Intl.NumberFormat (narrowSymbol) natijalaridan namuna — PHP bir xil chiqarishi uchun
+const money = require('../../src/lib/money');
+const fmt = {};
+for (const l of i18n.LANGS) {
+  fmt[l] = {};
+  fmt[l]._digits = new Intl.NumberFormat(i18n.byCode[l].locale, { useGrouping: false }).format(1234567890);
+  for (const c of geo.CURRENCIES) fmt[l][c.code] = { a: money.formatAmount(1234567, c.code, l), b: money.formatAmount(1234.5, c.code, l), c: money.formatAmount(12.25, c.code, l) };
+}
+const out = {
+  money_fmt: fmt,
+  languages: i18n.LANGUAGES,
+  messages: i18n.MESSAGES,
+  countries: geo.COUNTRIES.map((c) => ({ ...c, nsnPrefix: c.nsnPrefix ? re(c.nsnPrefix) : null })),
+  currencies: geo.CURRENCIES,
+  regions: geo.REGIONS,
+  names,
+  catalog: CATALOG,
+  removed_roots: REMOVED_ROOTS,
+};
+const dst = path.join(__dirname, '..', 'resources', 'hemu', 'data.json');
+fs.writeFileSync(dst, JSON.stringify(out));
+console.log('ok', dst, fs.statSync(dst).size);

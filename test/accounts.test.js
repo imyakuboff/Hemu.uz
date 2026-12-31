@@ -46,9 +46,8 @@ async function register(phone, data) {
 before(async () => {
   seed(process.env.DB_FILE);
   db.close();
-  const app = boot(process.env.DB_FILE);
-  await new Promise((r) => { server = app.listen(0, r); });
-  base = `http://127.0.0.1:${server.address().port}`;
+  server = await require('./_server').start(process.env.DB_FILE);
+  base = server.base;
   S.seller = (await api('POST', '/api/v1/auth/login', { body: { phone: '+998901234567', password: 'Hemu2026' } })).body;
   S.buyer = (await api('POST', '/api/v1/auth/login', { body: { phone: '+998907654321', password: 'Hemu2026' } })).body;
 });

@@ -24,21 +24,15 @@ jobs:
           rm -f /tmp/k /tmp/k.pub
           { echo 'DEPLOY_KEY<<KEYEOF'; printf '%s\n' "$FIXED"; echo 'KEYEOF'; } >> "$GITHUB_ENV"
 
-      - name: Fayl serverga
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
-          username: root
-          key: ${{ env.DEPLOY_KEY }}
-          source: .github/diag/zx.js
-          target: /tmp/hemu-diag
       - name: Faqat o'qish
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
           username: root
           key: ${{ env.DEPLOY_KEY }}
+          timeout: 60s
           script: |
+            mkdir -p /tmp/hemu-diag/.github/diag && echo 'Ly8gRmFxYXQgbydxaXNoOiAiWnVseHVtb3IiIGlzbWxpIGZveWRhbGFudXZjaGlsYXIgdmEgdWxhcm5pbmcgZSdsb25sYXJpIGhvbGF0aSAodGVsZWZvbiByYXFhbWxhcmkgY2hpcWFyaWxtYXlkaSkKY29uc3QgeyBEYXRhYmFzZVN5bmMgfSA9IHJlcXVpcmUoJ25vZGU6c3FsaXRlJyk7CmNvbnN0IFssICwgZmlsZSwgbGFiZWxdID0gcHJvY2Vzcy5hcmd2Owpjb25zdCBkID0gbmV3IERhdGFiYXNlU3luYyhmaWxlLCB7IHJlYWRPbmx5OiB0cnVlIH0pOwpjb25zdCBuID0gKHMpID0+IGNvbnNvbGUubG9nKGA6Om5vdGljZTo6JHtsYWJlbH06ICR7c31gKTsKY29uc3QgdXNlcnMgPSBkLnByZXBhcmUoYFNFTEVDVCBpZCwgbmFtZSwgcm9sZSwgYmxvY2tlZCwgY3JlYXRlZF9hdCBGUk9NIHVzZXJzIFdIRVJFIGxvd2VyKG5hbWUpIExJS0UgJyV1bHh1bW9yJScgT1IgbG93ZXIobmFtZSkgTElLRSAnJXVsaHVtb3IlJyBPUiBuYW1lIExJS0UgJyXRg9C70YXRg9C80L7RgCUnIE9SIG5hbWUgTElLRSAnJdCj0JvQpdCj0JzQntCgJScgT1IgbmFtZSBMSUtFICcl0YPQu9Kz0YPQvNC+0YAlJyBPUiBsb3dlcihuYW1lKSBMSUtFICclenVseHVtJScgT1IgbG93ZXIobmFtZSkgTElLRSAnJXp1bGZ1bSUnIE9SIG5hbWUgTElLRSAnJdCX0YPQu9GFJScgT1IgbmFtZSBMSUtFICcl0LfRg9C70YUlJ2ApLmFsbCgpOwpjb25zdCBjb21wID0gZC5wcmVwYXJlKGBTRUxFQ1QgYy5pZCwgYy5uYW1lLCBjLm93bmVyX2lkIEZST00gY29tcGFuaWVzIGMgV0hFUkUgbG93ZXIoYy5uYW1lKSBMSUtFICcldWx4dW1vciUnIE9SIGxvd2VyKGMubmFtZSkgTElLRSAnJXVsaHVtb3IlJyBPUiBjLm5hbWUgTElLRSAnJdGD0LvRhdGD0LzQvtGAJScgT1IgYy5uYW1lIExJS0UgJyXQl9GD0LvRhSUnYCkuYWxsKCk7Cm4oYGZveWRhbGFudXZjaGlsYXI6ICR7dXNlcnMubGVuZ3RofTsga29tcGFuaXlhbGFyOiAke2NvbXAubGVuZ3RofWApOwpjb25zdCBpZHMgPSBuZXcgU2V0KFsuLi51c2Vycy5tYXAoKHUpID0+IHUuaWQpLCAuLi5jb21wLm1hcCgoYykgPT4gYy5vd25lcl9pZCkuZmlsdGVyKEJvb2xlYW4pXSk7CmZvciAoY29uc3QgdSBvZiB1c2VycykgbihgdXNlciAjJHt1LmlkfSAiJHtTdHJpbmcodS5uYW1lKS5zbGljZSgwLCAzKX3igKYiIHJvbGU9JHt1LnJvbGV9IGJsb2NrZWQ9JHt1LmJsb2NrZWR9IHNpbmNlPSR7dS5jcmVhdGVkX2F0fWApOwpmb3IgKGNvbnN0IGMgb2YgY29tcCkgbihgY29tcGFueSAjJHtjLmlkfSAiJHtTdHJpbmcoYy5uYW1lKS5zbGljZSgwLCAzKX3igKYiIG93bmVyPSMke2Mub3duZXJfaWR9YCk7CmZvciAoY29uc3QgaWQgb2YgaWRzKSB7CiAgY29uc3Qgc3QgPSBkLnByZXBhcmUoJ1NFTEVDVCBzdGF0dXMsIENPVU5UKCopIG4sIE1BWCh1cGRhdGVkX2F0KSBsYXN0IEZST00gbGlzdGluZ3MgV0hFUkUgdXNlcl9pZCA9ID8gR1JPVVAgQlkgc3RhdHVzJykuYWxsKGlkKTsKICBuKGAjJHtpZH0gZSdsb25sYXI6ICR7c3QubWFwKChyKSA9PiBgJHtyLnN0YXR1c309JHtyLm59IChveGlyZ2kgJHtyLmxhc3R9KWApLmpvaW4oJywgJykgfHwgInlvJ3EifWApOwogIGNvbnN0IGV4cCA9IGQucHJlcGFyZShgU0VMRUNUIENPVU5UKCopIG4sIE1JTihleHBpcmVzX2F0KSBhLCBNQVgoZXhwaXJlc19hdCkgYiBGUk9NIGxpc3RpbmdzIFdIRVJFIHVzZXJfaWQgPSA/IEFORCBzdGF0dXMgPSAnYXJjaGl2ZWQnIEFORCBleHBpcmVzX2F0IDwgZGF0ZXRpbWUoJ25vdycpYCkuZ2V0KGlkKTsKICBuKGAjJHtpZH0gbXVkZGF0aSBvJ3RpYiBhcnhpdmxhbmdhbjogJHtleHAubn0gKCR7ZXhwLmF9IOKApiAke2V4cC5ifSlgKTsKICBjb25zdCBkZWwgPSBkLnByZXBhcmUoYFNFTEVDVCBDT1VOVCgqKSBuLCBNSU4oZGVsZXRlZF9hdCkgYSwgTUFYKGRlbGV0ZWRfYXQpIGIgRlJPTSBsaXN0aW5ncyBXSEVSRSB1c2VyX2lkID0gPyBBTkQgc3RhdHVzID0gJ2RlbGV0ZWQnYCkuZ2V0KGlkKTsKICBuKGAjJHtpZH0gbydjaGlyaWxnYW4gKHNhdmF0ZGEpOiAke2RlbC5ufSAoJHtkZWwuYX0g4oCmICR7ZGVsLmJ9KWApOwogIHRyeSB7CiAgICBjb25zdCBhbCA9IGQucHJlcGFyZShgU0VMRUNUIGFjdGlvbiwgQ09VTlQoKikgbiwgTUFYKGNyZWF0ZWRfYXQpIGxhc3QgRlJPTSBhZG1pbl9sb2cgV0hFUkUgKHRhcmdldF90eXBlPSdsaXN0aW5nJyBBTkQgdGFyZ2V0X2lkIElOIChTRUxFQ1QgaWQgRlJPTSBsaXN0aW5ncyBXSEVSRSB1c2VyX2lkID0gPykpIE9SICh0YXJnZXRfdHlwZT0ndXNlcicgQU5EIHRhcmdldF9pZCA9ID8pIEdST1VQIEJZIGFjdGlvbmApLmFsbChpZCwgaWQpOwogICAgbihgIyR7aWR9IGFkbWluIGhhcmFrYXRsYXJpOiAke2FsLm1hcCgocikgPT4gYCR7ci5hY3Rpb259PSR7ci5ufSAoJHtyLmxhc3R9KWApLmpvaW4oJywgJykgfHwgInlvJ3EifWApOwogIH0gY2F0Y2ggKGUpIHsgbihgYWRtaW5fbG9nOiAke2UubWVzc2FnZX1gKTsgfQp9Cg==' | base64 -d > /tmp/hemu-diag/.github/diag/zx.js
             cd /opt/hemu
             DBF=$(grep -E '^DB_FILE=' .env | cut -d= -f2 | tr -d '"\r '); DBF=${DBF:-data/movexgo.db}
             case "$DBF" in /*) ;; *) DBF="/opt/hemu/$DBF";; esac

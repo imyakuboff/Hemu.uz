@@ -7,8 +7,6 @@ export default async function home() {
   const [d, secs, ads, promos] = await Promise.all([api(`/home${qs({ country: state.country })}`), api('/sections').catch(() => ({})), api('/banners', { silent: true }).catch(() => []), api('/promos', { silent: true }).catch(() => [])]);
   const tiles = d.categories.filter((c) => NAV_SLUGS.includes(c.slug));
   const often = (d.hero.popular_queries.length ? d.hero.popular_queries : ['JCB 3CX', 'КАМАЗ']).slice(0, 2);
-  const country = state.meta.countries?.find((c) => c.code === (state.country || 'UZ'))?.name || '';
-  const hot = [...(d.popular || []), ...(d.recent || [])].filter((l, k, a) => a.findIndex((x) => x.id === l.id) === k).slice(0, 8);
   const html = `
   <section class="ae-top">
     <form class="ae-search" data-search>${icon('search')}<input name="q" placeholder="${esc(t('ae_search_ph'))}" autocomplete="off">${voiceButton()}</form>
@@ -23,17 +21,11 @@ export default async function home() {
     <div class="ae-offers">${OFFERS.map(([href, key, tone, ic, img]) => `<a class="ae-offer ${tone}" href="${href}"><b>${esc(t(key))}</b>${img ? `<img src="/img/${img}.webp" alt="" loading="lazy">` : `<span class="ae-coin">${icon(ic)}</span>`}</a>`).join('')}</div>
   </section>
 
-  <section class="ae-sec">
-    <div class="ae-h"><h2>${esc(country ? t('ae_hot_in', { c: country }) : t('ae_hot'))}</h2><a href="/catalog">${esc(t('ae_all'))}</a></div>
-    <div class="ae-hot">${hot.map(hotRow).join('')}</div>
-    <a class="ae-more" href="/catalog">${esc(t('ae_all_listings'))} ${icon('chevron')}</a>
-  </section>
-
   ${(() => {
-    // Qaynoq takliflarda chiqqan e'lonlar pastda takrorlanmaydi
-    const seen = new Set(hot.map((l) => l.id));
-    const more = [...(d.recommended || []), ...(d.recent || [])].filter((l) => !seen.has(l.id) && (seen.add(l.id), true)).slice(0, 8);
-    return more.length ? `<section class="sec">${secHead(t('recommended'), t('recommended_sub'), t('more_offers'), '/feed')}${cards(more)}</section>` : '';
+    // Bitta e'lonlar bloki (kartochkalar): ommabop, tavsiya va yangilari — takrorlanmasdan
+    const seen = new Set();
+    const list = [...(d.popular || []), ...(d.recommended || []), ...(d.recent || [])].filter((l) => !seen.has(l.id) && (seen.add(l.id), true)).slice(0, 12);
+    return list.length ? `<section class="sec">${secHead(t('recommended'), t('recommended_sub'), t('more_offers'), '/feed')}${cards(list)}<a class="ae-more" href="/catalog">${esc(t('ae_all_listings'))} ${icon('chevron')}</a></section>` : '';
   })()}
 
   <div class="cta-white">
@@ -69,14 +61,6 @@ const OFFERS = [
   ['/tarix', 'mh_title', 'yellow', 'search', ''],
   ['/zapchast-topish', 'fp_title', 'mint', 'gear', ''],
 ];
-// Qaynoq taklif qatori: nom (ko'k), narx, xarakteristikalar, joy va vaqt, o'ngda rasm
-function hotRow(l) {
-  return `<a class="ae-row" href="/listing/${l.id}">
-    <div class="ae-row-txt"><span class="ae-row-t">${esc(l.title)}</span><b>${esc(priceText(l.price))}</b>
-      <small>${esc(factsLine(l))}</small><small class="muted">${esc([locLine(l.location), fmtRel(l.bumped_at || l.published_at)].filter(Boolean).join(' · '))}</small></div>
-    <img src="${esc(imgOf(l))}" alt="" loading="lazy">
-  </a>`;
-}
 
 // ---------- Reklama karuseli: har 5 soniyada yon tomonga o'tadi ----------
 // Admin matn kiritmagan bo'lsa, birinchi 3 ta slot uchun tarjima qilingan standart matn ishlatiladi

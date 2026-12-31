@@ -25,3 +25,58 @@ jobs:
           grep -nE "^\s*not ok|error:|expected:|actual:|AssertionError|Error:|at .*test/" /tmp/test.log | grep -v "^\s*$" | head -60 | while IFS= read -r l; do echo "::error::$l"; done
           grep -E "^# (tests|pass|fail)" /tmp/test.log | while IFS= read -r l; do echo "::notice::$l"; done
           exit 1
+
+  # Yangi backend (Laravel): xuddi shu testlar PHP serverga qarshi
+  laravel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: hemu
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, pdo_pgsql, zip, gd, intl, mbstring
+          tools: composer:v2
+          coverage: none
+      - run: sudo apt-get install -y --no-install-recommends librsvg2-bin >/dev/null
+      - run: npm install --no-audit --no-fund
+      - run: composer install --no-interaction --no-progress --prefer-dist
+        working-directory: laravel
+      - name: Laravel sozlamasi
+        working-directory: laravel
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          node scripts/export-data.cjs
+      - name: Testlar (HEMU_PHP=1)
+        shell: bash
+        run: |
+          set -o pipefail
+          HEMU_PHP=1 npm test 2>&1 | tee /tmp/test.log && exit 0
+          grep -nE "^\s*not ok|error:|expected:|actual:|\[php\]" /tmp/test.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done
+          exit 1
+      - name: PostgreSQL — migratsiya va SQLite'dan ko'chirish
+        working-directory: laravel
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: hemu
+          DB_USERNAME: postgres
+          DB_PASSWORD: test
+        run: |
+          NODE_ENV=test node -e "require('../seed').seed('/tmp/seed.db')"
+          php artisan migrate --force
+          php artisan hemu:import-sqlite /tmp/seed.db
+          php artisan hemu:expire

@@ -24,7 +24,6 @@ class Users
             $want = base64_decode($p[2]);
             $got = Scrypt::hash($pw, base64_decode($p[1]), strlen($want));
             $ok = hash_equals($want, $got);
-            if (Cfg::env('HEMU_DEBUG_LOGIN')) error_log('[login] pw=' . strlen($pw) . ' want=' . bin2hex(substr($want, 0, 8)) . ' got=' . bin2hex(substr($got, 0, 8)) . ' mem=' . ini_get('memory_limit') . ' t=' . ini_get('max_execution_time'));
             if ($ok && $userId) Db::run('UPDATE users SET password_hash = ? WHERE id = ?', self::hashPassword($pw), $userId);
             return $ok;
         }

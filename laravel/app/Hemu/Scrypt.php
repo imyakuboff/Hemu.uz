@@ -4,6 +4,7 @@ namespace App\Hemu;
 
 // Node crypto.scryptSync bilan mos scrypt (N=16384, r=8, p=1) — eski parollarni tekshirish uchun.
 // Yangi parollar password_hash() (bcrypt/argon2) bilan saqlanadi; eski xesh birinchi kirishda yangilanadi.
+// DIQQAT: PHP JIT (opcache.jit) bu sikllarda ba'zan noto'g'ri natija beradi — serverda opcache.jit=disable bo'lsin.
 class Scrypt
 {
     public static function hash(string $password, string $salt, int $dkLen = 64, int $N = 16384, int $r = 8, int $p = 1): string

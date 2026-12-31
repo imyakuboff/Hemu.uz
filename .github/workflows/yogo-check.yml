@@ -37,15 +37,12 @@ jobs:
           t "email kodi" -H "$J" -d '{"email":"delivered@resend.dev"}' $U/api/v1/auth/code; cat /tmp/r; echo
           python3 -c "import json,os;print(json.dumps({'email':'admin@gethelp.uz','password':os.environ['ADMIN']}))" > /tmp/b; t "admin kirish" -c /tmp/c -H "$J" -d @/tmp/b $U/api/v1/auth/login
           python3 -c "import json;d=json.load(open('/tmp/r'));print('  ',d['ok'],d.get('message',''),(d.get('data')or{}).get('user',{}).get('staff_role'))"; rm -f /tmp/b
-          t "admin ma'lumot" -b /tmp/c $U/api/v1/admin/overview; head -c 60 /tmp/r; echo; t "admin sozlama" -b /tmp/c $U/api/v1/admin/clients
           t chiqish -b /tmp/c -H 'X-Yogo: 1' -H "$J" -d '{}' $U/api/v1/auth/logout; rm -f /tmp/c /tmp/r
           t "ichki manzil yopiq" -X POST $U/rt/internal/publish
           ssh -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR root@"$HOST" 'bash -s' <<'REMOTE'
-          cat > /tmp/yb.php <<'P'
-          <?php require '/opt/yogo/web/app/boot.php'; $t=microtime(true); $m=function($l) use(&$t){ echo "  $l: ",round((microtime(true)-$t)*1000)," ms\n"; $t=microtime(true); };
-          Db::pdo(); $m('ulanish'); for($i=0;$i<10;$i++) Db::pdo()->query('SELECT 1')->fetch(); $m("10 ta oddiy so'rov"); for($i=0;$i<5;$i++) Db::val('SELECT 1 FROM users WHERE id=?',[0]); $m("5 ta prepare+execute");
-          P
-          sudo -u yogo YOGO_ENV=/opt/yogo/.env php8.3 /tmp/yb.php; rm -f /tmp/yb.php
-          journalctl -u yogo-realtime -n 6 --no-pager -o cat | sed -E 's/postgres[^ ]*/BAZA/g' | cut -c1-200; tail -n 4 /var/lib/yogo/files/php-error.log 2>/dev/null | sed -E 's/postgres\.[a-z0-9]+/BAZA/g; s/[^ ]+@[^ ]+/EMAIL/g' | cut -c1-250
+          echo "vaqt mintaqasi: $(timedatectl show -p Timezone --value)"
+          for r in eu-central-1 eu-west-1 eu-west-2 eu-north-1 us-east-1 us-west-1 us-west-2 ca-central-1 sa-east-1 ap-south-1 ap-southeast-1 ap-northeast-1 ap-southeast-2; do echo "$r: $(for k in 1 2 3; do curl -s -o /dev/null -w '%{time_connect} %{time_namelookup}\n' --max-time 4 https://dynamodb.$r.amazonaws.com/ping; done | awk '{d=($1-$2)*1000; if(NR==1||d<m)m=d} END{printf "%d ms",m}')"; done
+          echo "hozirgi baza manziligacha: $(for k in 1 2 3; do python3 -c "import socket,time;a=socket.gethostbyname('aws-0-eu-central-1.pooler.supabase.com');t=time.time();socket.create_connection((a,5432),5);print(round((time.time()-t)*1000))"; done | sort -n | head -1) ms"
+          P=$(sudo -u postgres psql -Atqc "show server_version" 2>/dev/null); echo "serverdagi Postgres: $P, $(systemctl is-active postgresql)"
           echo "movexgo.uz $(curl -s -o /dev/null -w '%{http_code} %{size_download}B' https://movexgo.uz)"; free -m | awk 'NR==2{print "xotira bosh MB: "$7}'
           REMOTE

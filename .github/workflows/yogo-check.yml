@@ -40,5 +40,13 @@ jobs:
           ls /etc/php/8.3/fpm/pool.d 2>/dev/null | tr '\n' ' '; echo
           A=$(getent ahostsv4 yogo.hemu.uz | awk 'NR==1{print $1}'); H=$(getent ahostsv4 hemu.uz | awk 'NR==1{print $1}')
           [ -z "$A" ] && echo "DNS: yogo.hemu.uz yoq" || { hostname -I | tr ' ' '\n' | grep -qxF "$A" && echo "DNS: yogo.hemu.uz shu serverga qaragan" || { [ "$A" = "$H" ] && echo "DNS: hemu.uz bilan bir xil manzil" || echo "DNS: yogo.hemu.uz boshqa joyga qaragan"; }; }
-          certbot certificates 2>/dev/null | grep -c "Certificate Name" | sed 's/^/sertifikatlar soni: /'
+          echo "== HEMU (faqat sonlar)"
+          A=/opt/hemu; L=$A/laravel; [ -d $L ] && echo "laravel papkasi bor: $(du -sh $L | cut -f1)" || echo "laravel papkasi yoq"
+          du -sh $A $A/data $A/uploads $A/public/uploads 2>/dev/null | sed 's#/opt/hemu#hemu#'
+          for u in hemu hemu-telegram hemu-reverb hemu-worker hemu-go; do systemctl cat $u >/dev/null 2>&1 && echo "xizmat $u: $(systemctl is-active $u), $(systemctl is-enabled $u 2>/dev/null)"; done
+          echo "hemu.uz sayti: $(grep -Eqs 'laravel|127.0.0.1:8[0-9]+' /etc/nginx/sites-available/hemu.conf && echo PHP || echo Node)"; grep -hoE '(proxy_pass|fastcgi_pass|root) [^;]*' /etc/nginx/sites-available/hemu.conf | sort | uniq -c
+          ls /etc/nginx/sites-enabled | grep -i hemu; ls /etc/cron.d | grep -i hemu; ls /etc/php/8.3/fpm/pool.d | grep -i hemu
+          echo "hemu.uz javobi: $(curl -sk -o /dev/null -w '%{http_code}' --max-time 10 https://hemu.uz/health)"
+          if [ -d $L ]; then cd $L; sudo -u "$(stat -c %U $A/package.json)" php artisan tinker --execute='foreach(["users","listings","orders","messages","reviews"] as $t){ try{ echo $t.": ".DB::table($t)->count()."\n"; }catch(\Throwable $e){ echo $t.": yoq\n"; } } try{ echo "oxirgi 7 kun yangi foydalanuvchi: ".DB::table("users")->where("created_at",">",now()->subDays(7))->count()."\n"; }catch(\Throwable $e){}' 2>/dev/null | head -12; fi
+          echo "zaxiralar: $(ls /root/hemu-backups 2>/dev/null | wc -l) ta, $(du -sh /root/hemu-backups 2>/dev/null | cut -f1), oxirgisi: $(ls -1t /root/hemu-backups 2>/dev/null | head -1)"
           REMOTE

@@ -52,5 +52,6 @@ jobs:
               except Exception: r.append(-1)
           print('25 ta ulanish, ms:',sorted(r))
           P
+          echo "-- baza: $(sudo -u yogo grep -c 'DB_DSN=pgsql:host=127.0.0.1' /opt/yogo/.env) mahalliy"; (cd /; sudo -u postgres psql -Atc "select datname||' '||pg_get_userbyid(datdba) from pg_database where not datistemplate"); cat /etc/cron.d/yogo | tail -1; ls -l /var/lib/yogo/backup | tail -2; ls /opt/yogo
           echo "movexgo.uz $(curl -s -o /dev/null -w '%{http_code} %{size_download}B' https://movexgo.uz)"; free -m | awk 'NR==2{print "xotira bosh MB: "$7}'
           REMOTE

@@ -78,4 +78,68 @@ class People
         self::ensureSlug($s);
         return $id;
     }
+
+    public static function specialistView(array $s, bool $full = false): array
+    {
+        $lang = Ctx::$lang;
+        $u = Db::get('SELECT id, name, avatar, phone, created_at, last_seen_at FROM users WHERE id = ?', $s['user_id']);
+        $r = Db::get('SELECT AVG(rating) AS a, COUNT(*) AS n FROM reviews WHERE seller_id = ?', $s['user_id']);
+        $slug = self::ensureSlug($s);
+        $v = [
+            'id' => (int) $s['id'], 'slug' => $slug, 'card_url' => !empty($s['slug']) ? "/u/{$s['slug']}" : null, 'kind' => $s['kind'], 'user_id' => (int) $s['user_id'],
+            'name' => $u['name'] ?? null, 'avatar' => Files::url($u['avatar'] ?? null), 'headline' => $s['headline'], 'experience_years' => $s['experience_years'],
+            'skills' => Http::parseJson($s['skills'], []) ?? [], 'license' => Http::parseJson($s['license'], []) ?? [], 'brands' => Http::parseJson($s['brands'], []) ?? [],
+            'location' => ['country' => $s['country'], 'country_name' => Geo::countryName($s['country'], $lang), 'region' => $s['region'], 'region_name' => Geo::regionName($s['country'], $s['region'], $lang), 'city' => $s['city']],
+            'rate' => Util::num($s['rate']), 'currency' => $s['currency'], 'rate_unit' => $s['rate_unit'],
+            'rate_formatted' => $s['rate'] !== null ? Money::formatAmount(Util::num($s['rate']), $s['currency'], $lang) : null,
+            'mobile' => (bool) $s['mobile'], 'available' => (bool) $s['available'],
+            'rating' => $r['n'] ? Util::num(Money::jsRound($r['a'] * 10) / 10) : 0, 'reviews_count' => (int) $r['n'],
+            'since' => isset($u['created_at']) ? substr($u['created_at'], 0, 4) : null, 'updated_at' => $s['updated_at'], 'demo' => (bool) $s['demo'],
+        ];
+        if ($full) {
+            $v['about'] = $s['about'];
+            $v['views'] = (int) $s['views'];
+            $v['last_seen_at'] = $u['last_seen_at'] ?? null;
+        }
+        return $v;
+    }
+
+    public static function specialistsToNotify(string $kind, ?string $country, ?string $region, ?int $exclude, int $limit = 150): array
+    {
+        $base = "SELECT user_id FROM specialists WHERE kind = ? AND status = 'active' AND available = 1 AND demo = 0 AND country = ? AND user_id != ?";
+        $rows = $region ? Db::all("$base AND (region = ? OR region IS NULL) ORDER BY (CASE WHEN region = ? THEN 1 ELSE 0 END) DESC, mobile DESC, updated_at DESC LIMIT ?", $kind, $country, $exclude ?: 0, $region, $region, $limit) : [];
+        if (count($rows) < 5) $rows = Db::all("$base ORDER BY (CASE WHEN region = ? THEN 1 ELSE 0 END) DESC, mobile DESC, updated_at DESC LIMIT ?", $kind, $country, $exclude ?: 0, $region ?: '', $limit);
+        return array_map(fn ($r) => (int) $r['user_id'], $rows);
+    }
+
+    const DEMO_HIDE_AT = 8;
+
+    public static function demoVisible(?string $kind): bool
+    {
+        return (int) Db::val("SELECT COUNT(*) FROM specialists WHERE demo = 0 AND status = 'active'" . ($kind ? ' AND kind = ?' : ''), ...($kind ? [$kind] : [])) < self::DEMO_HIDE_AT;
+    }
+
+    public static function ownerKey(string $slug): string
+    {
+        return substr(hash_hmac('sha256', "viz:$slug", (string) Cfg::get('secret')), 0, 20);
+    }
+
+    // Matndan rubrika (src/lib/importmap.js guessChild)
+    public static function guessChild(string $text, array $children): ?array
+    {
+        $t = ' ' . str_replace('ё', 'е', mb_strtolower($text)) . ' ';
+        $best = null;
+        $bestScore = 0;
+        foreach ($children as $c) {
+            $score = 0;
+            foreach (($c['names'] ?? []) as $name) {
+                preg_match_all('/[\p{L}\p{N}]+/u', mb_strtolower((string) $name), $m);
+                $st = array_map(fn ($w) => mb_substr($w, 0, max(4, mb_strlen($w) - 3)), array_values(array_filter($m[0], fn ($w) => mb_strlen($w) >= 4)));
+                $hit = count(array_filter($st, fn ($x) => str_contains($t, $x)));
+                if ($hit) $score = max($score, $hit * 10 - (count($st) - $hit));
+            }
+            if ($score > $bestScore) { $best = $c; $bestScore = $score; }
+        }
+        return $best;
+    }
 }

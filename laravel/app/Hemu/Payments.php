@@ -28,4 +28,10 @@ class Payments
         }
         return $out;
     }
+
+    public static function activePlan(int $userId): array
+    {
+        $p = Db::get('SELECT * FROM user_plans WHERE user_id = ? AND until > ?', $userId, Util::now());
+        return $p ? ['plan' => $p['plan'], 'until' => $p['until'], 'top_credits' => (int) $p['top_credits']] : ['plan' => 'free', 'until' => null, 'top_credits' => 0];
+    }
 }

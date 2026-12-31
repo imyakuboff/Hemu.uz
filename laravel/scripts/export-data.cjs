@@ -19,7 +19,11 @@ for (const l of i18n.LANGS) {
   fmt[l]._digits = new Intl.NumberFormat(i18n.byCode[l].locale, { useGrouping: false }).format(1234567890);
   for (const c of geo.CURRENCIES) fmt[l][c.code] = { a: money.formatAmount(1234567, c.code, l), b: money.formatAmount(1234.5, c.code, l), c: money.formatAmount(12.25, c.code, l) };
 }
+const legal = require('../../src/lib/legal');
+const legalOut = { countries: legal.COUNTRIES, docs: legal.DOCS, required_docs: legal.REQUIRED_DOCS, spec: {} };
+for (const cc of Object.keys(legal.COUNTRIES)) { legalOut.spec[cc] = {}; for (const l of i18n.LANGS) legalOut.spec[cc][l] = legal.spec(cc, l); }
 const out = {
+  legal: legalOut,
   money_fmt: fmt,
   languages: i18n.LANGUAGES,
   messages: i18n.MESSAGES,

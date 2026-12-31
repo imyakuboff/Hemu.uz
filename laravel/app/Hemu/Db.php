@@ -53,7 +53,7 @@ class Db
     {
         self::$defaults ??= require database_path('hemu/defaults.php');
         foreach (self::$defaults[$table] ?? [] as $col => $v) {
-            if (array_key_exists($col, $row)) continue;
+            if (array_key_exists($col, $row) && $row[$col] !== null) continue;
             $row[$col] = $v === '@now' ? Util::now() : ($v === '@today' ? Util::today() : $v);
         }
         return $row;
@@ -84,7 +84,10 @@ class Db
 
     private static function clean(array $row): array
     {
-        foreach ($row as $k => $v) if (is_bool($v)) $row[$k] = $v ? 1 : 0;
+        foreach ($row as $k => $v) {
+            if (is_bool($v)) $row[$k] = $v ? 1 : 0;
+            elseif (is_array($v) || is_object($v)) $row[$k] = self::json($v);
+        }
         return $row;
     }
 
@@ -93,6 +96,12 @@ class Db
         $out = [];
         array_walk_recursive($p, function ($v) use (&$out) { $out[] = is_bool($v) ? ($v ? 1 : 0) : $v; });
         return $out;
+    }
+
+    // JSON.stringify bilan bir xil
+    public static function json($v): string
+    {
+        return json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION * 0);
     }
 
     public static function isMysql(): bool

@@ -1908,3 +1908,5 @@ body.is-home { background: var(--card); }
 :root[data-theme="dark"] .ae-urgent { background: rgba(229, 72, 77, .14); }
 .ae-offer.red, .ae-offer.green, .ae-offer.orange, .ae-offer.blue, .ae-offer.violet, .ae-offer.yellow { color: var(--ink); }
 @media (max-width: 760px) { .ae-tile img { max-height: 50%; width: 72%; bottom: 4px; } }
+.ae-tiles { grid-template-columns: repeat(6, 1fr); }
+@media (max-width: 960px) { .ae-tiles { grid-template-columns: repeat(3, 1fr); } }

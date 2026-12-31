@@ -23,10 +23,6 @@ export default async function home() {
     <div class="ae-offers">${OFFERS.map(([href, key, tone, ic, img]) => `<a class="ae-offer ${tone}" href="${href}"><b>${esc(t(key))}</b>${img ? `<img src="/img/${img}.webp" alt="" loading="lazy">` : `<span class="ae-coin">${icon(ic)}</span>`}</a>`).join('')}</div>
   </section>
 
-  ${carousel(ads, d.tiers)}
-
-  ${promoStrip(promos)}
-
   <section class="ae-sec">
     <div class="ae-h"><h2>${esc(country ? t('ae_hot_in', { c: country }) : t('ae_hot'))}</h2><a href="/catalog">${esc(t('ae_all'))}</a></div>
     <div class="ae-hot">${hot.map(hotRow).join('')}</div>
@@ -68,12 +64,9 @@ export default async function home() {
 const TILES = [
   ['/transportsale', 'sec_transportsale', 'mx/ekskavator'],
   ['/transportrental', 'sec_transportrental', 'mx/avtokran'],
-  ['/catalog?category=trucks', 'trucks_short', 'mx/samosval'],
   ['/sparepart', 'sec_sparepart', 'sec/parts'],
   ['/mechanic', 'sec_mechanic', 'sec/repair'],
   ['/driver', 'sec_driver', 'sec/driver'],
-  ['/urgent', 'of_urgent', 'icon:bolt', 'ae-urgent'],
-  ['/categories', 'ae_all_cats', 'icon:grid', 'ae-all'],
 ];
 // Foydali takliflar: [manzil, nom kaliti, rang, belgi, rasm]
 const OFFERS = [

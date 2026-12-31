@@ -70,7 +70,18 @@ NGX
 fi
 
 say "Sozlama va baza"
-{ cat $R/secrets $R/db.env; if [ -s $R/mail.env ]; then cat $R/mail.env; fi; cat <<ENV
+# Asosiy baza shu serverdagi Postgres'da (faqat "yogo" bazasi), Supabase — kunlik nusxa (deploy/dbcopy.sh)
+pg() { (cd /; sudo -u postgres psql -X -v ON_ERROR_STOP=1 -Atq "$@"); }
+MOVE=0; LOCAL=$R/local.env
+if [ ! -s $LOCAL ]; then
+  MOVE=1; LOCAL=$R/local.env.new; PW=$(openssl rand -hex 24)
+  [ -n "$(pg -c "SELECT 1 FROM pg_roles WHERE rolname='yogo'")" ] || pg -c "CREATE ROLE yogo LOGIN"
+  echo "ALTER ROLE yogo PASSWORD '$PW'" | pg
+  [ -n "$(pg -c "SELECT 1 FROM pg_database WHERE datname='yogo'")" ] || { pg -c "CREATE DATABASE yogo OWNER yogo ENCODING 'UTF8' TEMPLATE template0"; pg -c "REVOKE CONNECT ON DATABASE yogo FROM PUBLIC"; }
+  PORT=$(pg -c 'SHOW port')
+  (umask 077; printf 'DB_DSN=pgsql:host=127.0.0.1;port=%s;dbname=yogo\nDB_USER=yogo\nDB_PASS=%s\nGO_DB_DSN=postgres://yogo:%s@127.0.0.1:%s/yogo?sslmode=disable&search_path=yogo\n' "$PORT" "$PW" "$PW" "$PORT" > $LOCAL)
+fi
+rest() { cat <<ENV
 APP_ENV=prod
 APP_URL=https://$D
 STORAGE_DIR=$V/files
@@ -78,16 +89,40 @@ RT_INTERNAL=http://127.0.0.1:4721
 RT_PUBLIC=https://$D/rt
 GO_LISTEN=127.0.0.1:4721
 GO_PHP=http://127.0.0.1:4720
-GO_DB_MAX=5
+GO_DB_MAX=15
 MAIL_FROM=Yogo <kod@$D>
 ENV
-} > $R/env.new
-chown root:yogo $R/env.new; chmod 640 $R/env.new
+}
+mkenv() { { cat $R/secrets "$1"; if [ -s $R/mail.env ]; then cat $R/mail.env; fi; rest; } > "$2"; chown root:yogo "$2"; chmod 640 "$2"; }
+mkenv $LOCAL $R/env.new; mkenv $R/db.env $R/env.supa
+trap 'rm -f /opt/yogo/env.supa /tmp/yogo-db.log /root/yogo-new.tgz /root/yogo-db.env /root/yogo-admin /root/yogo-mail.env /root/yogo-admin-new' EXIT
+E=$R/env.new
 # Parol buyruq qatorida ko'rinmasin: muhit orqali beriladi
-cli() { YOGO_ENV=$R/env.new sudo -u yogo --preserve-env=YOGO_ENV,OWNER_PASSWORD php8.3 $R/new/web/cli.php "$@"; }
-if ! cli install >/tmp/yogo-db.log 2>&1; then
-  if grep -q 'password authentication failed' /tmp/yogo-db.log; then echo "::error::Baza paroli noto'g'ri"; else grep -oE '(SQLSTATE|FATAL|Fatal)[^"]{0,160}' /tmp/yogo-db.log | head -3; fi
-  exit 1
+cli() { YOGO_ENV=$E sudo -u yogo --preserve-env=YOGO_ENV,OWNER_PASSWORD php8.3 $R/new/web/cli.php "$@"; }
+schema() {
+  E=$1; local ok=0; cli install >/tmp/yogo-db.log 2>&1 || ok=1; E=$R/env.new
+  if [ $ok = 1 ]; then if grep -q 'password authentication failed' /tmp/yogo-db.log; then echo "$2: parol noto'g'ri"; else grep -oE '(SQLSTATE|FATAL|Fatal)[^"]{0,160}' /tmp/yogo-db.log | head -3; fi; return 1; fi
+}
+schema $R/env.new "serverdagi baza" || { echo "::error::Serverdagi baza tayyor emas"; exit 1; }
+schema $R/env.supa "Supabase" || { echo "::warning::Supabase nusxasi yangilanmadi"; [ $MOVE = 0 ] || exit 1; }
+if [ $MOVE = 1 ]; then
+  # Ko'chirish paytida yangi yozuv yo'qolmasin: sayt bir necha soniyaga yopiladi
+  [ -f $C ] && cp $C $R/site.live
+  site <<NGX
+$(http)
+server {
+$(ssl)
+    server_name $D www.$D;
+    default_type text/html; charset utf-8;
+    location / { return 503 "<!doctype html><title>Yogo</title><p>Yogo yangilanmoqda, bir daqiqadan keyin qayting.</p>"; }
+}
+NGX
+  systemctl stop yogo-realtime 2>/dev/null || true; sleep 3
+  if ! bash $R/new/bin/dbcopy.sh pull; then
+    [ -f $R/site.live ] && site < $R/site.live; systemctl start yogo-realtime || true
+    echo "::error::Baza ko'chmadi, sayt avvalgidek Supabase bilan ishlayapti"; exit 1
+  fi
+  mv $R/local.env.new $R/local.env; rm -f /opt/yogo/site.live
 fi
 if [ -s /root/yogo-admin ]; then
   export OWNER_PASSWORD; OWNER_PASSWORD=$(cat /root/yogo-admin)
@@ -108,7 +143,6 @@ say "Ishga tushirish"
 mv $R/env.new $R/.env
 rm -rf /opt/yogo/old; mkdir /opt/yogo/old
 for x in web sql bin; do if [ -d $R/$x ]; then mv $R/$x $R/old/; fi; mv $R/new/$x $R/; done
-# Supabase session pooler ulanishlari cheklangan: PHP 8 + Go 5
 cat > /etc/php/8.3/fpm/pool.d/yogo.conf <<'FPM'
 [yogo]
 user = yogo
@@ -132,7 +166,7 @@ systemctl reload php8.3-fpm
 cat > /etc/systemd/system/yogo-realtime.service <<UNIT
 [Unit]
 Description=Yogo real vaqt (Go)
-After=network-online.target
+After=network-online.target postgresql.service
 Wants=network-online.target
 
 [Service]
@@ -149,6 +183,8 @@ PrivateTmp=yes
 [Install]
 WantedBy=multi-user.target
 UNIT
+# Har kecha: serverda 14 kunlik nusxa va Supabase'dagi nusxa
+printf 'SHELL=/bin/bash\n40 3 * * * root /bin/bash /opt/yogo/bin/dbcopy.sh push >/var/log/yogo-backup.log 2>&1\n' > /etc/cron.d/yogo; chmod 644 /etc/cron.d/yogo
 systemctl daemon-reload; systemctl enable -q yogo-realtime; systemctl restart yogo-realtime
 app() { cat <<NGX
     root $R/web/public;
@@ -188,4 +224,5 @@ echo "go: $(systemctl is-active yogo-realtime || true)"
 if [ $ok = 0 ] || ! systemctl is-active -q yogo-realtime; then
   { journalctl -u yogo-realtime -n 5 --no-pager -o cat; tail -n 5 $V/files/php-error.log 2>/dev/null; } | cut -c1-300 | sed -E 's/postgres[.:][^ ]*/BAZA/g'; exit 1
 fi
+echo "zaxira: $(bash $R/bin/dbcopy.sh push 2>&1 | tail -3)"
 echo "TAYYOR: https://$D"

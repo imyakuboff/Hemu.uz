@@ -69,7 +69,8 @@ location / { include fastcgi_params; fastcgi_param SCRIPT_FILENAME $document_roo
 Bunda `RT_PUBLIC=https://DOMEN/rt`.
 
 Jonli server: `gethelp.uz`. `.github/workflows/yogo-deploy.yml` kodni yig'ib, `deploy/install.sh` bilan `/opt/yogo` ga o'rnatadi (PHP ichki 4720, Go 4721).
-Baza GitHub Secret `YOGO_DB_URL` dan olinadi (Supabase → Connect → Session pooler manzili, ichida haqiqiy parol).
+Asosiy baza serverdagi Postgres'da (`yogo`), chunki Supabase Yevropada va har so'rov ~0,1 s ga sekinlashadi. Har kecha 03:40 da `deploy/dbcopy.sh push`
+Supabase'dagi nusxani yangilaydi va `/var/lib/yogo/backup` ga 14 kunlik zaxira yozadi. Supabase manzili: `YOGO_DB_URL` (yoki `YOGO_DB_URL` = parol, `YOGO_DB_ADDR` = manzil).
 
 ### Kirish kodi emailga
 `RESEND_API_KEY` berilsa, kod SMS o'rniga Resend orqali emailga boradi (`MAIL_FROM`, domen Resend'da tasdiqlangan bo'lsin). Hisob emailga bog'lanadi;

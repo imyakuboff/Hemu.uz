@@ -36,9 +36,24 @@ jobs:
           t config3 $U/api/v1/config; t "bosh sahifa" $U/; t "joy qidirish" "$U/api/v1/places/suggest?q=chorsu"
           python3 -c "import json,os;print(json.dumps({'email':'admin@gethelp.uz','password':os.environ['ADMIN']}))" > /tmp/b; t "admin kirish" -c /tmp/c -H "$J" -d @/tmp/b $U/api/v1/auth/login
           python3 -c "import json;d=json.load(open('/tmp/r'));print('  ',d['ok'],d.get('message',''),(d.get('data')or{}).get('user',{}).get('staff_role'))"; rm -f /tmp/b
-          for k in overview desk clients badges; do t "admin $k" -b /tmp/c $U/api/admin/$k; done
+          for k in desk desk overview desk badges desk desk; do t "admin $k" -b /tmp/c $U/api/admin/$k; done
           t chiqish -b /tmp/c -H 'X-Yogo: 1' -H "$J" -d '{}' $U/api/v1/auth/logout; rm -f /tmp/c /tmp/r
           t "ichki manzil yopiq" -X POST $U/rt/internal/publish
           ssh -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR root@"$HOST" 'bash -s' <<'REMOTE'
+          M() { sed -E 's/postgres[.:][^ ]*/BAZA/g; s/[^ ]+@[^ ]+/EMAIL/g; s/([0-9]{1,3}\.){3}[0-9]{1,3}/IP/g' | cut -c1-260; }
+          echo "-- go"; journalctl -u yogo-realtime --since '-40 min' --no-pager -o short | M | tail -12
+          echo "-- php"; tail -n 12 /var/lib/yogo/files/php-error.log 2>/dev/null | M; echo "-- fpm"; grep -i yogo /var/log/php8.3-fpm.log | tail -8 | M
+          echo "-- nginx"; grep -iE 'gethelp|yogo' /var/log/nginx/error.log | grep -oE '\[error\][^,]*|request: "[^"]*"' | tail -8 | M
+          echo "bazaga ulanishlar: $(ss -tnH state established '( dport = :5432 )' | grep -vc 127.0.0.1), fpm: $(pgrep -fc 'pool yogo')"
+          echo "TCP qayta yuborish: $(ss -tniH '( dport = :5432 )' | grep -oE 'rtt:[0-9.]+|retrans:[0-9/]+' | sort | uniq -c | tr '\n' ' ')"
+          python3 - <<'P'
+          import socket,time
+          a=socket.gethostbyname('aws-0-eu-central-1.pooler.supabase.com'); r=[]
+          for _ in range(25):
+              t=time.time()
+              try: socket.create_connection((a,5432),5).close(); r.append(round((time.time()-t)*1000))
+              except Exception: r.append(-1)
+          print('25 ta ulanish, ms:',sorted(r))
+          P
           echo "movexgo.uz $(curl -s -o /dev/null -w '%{http_code} %{size_download}B' https://movexgo.uz)"; free -m | awk 'NR==2{print "xotira bosh MB: "$7}'
           REMOTE

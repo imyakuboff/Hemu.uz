@@ -67,7 +67,7 @@ jobs:
 
           # 4) Tekshiruv: WebSocket qo'l berishi (101) va meta'da realtime
           sleep 1
-          C=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' "https://hemu.uz/app/$(grep '^REVERB_APP_KEY=' .env | cut -d= -f2)?protocol=7")
+          C=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' "https://hemu.uz/app/$(grep '^REVERB_APP_KEY=' .env | cut -d= -f2)?protocol=7" || true)
           step "WebSocket: $C (101 = ulandi)"
           curl -s https://hemu.uz/api/v1/meta | grep -q '"realtime"' && step "Sayt real vaqt rejimida" || echo "::warning::meta'da realtime yo'q"
           step "RAM: $(free -m | awk '/Mem/{print $3"/"$2" MB"}')"

@@ -1,0 +1,159 @@
+# Yangi backend (Laravel + PostgreSQL)ni serverga TAYYORLASH. Sayt hali eski Node'da qoladi:
+# nginx, cron va boshqa loyihalar (movexgo, tg-voice) o'zgarmaydi. Faqat qo'lda ishga tushadi.
+name: Laravel tayyorlash
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, pdo_pgsql, zip, gd, intl, mbstring
+          tools: composer:v2
+          coverage: none
+      - name: Paketni yig'ish
+        run: |
+          npm install --no-audit --no-fund >/dev/null
+          node laravel/scripts/export-data.cjs
+          cd laravel
+          composer install --no-dev --optimize-autoloader --no-interaction --no-progress --prefer-dist
+          cd ..
+          tar czf /tmp/laravel.tgz --exclude=laravel/.env --exclude=laravel/storage --exclude=laravel/tests --exclude=laravel/database/database.sqlite laravel
+          du -h /tmp/laravel.tgz
+
+      - name: SSH kalitini tayyorlash
+        env:
+          RAW_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          [ -n "$RAW_KEY" ] || { echo "::error::SSH_KEY yo'q"; exit 1; }
+          K=$(printf '%s' "$RAW_KEY" | tr -d '\r')
+          if ! printf '%s' "$K" | grep -q 'BEGIN OPENSSH PRIVATE KEY'; then K=$(printf '%s' "$K" | tr -d ' \n\t' | base64 -d 2>/dev/null || true); fi
+          BODY=$(printf '%s' "$K" | sed -e 's/.*-----BEGIN OPENSSH PRIVATE KEY-----//' -e 's/-----END OPENSSH PRIVATE KEY-----.*//' | tr -d ' \n\t\r')
+          printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----\n' "$(printf '%s' "$BODY" | fold -w 70)" > ~/k && chmod 600 ~/k
+          ssh-keygen -y -f ~/k >/dev/null || { echo "::error::SSH_KEY buzilgan"; exit 1; }
+
+      - name: Paketni serverga yuborish
+        env:
+          HOST: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
+        run: |
+          scp -q -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR /tmp/laravel.tgz root@"$HOST":/root/laravel-new.tgz
+
+      - name: Serverda tayyorlash
+        env:
+          HOST: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
+        run: |
+          ssh -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR root@"$HOST" 'bash -s' <<'REMOTE'
+          set -eE
+          step() { echo "::notice::$1"; }
+          trap 'echo "::error::Xato: $BASH_COMMAND (qator $LINENO)"' ERR
+          U=$(stat -c %U /opt/hemu/package.json)
+          L=/opt/hemu/laravel
+
+          # 1) PHP kengaytmalari (yetishmaganlari; kichik paketlar)
+          NEED=""
+          for m in pdo_pgsql zip gd intl mbstring xml curl pdo_sqlite bcmath; do php -m 2>/dev/null | grep -qix "$m" || NEED="$NEED $m"; done
+          PKG=""
+          for m in $NEED; do case $m in pdo_pgsql) PKG="$PKG php8.3-pgsql";; pdo_sqlite) PKG="$PKG php8.3-sqlite3";; *) PKG="$PKG php8.3-$m";; esac; done
+          command -v rsvg-convert >/dev/null || PKG="$PKG librsvg2-bin"
+          if [ -n "$PKG" ]; then
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends $PKG >/tmp/hemu-apt.log 2>&1 \
+              || { apt-get update -q >/dev/null 2>&1; DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends $PKG >/tmp/hemu-apt.log 2>&1; }
+            step "O'rnatildi:$PKG"
+          else step "PHP kengaytmalari hammasi bor"; fi
+
+          # 2) Kod (.env va storage saqlanadi)
+          mkdir -p $L
+          tar xzf /root/laravel-new.tgz -C /opt/hemu && rm -f /root/laravel-new.tgz
+          mkdir -p $L/storage/framework/{cache/data,views,sessions} $L/storage/logs $L/storage/backups $L/bootstrap/cache
+          chown -R "$U": $L
+          step "Kod: $(du -sh $L | cut -f1)"
+
+          # 3) .env — eski .env (to'lov, SMTP, kalitlar) + Laravel sozlamalari; parol serverdan chiqmaydi
+          if [ ! -f $L/.env ]; then
+            PGPASS=$(openssl rand -hex 24)
+            grep -vE '^(APP_ENV|APP_DEBUG|APP_KEY|APP_URL|DB_[A-Z_]+|CACHE_[A-Z_]+|SESSION_[A-Z_]+|LOG_[A-Z_]+|QUEUE_[A-Z_]+|NODE_ENV|UPLOAD_DIR|PUBLIC_DIR)=' /opt/hemu/.env > $L/.env || true
+            UPD=$(grep -E '^UPLOAD_DIR=' /opt/hemu/.env | cut -d= -f2 | tr -d '"\r '); UPD=${UPD:-data/uploads}
+            case "$UPD" in /*) ;; *) UPD="/opt/hemu/$UPD";; esac
+            {
+              echo
+              echo "APP_ENV=production"; echo "APP_DEBUG=false"; echo "APP_KEY=base64:$(openssl rand -base64 32)"
+              echo "NODE_ENV=production"; echo "LOG_CHANNEL=daily"; echo "LOG_LEVEL=warning"
+              echo "DB_CONNECTION=pgsql"; echo "DB_HOST=127.0.0.1"; echo "DB_PORT=5432"; echo "DB_DATABASE=hemu"; echo "DB_USERNAME=hemu"; echo "DB_PASSWORD=$PGPASS"
+              echo "CACHE_STORE=file"; echo "SESSION_DRIVER=array"; echo "QUEUE_CONNECTION=sync"
+              echo "UPLOAD_DIR=$UPD"; echo "PUBLIC_DIR=/opt/hemu/public"
+            } >> $L/.env
+            chown "$U": $L/.env && chmod 600 $L/.env
+            step ".env yaratildi"
+          else step ".env bor — o'zgarmadi"; fi
+          PGPASS=$(grep -E '^DB_PASSWORD=' $L/.env | cut -d= -f2)
+
+          # 4) PostgreSQL: alohida foydalanuvchi va baza (boshqa bazalarga tegilmaydi)
+          if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='hemu'" | grep -q 1; then
+            sudo -u postgres psql -q -c "CREATE ROLE hemu LOGIN PASSWORD '$PGPASS'"
+            step "PostgreSQL: hemu foydalanuvchisi"
+          fi
+          if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='hemu'" | grep -q 1; then
+            sudo -u postgres createdb -O hemu -E UTF8 hemu
+            step "PostgreSQL: hemu bazasi"
+          fi
+
+          # 5) Jadval tuzilishi va ma'lumotlarni ko'chirish (jonli bazaning nusxasidan; asl bazaga tegilmaydi)
+          cd $L
+          sudo -u "$U" php artisan migrate --force --no-interaction 2>&1 | tail -3
+          DBF=$(grep -E '^DB_FILE=' /opt/hemu/.env | cut -d= -f2 | tr -d '"\r '); DBF=${DBF:-data/movexgo.db}
+          case "$DBF" in /*) ;; *) DBF="/opt/hemu/$DBF";; esac
+          SNAP=/tmp/hemu-snap-$$.db
+          sudo -u "$U" node --disable-warning=ExperimentalWarning -e "const {DatabaseSync}=require('node:sqlite'); new DatabaseSync(process.argv[1]).exec(\"VACUUM INTO '\"+process.argv[2]+\"'\")" "$DBF" "$SNAP"
+          sudo -u "$U" php -d memory_limit=512M artisan hemu:import-sqlite "$SNAP" --fresh 2>&1 | tail -1 | sed 's/^/::notice::Ko'"'"'chirildi: /'
+          rm -f "$SNAP"
+
+          # 6) PHP-FPM: alohida pul (faqat kerak bo'lganda ishga tushadi — bo'sh turganda xotira olmaydi)
+          cat > /etc/php/8.3/fpm/pool.d/hemu.conf <<POOL
+          [hemu]
+          user = $U
+          group = $U
+          listen = /run/php/hemu.sock
+          listen.owner = www-data
+          listen.group = www-data
+          pm = ondemand
+          pm.max_children = 5
+          pm.process_idle_timeout = 20s
+          pm.max_requests = 500
+          php_admin_value[memory_limit] = 256M
+          php_admin_value[upload_max_filesize] = 20M
+          php_admin_value[post_max_size] = 60M
+          php_admin_value[opcache.jit] = disable
+          php_admin_value[opcache.jit_buffer_size] = 0
+          php_admin_value[opcache.validate_timestamps] = 1
+          clear_env = no
+          POOL
+          sed -i 's/^          //' /etc/php/8.3/fpm/pool.d/hemu.conf
+          php-fpm8.3 -t >/tmp/hemu-fpm.log 2>&1 || { rm -f /etc/php/8.3/fpm/pool.d/hemu.conf; echo "::error::php-fpm sozlamasi xato: $(tail -2 /tmp/hemu-fpm.log | tr '\n' ' ')"; exit 1; }
+          if systemctl is-active -q php8.3-fpm; then systemctl reload php8.3-fpm; else systemctl enable -q --now php8.3-fpm; fi
+          sleep 1; [ -S /run/php/hemu.sock ] && step "PHP-FPM: hemu puli ishlayapti" || echo "::warning::hemu.sock topilmadi"
+
+          # 7) Sinov: vaqtinchalik ichki server (faqat 127.0.0.1), keyin to'xtatiladi
+          sudo -u "$U" php -d opcache.jit=disable -S 127.0.0.1:4712 -t /tmp public/index.php >/tmp/hemu-php-test.log 2>&1 &
+          PID=$!; sleep 2
+          for p in /health /api/v1/meta "/api/v1/listings/count" /robots.txt "/?lang=uz"; do
+            C=$(curl -s -o /tmp/hemu-r -w '%{http_code}' "http://127.0.0.1:4712$p"); echo "::notice::$p → $C ($(head -c 60 /tmp/hemu-r | tr -d '\n<>'))"
+          done
+          kill $PID 2>/dev/null || true; rm -f /tmp/hemu-r
+          echo "::notice::RAM: $(free -m | awk '/Mem/{print $3"/"$2" MB band"}'), disk: $(df -h / | awk 'NR==2{print $5}')"
+          REMOTE

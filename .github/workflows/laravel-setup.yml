@@ -182,7 +182,18 @@ jobs:
           for p in paths:
               a, b = get(n, p), get(4712, p)
               if norm(a) == norm(b): ok += 1
-              else: print(f'::notice::Farq: {p} node={a[0]} php={b[0]}')
+              else:
+                  def first(x, y, path=''):
+                      if type(x) != type(y): return f'{path}: {str(x)[:70]} | {str(y)[:70]}'
+                      if isinstance(x, dict):
+                          for k in list(x) + [k for k in y if k not in x]:
+                              if x.get(k) != y.get(k): return first(x.get(k), y.get(k), f'{path}.{k}')
+                      if isinstance(x, list):
+                          if len(x) != len(y): return f'{path}: len {len(x)} | {len(y)}'
+                          for i, (u, v) in enumerate(zip(x, y)):
+                              if u != v: return first(u, v, f'{path}[{i}]')
+                      return f'{path}: {str(x)[:70]} | {str(y)[:70]}'
+                  print(f'::notice::Farq: {p} node={a[0]} php={b[0]} {first(norm(a[1]), norm(b[1]))}')
           print(f'::notice::Solishtirish: {ok}/{len(paths)} bir xil')
           PY
           kill $PID 2>/dev/null || true; rm -f /tmp/hemu-r

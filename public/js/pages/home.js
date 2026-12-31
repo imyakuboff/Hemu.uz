@@ -14,13 +14,13 @@ export default async function home() {
     <form class="ae-search" data-search>${icon('search')}<input name="q" placeholder="${esc(t('ae_search_ph'))}" autocomplete="off">${voiceButton()}</form>
     <div class="ae-tiles">
       <a class="ae-tile ae-sell" href="/create"><span class="ae-plus">${icon('plus')}</span><b>${esc(t('ae_sell'))}</b></a>
-      ${TILES.map(([href, key, img]) => `<a class="ae-tile" href="${href}"><b>${esc(t(key))}</b>${secs[href.slice(1)] ? `<small>${num(secs[href.slice(1)])}</small>` : ''}<img src="/img/sec/${img}.webp" alt="" loading="lazy" onerror="this.src='/img/sec/${img}.png'"></a>`).join('')}
+      ${TILES.map(([href, key, img, cls = '']) => `<a class="ae-tile ${cls}" href="${href}"><b>${esc(t(key))}</b>${secs[href.slice(1)] ? `<small>${num(secs[href.slice(1)])}</small>` : ''}${img.startsWith('icon:') ? `<span class="ae-tile-ic">${icon(img.slice(5))}</span>` : `<img src="/img/${img}.webp" alt="" loading="lazy">`}</a>`).join('')}
     </div>
   </section>
 
   <section class="ae-sec">
-    <h2>${esc(t('ae_offers'))}</h2>
-    <div class="ae-offers">${OFFERS.map(([href, key, tone, ic, img]) => `<a class="ae-offer ${tone}" href="${href}"><b>${esc(t(key))}</b>${img ? `<img src="/img/sec/${img}.webp" alt="" loading="lazy">` : `<span class="ae-coin">${icon(ic)}</span>`}</a>`).join('')}</div>
+    <div class="ae-h"><h2>${esc(t('ae_offers'))}</h2></div>
+    <div class="ae-offers">${OFFERS.map(([href, key, tone, ic, img]) => `<a class="ae-offer ${tone}" href="${href}"><b>${esc(t(key))}</b>${img ? `<img src="/img/${img}.webp" alt="" loading="lazy">` : `<span class="ae-coin">${icon(ic)}</span>`}</a>`).join('')}</div>
   </section>
 
   ${carousel(ads, d.tiers)}
@@ -28,7 +28,7 @@ export default async function home() {
   ${promoStrip(promos)}
 
   <section class="ae-sec">
-    <h2>${esc(country ? t('ae_hot_in', { c: country }) : t('ae_hot'))}</h2>
+    <div class="ae-h"><h2>${esc(country ? t('ae_hot_in', { c: country }) : t('ae_hot'))}</h2><a href="/catalog">${esc(t('ae_all'))}</a></div>
     <div class="ae-hot">${hot.map(hotRow).join('')}</div>
     <a class="ae-more" href="/catalog">${esc(t('ae_all_listings'))} ${icon('chevron')}</a>
   </section>
@@ -64,18 +64,21 @@ export default async function home() {
 
 
 // Bosh sahifa plitkalari: [manzil, nom kaliti, rasm]
+// Rasmlar MoveXGo dizayn tizimidan (ko'k-oq texnika), qolganlari — mavjud bo'lim rasmlari
 const TILES = [
-  ['/transportsale', 'sec_transportsale', 'sale'],
-  ['/transportrental', 'sec_transportrental', 'rent'],
-  ['/sparepart', 'sec_sparepart', 'parts'],
-  ['/mechanic', 'sec_mechanic', 'repair'],
-  ['/driver', 'sec_driver', 'driver'],
+  ['/transportsale', 'sec_transportsale', 'mx/ekskavator'],
+  ['/transportrental', 'sec_transportrental', 'mx/avtokran'],
+  ['/catalog?category=trucks', 'trucks_short', 'mx/samosval'],
+  ['/sparepart', 'sec_sparepart', 'sec/parts'],
+  ['/mechanic', 'sec_mechanic', 'sec/repair'],
+  ['/driver', 'sec_driver', 'sec/driver'],
+  ['/urgent', 'of_urgent', 'icon:bolt', 'ae-urgent'],
+  ['/categories', 'ae_all_cats', 'icon:grid', 'ae-all'],
 ];
 // Foydali takliflar: [manzil, nom kaliti, rang, belgi, rasm]
 const OFFERS = [
-  ['/transportsale', 'of_market', 'dark', '', 'sale'],
-  ['/urgent', 'of_urgent', 'red', 'bolt', ''],
-  ['/catalog?leasing=1', 'of_leasing', 'green', 'calc', ''],
+  ['/transportsale', 'of_market', 'dark', '', 'mx/frontal'],
+  ['/catalog?leasing=1', 'of_leasing', 'mint', 'calc', ''],
   ['/transportrental?with_operator=1', 'of_operator', 'orange', 'user', ''],
   ['/catalog?verified=1', 'of_verified', 'blue', 'shield', ''],
   ['/catalog?period_days=1', 'of_today', 'violet', 'calendar', ''],

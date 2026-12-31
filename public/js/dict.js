@@ -1537,6 +1537,8 @@ of_leasing|Lizingga olish|В лизинг|Leasing|Лизингке алу|Лиз
 of_operator|Operator bilan ijara|Аренда с оператором|Rent with operator|Оператормен жалға|Оператор менен ижара|Иҷора бо оператор|Operator bilen kärende|Operatorla icarə|اجاره با اپراتور|د اپرېټر سره کرایه
 of_verified|Tekshirilgan sotuvchilar|Проверенные продавцы|Verified sellers|Тексерілген сатушылар|Текшерилген сатуучулар|Фурӯшандагони санҷидашуда|Barlanan satyjylar|Yoxlanılmış satıcılar|فروشندگان تأییدشده|تایید شوي پلورونکي
 of_today|Bugun qo'shilgan|Добавлено сегодня|Added today|Бүгін қосылған|Бүгүн кошулган|Имрӯз илова шуд|Şu gün goşulan|Bu gün əlavə edilən|امروز اضافه شده|نن اضافه شوي
+ae_all_cats|Barchasi|Все|All|Барлығы|Баары|Ҳама|Hemmesi|Hamısı|همه|ټول
+ae_all|Barchasi|Все|All|Барлығы|Баары|Ҳама|Hemmesi|Hamısı|همه|ټول
 `;
 
 export const LANGS = ['uz', 'ru', 'en', 'kk', 'ky', 'tg', 'tk', 'az', 'prs', 'ps'];

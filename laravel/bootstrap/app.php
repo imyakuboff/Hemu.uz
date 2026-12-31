@@ -48,7 +48,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (\Throwable $e, Request $request) use ($apiError) {
             if (!$request->is('api/*')) return null;
             if ($e instanceof ApiError) return $apiError($e);
-            if ($e instanceof NotFoundHttpException || $e instanceof MethodNotAllowedHttpException) return $apiError(new ApiError(404, 'err.not_found'));
+            if ($e instanceof NotFoundHttpException || $e instanceof MethodNotAllowedHttpException) {
+                // Marshrut topilmasa middleware ishlamagan — til so'rovdan aniqlanadi
+                if (!Ctx::$req) { Ctx::$req = $request; try { \App\Hemu\Auth::context(); } catch (\Throwable) {} }
+                return $apiError(new ApiError(404, 'err.not_found'));
+            }
             if ($e instanceof \Illuminate\Http\Exceptions\PostTooLargeException) return $apiError(new ApiError(400, 'err.validation', ['body' => 'entity.too.large']));
             if ($e instanceof HttpExceptionInterface && $e->getStatusCode() < 500) return $apiError(new ApiError($e->getStatusCode(), 'err.validation'));
             report($e);

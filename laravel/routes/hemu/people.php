@@ -68,7 +68,7 @@ Route::get('/specialists', function () {
     foreach (HemuPeople::textFilter($q['q'] ?? null) as [$w, $ps]) { $where[] = $w; array_push($p, ...$ps); }
     $sql = implode(' AND ', $where);
     $total = (int) Db::val("SELECT COUNT(*) FROM specialists WHERE $sql", $p);
-    $rows = Db::all("SELECT * FROM specialists WHERE $sql ORDER BY demo ASC, available DESC, updated_at DESC, id DESC LIMIT ? OFFSET ?", $p, $pg['perPage'], $pg['offset']);
+    $rows = Db::all("SELECT * FROM specialists WHERE $sql ORDER BY demo ASC, available DESC, updated_at DESC, id ASC LIMIT ? OFFSET ?", $p, $pg['perPage'], $pg['offset']);
     return Http::pageResult(array_map(fn ($s) => P::specialistView($s), $rows), $total, $pg);
 });
 

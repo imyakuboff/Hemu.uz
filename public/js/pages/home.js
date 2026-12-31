@@ -65,7 +65,9 @@ const OFFERS = [
   ['/transportrental?with_operator=1', 'of_operator', 'orange', 'user', ''],
   ['/catalog?verified=1', 'of_verified', 'blue', 'shield', ''],
   ['/catalog?period_days=1', 'of_today', 'violet', 'calendar', ''],
-  ['/zapchast-topish', 'fp_title', 'yellow', 'gear', ''],
+  ['/xarita', 'sm_title_short', 'blue', 'map', ''],
+  ['/tarix', 'mh_title', 'yellow', 'search', ''],
+  ['/zapchast-topish', 'fp_title', 'mint', 'gear', ''],
 ];
 // Qaynoq taklif qatori: nom (ko'k), narx, xarakteristikalar, joy va vaqt, o'ngda rasm
 function hotRow(l) {

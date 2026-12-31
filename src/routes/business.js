@@ -140,8 +140,11 @@ function ownStore(req) {
 }
 
 r.patch('/my/store', requireAuth, (req, res) => {
-  const c = ownStore(req);
   const b = req.body || {};
+  // Qisqa manzil (hemu.uz/nom) — har bir kompaniyaga bepul; qolgan bezaklar Do'kon tarifida
+  const onlySlug = Object.keys(b).every((k) => k === 'slug');
+  const c = onlySlug ? db.get('SELECT * FROM companies WHERE owner_id = ?', req.user.id) : ownStore(req);
+  if (!c) notFound();
   const v = validate(b, { tagline: { type: 'string', max: 120 } }, { partial: true });
   const upd = {};
   if (b.slug !== undefined) {

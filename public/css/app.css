@@ -1998,3 +1998,49 @@ html, body { overflow-x: clip; }
   .bottom-nav a .dot { left: 58%; top: 5px; }
 }
 @media (max-width: 760px) { .bottom-nav a.plus i { margin: -5px 0; } }
+
+/* ---------- Servis xaritasi, texnika tarixi, do'kon qisqa manzili ---------- */
+.sm-search { margin-bottom: 12px; }
+.sm-search .btn { height: 40px; border-radius: 10px; }
+.sm-map { height: 340px; margin: 12px 0 18px; border-radius: 16px; overflow: hidden; position: relative; background: #eaf2fb; }
+.sm-empty-map { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--muted); font-size: 13px; text-align: center; padding: 20px; }
+.sm-empty-map svg.i { width: 40px; height: 40px; color: var(--blue); }
+.sm-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sm-card { display: flex; gap: 12px; align-items: center; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; color: var(--ink); min-width: 0; }
+.sm-card:hover { border-color: #b7cdea; }
+.sm-card > svg.i { flex: none; color: var(--muted); }
+.sm-logo { flex: none; width: 52px !important; height: 52px !important; border-radius: 12px !important; background: #eaf2fb; color: var(--blue); font-weight: 700; }
+.sm-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sm-body b { font-size: 15px; overflow-wrap: anywhere; }
+.sm-body small { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.sm-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.mh-list { display: grid; }
+.mh-ev { display: flex; gap: 12px; padding: 12px 0; position: relative; }
+.mh-ev + .mh-ev { border-top: 1px dashed var(--line); }
+.mh-dot { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #eaf2fb; color: var(--blue); }
+.mh-dot.green { background: var(--green-soft); color: var(--green); }
+.mh-dot.red { background: var(--red-soft); color: var(--red); }
+.mh-dot.grey { background: #f1f3f7; color: var(--ink); }
+.mh-dot svg.i { width: 18px; height: 18px; }
+.mh-ev > div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mh-ev b { font-size: 14px; }
+.mh-ev small { font-size: 12px; color: var(--muted); }
+.mh-price { font-weight: 700; font-size: 15px; }
+.mh-ev a { font-size: 13px; color: var(--blue); font-weight: 600; }
+.st-info { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.st-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; }
+.st-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-chip svg.i { flex: none; width: 15px; height: 15px; color: var(--blue); }
+.st-link { background: #eaf2fb; border-color: #d6e5f7; color: var(--blue); font-weight: 600; }
+.st-own { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; margin: 0 0 14px; border-radius: 14px; background: var(--yellow-soft); border: 1px solid #f2d38a; }
+.st-own b { display: block; font-size: 14px; }
+.st-own small { display: block; font-size: 12px; color: var(--ink-2); }
+.st-own-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.st-prefix { font-size: 13px; color: var(--muted); }
+.st-own-row .input { width: 180px; height: 40px; }
+@media (max-width: 760px) {
+  .sm-list { grid-template-columns: minmax(0, 1fr); }
+  .sm-map { height: 260px; }
+  .st-own-row { width: 100%; }
+  .st-own-row .input { flex: 1; width: auto; min-width: 0; }
+}

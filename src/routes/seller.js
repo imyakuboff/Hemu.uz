@@ -53,6 +53,9 @@ function companyView(c, req, { full = false } = {}) {
     address: c.address,
     website: c.website,
     work_hours: c.work_hours,
+    // Qisqa manzil (hemu.uz/nom) — har bir kompaniyaga bepul
+    short_url: c.store_slug ? `/${c.store_slug}` : null,
+    store_slug: c.store_slug || null,
     logo: L.fileUrl(c.logo),
     verified: Boolean(L.verifiedType(c.owner_id, c)),
     verified_type: L.verifiedType(c.owner_id, c),
@@ -145,6 +148,44 @@ r.get('/companies/:id', (req, res) => {
     listings: pageResult(rows, total, pg),
     reviews: reviewsOf(c.owner_id, 5),
   });
+});
+
+// ---------- Servis va zapchast do'konlari xaritasi ----------
+// Faoliyati "ta'mirlash" yoki "ehtiyot qismlar" bo'lgan kompaniyalar: filiallari xaritada (koordinata bo'lsa), qolganlari ro'yxatda
+r.get('/service-map', (req, res) => {
+  const type = req.query.type === 'parts' ? 'parts' : req.query.type === 'repair' ? 'repair' : null;
+  const where = ['c.blocked = 0'];
+  const ps = [];
+  if (type) { where.push('c.activities LIKE ?'); ps.push(`%"${type}"%`); } else where.push(`(c.activities LIKE '%"repair"%' OR c.activities LIKE '%"parts"%')`);
+  if (req.query.q) {
+    const q = `%${String(req.query.q).trim().slice(0, 60)}%`;
+    where.push('(c.name LIKE ? OR c.about LIKE ? OR c.activity LIKE ? OR c.city LIKE ? OR c.address LIKE ?)');
+    ps.push(q, q, q, q, q);
+  }
+  const comps = db.all(`SELECT c.* FROM companies c WHERE ${where.join(' AND ')} ORDER BY c.rating_avg DESC, c.id DESC LIMIT 300`, ...ps);
+  const region = req.query.region ? String(req.query.region) : null;
+  const points = [];
+  const list = [];
+  for (const c of comps) {
+    const acts = JSON.parse(c.activities || '[]');
+    const branches = db.all('SELECT * FROM company_branches WHERE company_id = ?', c.id);
+    // Mamlakat va hudud: kompaniyaning o'zi yoki biror filiali mos kelsa
+    const country = req.query.country ? String(req.query.country) : null;
+    const inRegion = (x) => (!country || x.country === country) && (!region || x.region === region);
+    if (!inRegion(c) && !branches.some(inRegion)) continue;
+    const item = {
+      id: c.id, name: c.name, logo: L.fileUrl(c.logo), activities: acts.filter((a) => a === 'repair' || a === 'parts'),
+      city: c.city, region_name: regionName(c.country, c.region, req.lang), address: c.address, work_hours: c.work_hours,
+      rating: Math.round(c.rating_avg * 10) / 10, reviews_count: c.rating_count, verified: Boolean(L.verifiedType(c.owner_id, c)),
+      active_listings: db.get(`SELECT COUNT(*) AS n FROM listings WHERE company_id = ? AND status = 'active'`, c.id).n,
+      url: c.store_slug ? `/${c.store_slug}` : `/company/${c.id}`,
+    };
+    const pins = branches.filter((b) => b.lat && b.lng && inRegion(b));
+    item.on_map = pins.length > 0;
+    for (const b of pins) points.push({ lat: b.lat, lng: b.lng, company_id: c.id, name: c.name, branch: b.name, address: [b.city, b.address].filter(Boolean).join(', '), work_hours: b.work_hours || c.work_hours, activities: item.activities, url: item.url });
+    list.push(item);
+  }
+  res.json({ points, companies: list });
 });
 
 function reviewsOf(sellerId, limit, offset = 0) {

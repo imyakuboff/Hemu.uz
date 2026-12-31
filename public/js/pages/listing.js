@@ -155,7 +155,7 @@ export default async function listing({ params, query }) {
   const similarTitle = part ? t('seen_together') : t('similar');
   const sc = l.serial || {};
   const serialBox = sc.checked
-    ? `<div class="serial ${sc.ok ? 'ok' : 'bad'}">${icon(sc.ok ? 'shield' : 'flag')}<span>${esc(t('serial_number'))}: ${esc(sc.serial_masked)}<br>${esc(sc.wanted ? t('serial_wanted') : sc.duplicates ? t('serial_dup', { n: sc.duplicates }) : t('serial_ok'))}</span></div>`
+    ? `<div class="serial ${sc.ok ? 'ok' : 'bad'}">${icon(sc.ok ? 'shield' : 'flag')}<span>${esc(t('serial_number'))}: ${esc(sc.serial_masked)}<br>${esc(sc.wanted ? t('serial_wanted') : sc.duplicates ? t('serial_dup', { n: sc.duplicates }) : t('serial_ok'))}<br><a href="/tarix?listing=${l.id}" style="font-weight:600">${esc(t('mh_link'))} →</a></span></div>`
     : '';
   const html = `
   ${crumbs([[t('home'), '/'], [cardTitle]])}

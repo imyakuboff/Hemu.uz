@@ -59,6 +59,44 @@ r.get('/listings/:id/serial-check', (req, res) => {
   res.json(serialCheck(l));
 });
 
+// ---------- Texnika tarixi (seriya raqami / VIN bo'yicha) ----------
+// Shu raqamli texnika necha marta sotuvga yoki ijaraga chiqqan, narxi qanday o'zgargan, sotilganmi.
+// Sotuvchilarning shaxsiy ma'lumoti ko'rsatilmaydi — faqat "kompaniya" / "jismoniy shaxs".
+r.get('/machine-history', rateLimit({ name: 'history', windowMs: 60000, max: 30 }), (req, res) => {
+  let s = normSerial(req.query.serial);
+  if (req.query.listing) s = normSerial(db.get('SELECT serial_number FROM listings WHERE id = ?', Number(req.query.listing))?.serial_number);
+  if (s.length < 5) fail(422, 'err.validation', { serial: 'short' });
+  const rows = db.all(
+    `SELECT id, title, status, deal_type, price, currency, price_unit, company_id, user_id, country, region, published_at, created_at, updated_at, year, hours
+     FROM listings WHERE status NOT IN ('draft', 'deleted') AND UPPER(REPLACE(REPLACE(REPLACE(serial_number, '-', ''), ' ', ''), '/', '')) = ? ORDER BY COALESCE(published_at, created_at)`, s,
+  );
+  const { regionName } = require('../geo');
+  const fmt = (p, c) => (p ? money.formatAmount(p, c, req.lang) : null);
+  const events = [];
+  for (const l of rows) {
+    const base = { listing_id: l.status === 'active' ? l.id : null, title: l.title, deal_type: l.deal_type, seller: l.company_id ? 'company' : 'private', place: regionName(l.country, l.region, req.lang) };
+    events.push({ ...base, type: l.deal_type === 'rent' ? 'rent' : 'listed', at: l.published_at || l.created_at, price: fmt(l.price, l.currency), year: l.year, hours: l.hours });
+    const ph = db.all('SELECT price, currency, changed_at FROM price_history WHERE listing_id = ? ORDER BY changed_at, id', l.id);
+    for (let i = 1; i < ph.length; i += 1) {
+      if (ph[i].price === ph[i - 1].price) continue;
+      events.push({ ...base, type: ph[i].price < ph[i - 1].price ? 'price_down' : 'price_up', at: ph[i].changed_at, price: fmt(ph[i].price, ph[i].currency), from: fmt(ph[i - 1].price, ph[i - 1].currency) });
+    }
+    if (l.status === 'sold') events.push({ ...base, type: 'sold', at: l.updated_at });
+  }
+  events.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const black = db.get('SELECT note FROM serial_blacklist WHERE serial = ?', s);
+  res.json({
+    serial_masked: `${s.slice(0, 3)}***${s.slice(-3)}`,
+    wanted: Boolean(black),
+    listings: rows.length,
+    sellers: new Set(rows.map((l) => l.user_id)).size,
+    active: rows.filter((l) => l.status === 'active').length,
+    sold: rows.filter((l) => l.status === 'sold').length,
+    first_seen: rows[0]?.published_at || rows[0]?.created_at || null,
+    events,
+  });
+});
+
 // ---------- Texnik ko'rik ----------
 function inspectionView(i, req) {
   const l = db.get('SELECT id, title FROM listings WHERE id = ?', i.listing_id);

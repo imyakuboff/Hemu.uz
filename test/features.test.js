@@ -464,8 +464,8 @@ test("Do'kon tarifi: admin orqali to'lov, qisqa manzil, qadalgan e'lonlar, faqat
   assert.equal(g.body.price.amount, 25);
   assert.equal(g.body.has_company, true);
   assert.equal(g.body.status.active, false);
-  // Tarif faol bo'lmaguncha sozlab bo'lmaydi
-  assert.equal((await api('PATCH', '/api/v1/my/store', { token: S.seller.token, body: { slug: 'jcb-diler' } })).status, 402);
+  // Tarif faol bo'lmaguncha bezaklarni sozlab bo'lmaydi (qisqa manzil esa bepul)
+  assert.equal((await api('PATCH', '/api/v1/my/store', { token: S.seller.token, body: { tagline: 'Rasmiy diler' } })).status, 402);
   // Kompaniyasiz foydalanuvchi ulay olmaydi
   const buyerId = db.get(`SELECT id FROM users WHERE phone = '+998907654321'`).id;
   if (!db.get('SELECT 1 FROM companies WHERE owner_id = ?', buyerId)) {
@@ -506,8 +506,9 @@ test("Do'kon tarifi: admin orqali to'lov, qisqa manzil, qadalgan e'lonlar, faqat
   // Muddat tugasa — oddiy holat
   db.run(`UPDATE companies SET store_until = datetime('now', '-1 day') WHERE id = ?`, comp.id);
   assert.equal((await api('GET', `/api/v1/companies/${comp.id}`)).body.store_plan, null);
-  // Tarif tugagach qisqa manzil endi mavjud emas — haqiqiy 404 (yumshoq 404 emas)
-  assert.equal((await fetch(`${base}/s/jcb-diler`, { redirect: 'manual' })).status, 404);
+  // Tarif tugagach ham qisqa manzil ishlaydi (u har bir kompaniyaga bepul); mavjud bo'lmagan manzil — haqiqiy 404
+  assert.equal((await fetch(`${base}/s/jcb-diler`, { redirect: 'manual' })).status, 302);
+  assert.equal((await fetch(`${base}/s/bunday-dokon-yoq`, { redirect: 'manual' })).status, 404);
   assert.equal((await api('GET', `/api/v1/listings/${own[0]}`)).body.store, null);
 });
 
@@ -909,4 +910,39 @@ test("e'lon nusxasi: barcha maydonlar va rasmlar bilan yangi qoralama, begona e'
   assert.ok(p2.every((x) => fs.existsSync(path.join(process.env.UPLOAD_DIR, x))));
   const stranger = await login('+998901117722');
   assert.equal((await api('POST', `/api/v1/listings/${cr.body.id}/copy`, { token: stranger.token })).status, 403);
+});
+
+test("kompaniya qisqa manzili (bepul), servis xaritasi va texnika tarixi", async () => {
+  // Kompaniya: tarifsiz ham qisqa manzil oladi; hemu.uz/nom -> kompaniya sahifasi
+  const own = db.get(`SELECT c.id, u.phone FROM companies c JOIN users u ON u.id = c.owner_id WHERE c.blocked = 0 AND (c.store_until IS NULL OR c.store_until < datetime('now')) LIMIT 1`);
+  assert.ok(own, 'tarifsiz kompaniya kerak');
+  const tok = (await login(own.phone)).token;
+  assert.equal((await api('PATCH', '/api/v1/my/store', { token: tok, body: { slug: 'catalog' } })).status, 422, 'sayt sahifasi nomi band');
+  const ok = await api('PATCH', '/api/v1/my/store', { token: tok, body: { slug: 'sinov-diler' } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.equal((await api('PATCH', '/api/v1/my/store', { token: tok, body: { tagline: 'x' } })).status, 402, 'bezaklar tarifda qoladi');
+  const r1 = await fetch(`${base}/sinov-diler`, { redirect: 'manual' });
+  assert.equal(r1.status, 302);
+  assert.equal(r1.headers.get('location'), `/company/${own.id}`);
+  assert.equal((await fetch(`${base}/catalog`, { redirect: 'manual' })).status, 200);
+  const cv = await api('GET', `/api/v1/companies/${own.id}`);
+  assert.equal(cv.body.short_url, '/sinov-diler');
+  // Servis xaritasi: ta'mirlash faoliyatli kompaniya filiali bilan
+  db.run(`UPDATE companies SET activities = '["repair","parts"]' WHERE id = ?`, own.id);
+  db.run(`INSERT INTO company_branches (company_id, name, country, region, city, address, lat, lng) VALUES (?, 'Servis markazi', 'UZ', 'tashkent', 'Chirchiq', 'Amir Temur 1', 41.47, 69.58)`, own.id);
+  const m = await api('GET', '/api/v1/service-map?type=repair');
+  assert.equal(m.status, 200);
+  assert.ok(m.body.companies.some((c) => c.id === own.id && c.on_map));
+  assert.ok(m.body.points.some((p) => p.company_id === own.id && p.lat === 41.47));
+  // Texnika tarixi: bir xil seriya raqamli ikki e'lon, narx o'zgarishi
+  const l = db.get(`SELECT id FROM listings WHERE status = 'active' AND kind = 'equipment' LIMIT 1`);
+  db.run(`UPDATE listings SET serial_number = 'JCB-3CX-123456' WHERE id = ?`, l.id);
+  db.run(`INSERT INTO price_history (listing_id, price, currency, changed_at) VALUES (?, 500, 'USD', '2026-01-01'), (?, 450, 'USD', '2026-02-01')`, l.id, l.id);
+  const h = await api('GET', '/api/v1/machine-history?serial=jcb 3cx 123456', { lang: 'uz' });
+  assert.equal(h.status, 200, JSON.stringify(h.body));
+  assert.equal(h.body.listings, 1);
+  assert.ok(h.body.events.some((e) => e.type === 'price_down'));
+  assert.ok(!JSON.stringify(h.body).includes('JCB3CX123456'), "to'liq raqam qaytarilmaydi");
+  assert.equal((await api('GET', `/api/v1/machine-history?listing=${l.id}`)).body.listings, 1);
+  assert.equal((await api('GET', '/api/v1/machine-history?serial=12')).status, 422);
 });

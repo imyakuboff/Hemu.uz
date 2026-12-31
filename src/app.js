@@ -141,11 +141,16 @@ function createApp() {
       res.set('Cache-Control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache');
     },
   }));
-  // Do'kon qisqa manzili: hemu.uz/s/nom -> do'kon sahifasi (tarif faol bo'lsa)
-  app.get(/^\/s\/([A-Za-z0-9-]{3,30})\/?$/, (req, res, next) => {
-    const c = require('./db').get('SELECT id, store_until FROM companies WHERE store_slug = ? COLLATE NOCASE AND blocked = 0', req.params[0].toLowerCase());
-    if (!c || !require('./lib/store').isActive(c)) return next();
+  // Kompaniya qisqa manzili: hemu.uz/nom va hemu.uz/s/nom -> kompaniya sahifasi (har bir kompaniyaga bepul)
+  const storeRedirect = (slug, res, next) => {
+    const c = require('./db').get('SELECT id FROM companies WHERE store_slug = ? COLLATE NOCASE AND blocked = 0', String(slug).toLowerCase());
+    if (!c) return next();
     res.redirect(302, `/company/${c.id}`);
+  };
+  app.get(/^\/s\/([A-Za-z0-9-]{3,30})\/?$/, (req, res, next) => storeRedirect(req.params[0], res, next));
+  app.get(/^\/([A-Za-z0-9][A-Za-z0-9-]{1,28}[A-Za-z0-9])\/?$/, (req, res, next) => {
+    if (require('./lib/store').RESERVED.has(req.params[0].toLowerCase())) return next();
+    storeRedirect(req.params[0], res, next);
   });
   // Boshqa saytlarga o'rgangan foydalanuvchilar yozadigan manzillar
   app.get(['/listings', '/search', '/ads', '/elonlar'], (req, res) => {

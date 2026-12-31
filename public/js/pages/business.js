@@ -1,7 +1,7 @@
 import { state, t, esc, api, icon, num, qs, fmtRel, fmtDate, initials, openModal, closeModal, toast, confirmBox, ApiErr, fitImage, $, $$ } from '../core.js';
 import { crumbs, cards, pager, accountLayout, emptyBox, regionsOf, tickIf } from '../ui.js';
 import { render } from '../app.js';
-import { mapWidget } from '../features.js';
+import { mapWidget, yandexSearchUrl } from '../features.js';
 
 const needLogin = () => ({ title: t('login'), html: `<div class="box empty"><h3>${esc(t('login_required'))}</h3><button class="btn btn-primary" data-login style="margin-top:14px">${esc(t('login'))}</button></div>` });
 const refresh = () => render({ keepScroll: true });
@@ -201,6 +201,10 @@ export async function store({ params, query }) {
   const c = await api(`/companies/${params[0]}${qs({ page: query.page, category: query.cat, q: query.q })}`);
   const path = `/company/${c.id}`;
   const sp = c.store_plan;
+  const isOwner = state.user?.company?.id === c.id && state.user?.company?.role === 'owner';
+  const shortUrl = c.short_url ? `${location.host}${c.short_url}` : '';
+  const addr = [c.city || c.region_name, c.address].filter(Boolean).join(', ');
+  const pins = c.branches.filter((b) => b.lat && b.lng);
   const html = `
     ${crumbs([[t('home'), '/'], [t('store')], [c.name]])}
     ${sp ? `<div class="st-hero" style="--brand:${esc(sp.color || '#0e3352')};${sp.cover ? `background-image:linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,.15) 65%), url('${esc(sp.cover)}')` : ''}">
@@ -219,8 +223,18 @@ export async function store({ params, query }) {
         <p class="tiny" style="margin:8px 0 0" data-followers>${esc(t('followers_n', { n: num(c.followers) }))}</p>
       </div>
     </div>
+    <div class="st-info">
+      ${addr ? `<a class="st-chip" href="${esc(yandexSearchUrl(`${c.name}, ${addr}`))}" target="_blank" rel="noopener">${icon('pin')} <span>${esc(addr)}</span></a>` : ''}
+      ${c.work_hours ? `<span class="st-chip">${icon('calendar')} <span>${esc(c.work_hours)}</span></span>` : ''}
+      ${shortUrl ? `<button type="button" class="st-chip st-link" data-share-store>${icon('share')} <span>${esc(shortUrl)}</span></button>` : ''}
+    </div>
+    ${isOwner && !c.short_url ? `<form class="st-own" data-slug-form>
+      <div><b>${esc(t('st_short_t'))}</b><small>${esc(t('st_short_sub'))}</small></div>
+      <div class="st-own-row"><span class="st-prefix">${esc(location.host)}/</span><input class="input" name="slug" maxlength="30" placeholder="${esc(t('st_short_ph'))}" autocomplete="off"><button class="btn btn-primary">${esc(t('save_changes'))}</button></div>
+    </form>` : ''}
     <div class="layout-side">
       <aside>
+        ${pins.length ? `<div class="box" style="margin:0 0 12px;padding:0;overflow:hidden"><div class="map-box" data-store-map style="height:200px;border-radius:0;margin:0"></div></div>` : ''}
         <div class="box" style="margin:0"><h3>${esc(t('by_rubric'))}</h3>
           <a class="lead" style="grid-template-columns:1fr auto;padding:8px 0" href="${path}"><b style="${!query.cat ? 'color:var(--blue)' : ''}">${esc(t('all'))}</b><span>${num(c.active_listings)}</span></a>
           ${c.sections.map((s) => `<a class="lead" style="grid-template-columns:1fr auto;padding:8px 0" href="${path}${qs({ cat: s.slug })}"><span style="color:${query.cat === s.slug ? 'var(--blue)' : 'var(--ink)'};font-size:12px">${esc(s.name)}</span><span>${num(s.count)}</span></a>`).join('')}
@@ -242,6 +256,30 @@ export async function store({ params, query }) {
     title: c.name,
     html,
     mount(main) {
+      if (pins.length) mapWidget($('[data-store-map]', main), { markers: pins.map((b) => ({ lat: b.lat, lng: b.lng, html: `<b>${esc(b.name)}</b><br>${esc([b.city, b.address].filter(Boolean).join(', '))}` })) }).catch(() => {});
+      // Qisqa manzilni ulashish: telefonda ulashish oynasi, kompyuterda nusxa
+      $('[data-share-store]', main)?.addEventListener('click', async () => {
+        const url = `${location.origin}${c.short_url}`;
+        try {
+          if (navigator.share) await navigator.share({ title: c.name, url });
+          else { await navigator.clipboard.writeText(url); toast(t('link_copied'), 'ok'); }
+        } catch { /* bekor qilindi */ }
+      });
+      const sf = $('[data-slug-form]', main);
+      if (sf) {
+        sf.slug.addEventListener('input', () => { sf.slug.value = sf.slug.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); sf.slug.classList.remove('err'); });
+        sf.onsubmit = async (e) => {
+          e.preventDefault();
+          try {
+            await api('/my/store', { method: 'PATCH', body: { slug: sf.slug.value.trim() }, silent: true });
+            toast(t('saved'), 'ok');
+            render({ keepScroll: true });
+          } catch (err) {
+            sf.slug.classList.add('err');
+            toast(t(err.details?.slug === 'taken' ? 'st_short_taken' : 'st_short_bad'));
+          }
+        };
+      }
       $('[data-ss]', main).onsubmit = (e) => { e.preventDefault(); history.pushState(null, '', `${path}${qs({ q: e.target.q.value.trim() || undefined })}`); render({ keepScroll: true }); };
       $('[data-follow]', main).onclick = async (e) => {
         if (!state.user) { document.querySelector('[data-login]')?.click(); return; }

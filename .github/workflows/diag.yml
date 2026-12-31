@@ -37,5 +37,6 @@ jobs:
             c /api/v1/home; c "/api/v1/listings?limit=5"; c /api/v1/categories; c /robots.txt; c /nope-404-page
             printf 'login xato parol: '; curl -sk -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' -d '{"login":"nobody_x","password":"wrongpass1"}' https://hemu.uz/api/v1/auth/login
             echo "== PHP-FPM jurnali"; tail -5 /var/log/php8.3-fpm.log 2>/dev/null | cut -c1-200
-            echo "== Laravel jurnali"; tail -c 1500 /opt/hemu/laravel/storage/logs/laravel-$(date +%F).log 2>/dev/null | cut -c1-300 || echo yoq
+            echo "== Laravel xatolari"; grep -h "\.ERROR" /opt/hemu/laravel/storage/logs/laravel-*.log 2>/dev/null | tail -6 | cut -c1-350
+            echo "== cron"; cat /etc/cron.d/hemu-laravel; grep -c CRON /var/log/syslog 2>/dev/null; cd /opt/hemu/laravel && sudo -u $(stat -c %U /opt/hemu/package.json) php artisan schedule:list 2>&1 | head -8
             echo "== Node holati: $(systemctl is-active hemu)"

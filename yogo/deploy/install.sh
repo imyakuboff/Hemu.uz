@@ -5,7 +5,7 @@ set -Eeuo pipefail
 D=${DOMAIN:?}; R=/opt/yogo; V=/var/lib/yogo; N=/etc/nginx; C=$N/sites-available/yogo.conf; CERT=/etc/letsencrypt/live/$D; W=$V/acme
 say() { echo "== $*"; }
 trap 'echo "XATO: qator $LINENO"' ERR
-trap 'rm -f /root/yogo-new.tgz /root/yogo-db.env /root/yogo-admin /root/yogo-mail.env' EXIT
+trap 'rm -f /tmp/yogo-db.log /root/yogo-new.tgz /root/yogo-db.env /root/yogo-admin /root/yogo-mail.env' EXIT
 
 say "Kod"
 id yogo >/dev/null 2>&1 || useradd --system --home-dir $V --shell /usr/sbin/nologin yogo
@@ -85,7 +85,10 @@ ENV
 chown root:yogo $R/env.new; chmod 640 $R/env.new
 # Parol buyruq qatorida ko'rinmasin: muhit orqali beriladi
 cli() { YOGO_ENV=$R/env.new sudo -u yogo --preserve-env=YOGO_ENV,OWNER_PASSWORD php8.3 $R/new/web/cli.php "$@"; }
-cli install
+if ! cli install >/tmp/yogo-db.log 2>&1; then
+  if grep -q 'password authentication failed' /tmp/yogo-db.log; then echo "::error::Baza paroli noto'g'ri"; else grep -oE '(SQLSTATE|FATAL|Fatal)[^"]{0,160}' /tmp/yogo-db.log | head -3; fi
+  exit 1
+fi
 if [ -s /root/yogo-admin ]; then
   export OWNER_PASSWORD; OWNER_PASSWORD=$(cat /root/yogo-admin)
   cli owner "admin@$D" Ega 2>&1 | grep -E 'Ega yaratildi|Parol' || echo "ega avvaldan bor"

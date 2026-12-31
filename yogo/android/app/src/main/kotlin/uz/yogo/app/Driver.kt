@@ -172,13 +172,13 @@ private fun fine() = App.ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE
     Column(Modifier.fillMaxWidth().background(C.card)) {
         Row(Modifier.fillMaxWidth().background(C.soft).padding(16.dp)) { Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) { Ico("up", 26.dp, C.go); Spacer(Modifier.width(8.dp)); Txt(som(r.l("price")), size = 24.sp, w = FontWeight.SemiBold); Txt("  ~ ${km1(r.optDouble("km"))} ${T("km")}", size = 18.sp, color = C.muted, max = 1) }
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Txt(App.name(r.o("class")!!), size = 15.sp); if (hot > 1) Tag(T("Yuqori narx"), Color(0xFF000000), Color.White); Tag(T(mapOf("cash" to "Naqd", "wallet" to "Hamyon", "company" to "Kompaniya")[r.s("pay")] ?: ""), C.card) }
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Txt(App.name(r.o("class")!!), size = 15.sp); if (hot > 1) Tag(T("Yuqori narx"), Color(0xFF50B82D), Color.White); Tag(T(mapOf("cash" to "Naqd", "wallet" to "Hamyon", "company" to "Kompaniya")[r.s("pay")] ?: ""), C.card) }
                 if (hot > 1) Row(Modifier.background(C.greenSoft, RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 5.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Ico("flame", 16.dp, C.green); Txt("${T("Yuqori talab")}:", size = 14.sp, color = C.green); Txt("+${Math.round((hot - 1) * 100)}%", size = 14.sp, w = FontWeight.SemiBold, color = C.green) }
                 Muted("${T("Sizga")} ${som(r.l("net"))}", size = 14.sp) }
             Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(if (C.dark) C.card else Color(0xFFE1E3E7)).clickable(role = Role.Button) { answer("decline") }.semantics { contentDescription = T("Yo‘q") }, Alignment.Center) { Ico("x", 22.dp) } }
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) { Way(r.point("from")!!.title, r.optJSONArray("stops").objects().map { it.s("title") }, r.point("to")?.title, true); if (r.s("comment").isNotEmpty()) Tile(Modifier.fillMaxWidth(), pad = 12.dp) { Txt(r.s("comment")) }
             // Tugma foni qolgan vaqtni ko'rsatadi
-            Box(Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF656565)).clickable(left > 0, role = Role.Button) { answer("accept") }) { Box(Modifier.fillMaxHeight().fillMaxWidth((left / total.toFloat()).coerceIn(0f, 1f)).background(Color(0xFF000000))); Txt(T("{s}ga olaman").replace("{s}", som(r.l("price"))), Modifier.align(Alignment.Center), 18.sp, FontWeight.SemiBold, Color.White) } }
+            Box(Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF9C9EA3)).clickable(left > 0, role = Role.Button) { answer("accept") }) { Box(Modifier.fillMaxHeight().fillMaxWidth((left / total.toFloat()).coerceIn(0f, 1f)).background(Color(0xFF50B82D))); Txt(T("{s}ga olaman").replace("{s}", som(r.l("price"))), Modifier.align(Alignment.Center), 18.sp, FontWeight.SemiBold, Color.White) } }
     }
 }
 /** 6.79 -> 6.8, 12.3 -> 12 */

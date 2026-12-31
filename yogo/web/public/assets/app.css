@@ -84,4 +84,4 @@ h1,h2,.sum,.total b,.purse b,.kpi b{font-weight:600}h3,.btn{font-weight:500}.btn
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two>div{background:var(--soft);border-radius:14px;padding:12px 14px}.two b{font-weight:500;font-size:17px;display:block}
 .sh{background:linear-gradient(100deg,#1c7e9a,#4a5aa0 55%,#6a3f9c)}.purse{background:linear-gradient(#5b93f2,#5a6beb 60%,#6a5be8)}.cols .on i{background:#38c8ea}.plate{border:0;background:var(--card);font-weight:600}
 .two b{font-size:15.5px;white-space:nowrap}.leaflet-control-zoom.leaflet-bar{border:0;border-radius:22px;overflow:hidden;box-shadow:0 2px 8px rgba(20,23,43,.18)}.leaflet-bar.leaflet-control-zoom a{width:44px;height:44px;line-height:44px;font-weight:400;background:var(--card);color:var(--ink);border-color:var(--line)}
-.take{background:#656565}.take::before{background:#000000}
+.take{background:#9C9EA3}.take::before{background:#50B82D}

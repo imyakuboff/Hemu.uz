@@ -2044,3 +2044,15 @@ html, body { overflow-x: clip; }
   .st-own-row { width: 100%; }
   .st-own-row .input { flex: 1; width: auto; min-width: 0; }
 }
+
+/* ---------- E'lon berish: bir xil uslubdagi texnika belgilari ---------- */
+.wz-cat .mi { position: absolute; right: 8px; bottom: 6px; width: 46%; height: auto; max-height: 58%; }
+.wz-cat.on .mi { filter: none; }
+.wz-sub-ic { flex: none; width: 56px; height: 42px; border-radius: 10px; background: #eaf2fb; display: grid; place-items: center; padding: 3px; }
+.wz-sub-ic .mi { width: 100%; height: 100%; }
+.wz-sub.on .wz-sub-ic { background: #fff; }
+@media (max-width: 760px) {
+  .wz-cat .mi { width: 50%; max-height: 52%; right: 6px; bottom: 6px; }
+  .wz-sub-ic { width: 46px; height: 36px; }
+}
+@media (max-width: 360px) { .wz-sub-ic { width: 38px; height: 30px; } }

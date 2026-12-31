@@ -2,6 +2,7 @@ import { state, t, esc, api, icon, fmtTime, toast, debounce, markErrors, ApiErr,
 import { crumbs, accountLayout, requireLogin, regionsOf, shortCat } from '../ui.js';
 import { go, onAuthChanged } from '../app.js';
 import { mapWidget, packageOptions } from '../features.js';
+import { machineIcon } from '../machines.js';
 
 const field = (label, inner, { req = false, full = false, hint = '' } = {}) => `<div class="${full ? 'full' : ''}"><label class="lbl">${esc(label)}${req ? ' *' : ''}</label>${inner}${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
 const input = (name, v = '', attrs = '') => `<input class="input" name="${name}" value="${esc(v ?? '')}" ${attrs}>`;
@@ -107,20 +108,14 @@ function specsHtml(kind, e, deal) {
 }
 
 // ---------- Qadamli e'lon berish (avto e'lon saytlaridagi kabi) ----------
-// Kategoriya va tur rasmlari — MoveXGo dizayn tizimidagi ko'k-oq texnika
-const CAT_IMG = { special: 'mx/ekskavator', parts: 'sec/parts', trucks: 'mx/samosval', construction: 'mx/beton_mikser' };
-const SUB_IMG = {
-  excavators: 'mx/ekskavator', 'backhoe-loaders': 'mx/frontal', loaders: 'mx/frontal', 'truck-cranes': 'mx/avtokran', manipulators: 'mx/manipulyator',
-  'special-dump-trucks': 'mx/samosval', bulldozers: 'mx/buldozer', rollers: 'mx/katok', 'aerial-platforms': 'mx/avtovishka',
-  'dump-trucks': 'mx/samosval', 'flatbed-trucks': 'mx/manipulyator', vans: 'mx/tentli', 'concrete-mixers': 'mx/beton_mikser', 'road-machinery': 'mx/katok',
-};
+// Kategoriya va tur rasmlari — hammasi bir xil uslubdagi belgilar (public/js/machines.js)
 const POP_BRANDS = {
   equipment: ['JCB', 'CAT', 'Komatsu', 'Hyundai', 'Hitachi', 'Volvo', 'Doosan', 'XCMG', 'SANY', 'Shantui', 'LiuGong', 'SDLG', 'Liebherr', 'Case', 'KAMAZ', 'MAZ', 'Shacman', 'HOWO', 'FAW', 'Isuzu', 'MTZ'],
   part: ['JCB', 'CAT', 'Komatsu', 'Hyundai', 'Bosch', 'Donaldson', 'Fleetguard', 'Mann', 'KAMAZ', 'Cummins', 'Perkins', 'Deutz'],
 };
 const WZ_STEPS = 5;
-const wzCats = (rootSlug) => `<div class="wz-cats">${state.cats.map((c) => `<button type="button" class="wz-cat ${c.slug === rootSlug ? 'on' : ''}" data-wz-cat="${esc(c.slug)}"><b>${esc(shortCat(c))}</b>${CAT_IMG[c.slug] ? `<img src="/img/${CAT_IMG[c.slug]}.webp" alt="">` : ''}</button>`).join('')}</div>`;
-const wzSubs = (root, sub) => root.children.map((c) => `<button type="button" class="wz-sub ${c.slug === sub ? 'on' : ''}" data-wz-sub="${esc(c.slug)}">${SUB_IMG[c.slug] ? `<img src="/img/${SUB_IMG[c.slug]}.webp" alt="">` : `<span class="wz-sub-ic">${icon(root.kind === 'part' ? 'gear' : 'truck')}</span>`}<span>${esc(c.name)}</span></button>`).join('');
+const wzCats = (rootSlug) => `<div class="wz-cats">${state.cats.map((c) => `<button type="button" class="wz-cat ${c.slug === rootSlug ? 'on' : ''}" data-wz-cat="${esc(c.slug)}"><b>${esc(shortCat(c))}</b>${machineIcon(c.slug)}</button>`).join('')}</div>`;
+const wzSubs = (root, sub) => root.children.map((c) => `<button type="button" class="wz-sub ${c.slug === sub ? 'on' : ''}" data-wz-sub="${esc(c.slug)}"><span class="wz-sub-ic">${machineIcon(c.slug)}</span><span>${esc(c.name)}</span></button>`).join('');
 const brandSlug = (b) => String(b || '').toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').replace(/^-+|-+$/g, '');
 
 // ---------- E'lon yaratish / tahrirlash ----------

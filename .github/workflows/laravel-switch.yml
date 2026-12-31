@@ -62,6 +62,7 @@ jobs:
               root /opt/hemu/public;
               client_max_body_size 160m;
               access_log off;
+              location = /manifest.webmanifest { default_type application/manifest+json; try_files $uri @php; }
               location = /sw.js { add_header Cache-Control "no-cache"; try_files $uri @php; }
               location ~* \.(css|js|mjs|webmanifest)$ { add_header Cache-Control "no-cache"; try_files $uri @php; }
               location ~* \.(png|jpe?g|webp|gif|svg|ico|woff2?|mp3|ogg)$ { expires 30d; try_files $uri @php; }

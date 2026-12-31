@@ -249,6 +249,13 @@ jobs:
                 AD=$(sudo -u "$U" env ADMIN_LOGIN="$ADMIN_LOGIN" ADMIN_PASSWORD="$ADMIN_PASSWORD" php artisan hemu:set-admin 2>&1 | tail -1)
                 step "Admin (Laravel): $AD"
               fi
+              # Ichki nginx sayti: manifest to'g'ri turda
+              NG=/etc/nginx/sites-available/hemu-php.conf
+              if [ -f $NG ] && ! grep -q 'manifest+json' $NG; then
+                cp $NG /tmp/hemu-php.conf.bak
+                sed -i 's#^    location = /sw.js#    location = /manifest.webmanifest { default_type application/manifest+json; try_files $uri @php; }\n    location = /sw.js#' $NG
+                if nginx -t >/dev/null 2>&1; then systemctl reload nginx; else cp /tmp/hemu-php.conf.bak $NG; fi
+              fi
               systemctl reload php8.3-fpm
               systemctl is-active -q hemu && systemctl stop hemu || true
               trap - ERR

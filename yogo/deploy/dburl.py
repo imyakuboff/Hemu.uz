@@ -5,6 +5,12 @@ from urllib.parse import quote
 raw = os.environ.get("DB_URL", "").strip()
 if not raw:
     sys.exit(0)  # baza hali berilmagan
+# YOGO_DB_URL da faqat parol bo'lsa, manzil YOGO_DB_ADDR dan olinadi (Supabase'dan nusxalangan holicha, [YOUR-PASSWORD] bilan)
+addr = os.environ.get("DB_ADDR", "").strip()
+if "://" not in raw and "://" in addr:
+    raw = re.sub(r"\[YOUR-PASSWORD\]", lambda _: raw, addr, flags=re.I)
+elif "://" not in raw and " " not in raw:
+    sys.exit("::error::YOGO_DB_URL da faqat parol bor. Supabase'dagi Session pooler manzilini o'zgartirmasdan YOGO_DB_ADDR nomi bilan qo'shing")
 # Atrofidagi ortiqcha matn (YOGO_DB_URL=, psql, qo'shtirnoq, qator uzilishi) tashlab yuboriladi
 u = re.sub(r"[\r\n\t]+", "", raw)
 m = re.search(r"postgres(?:ql)?://\s*([^:/@\s]+):(.+)@([a-z0-9.-]+)(?::(\d+))?(?:/([A-Za-z0-9_]+))?", u, re.I)

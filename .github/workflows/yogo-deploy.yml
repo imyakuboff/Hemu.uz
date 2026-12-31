@@ -32,6 +32,7 @@ jobs:
         env:
           RAW_KEY: ${{ secrets.SSH_KEY }}
           DB_URL: ${{ secrets.YOGO_DB_URL || secrets.YOGO_DB_PASSWORD }}
+          DB_ADDR: ${{ secrets.YOGO_DB_ADDR }}
           RESEND: ${{ secrets.RESEND_API_KEY }}
           ADMIN: ${{ secrets.ADMIN_PASSWORD }}
         run: |

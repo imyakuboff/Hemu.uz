@@ -24,6 +24,15 @@ class Util
         return $d->format('Y-m-d H:i:s');
     }
 
+    // datetime(MAX(COALESCE(base, ''), datetime('now')), modify) — amaldagi muddat ustiga qo'shish
+    public static function extend(?string $base, string $modify, bool $fromNowIfPast = true): string
+    {
+        $now = self::now();
+        $b = $base && (!$fromNowIfPast || $base > $now) ? $base : $now;
+        $b = str_replace('T', ' ', substr($b, 0, 19));
+        return (new \DateTimeImmutable($b, new \DateTimeZone('UTC')))->modify($modify)->format('Y-m-d H:i:s');
+    }
+
     // SQLite date('now', ...) — 'YYYY-MM-DD'
     public static function today(string $modify = ''): string
     {

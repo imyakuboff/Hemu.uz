@@ -2045,31 +2045,39 @@ html, body { overflow-x: clip; }
   .st-own-row .input { flex: 1; width: auto; min-width: 0; }
 }
 
-/* ---------- Kabinet: OLX kabi oddiy ro'yxat ---------- */
+/* ---------- Kabinet: oddiy ro'yxat (HEMU uslubida) ---------- */
 .cab { max-width: 640px; margin: 0 auto; padding: 8px 0 28px; }
-.cab-head { display: flex; justify-content: space-between; align-items: flex-start; }
-.cab-ava { width: 84px; height: 84px; font-size: 28px; font-weight: 600; }
-.cab-edit { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); padding: 8px 0; }
-.cab-hello { font-size: 30px; font-weight: 800; margin: 16px 0 2px; line-height: 1.15; }
-.cab-id { font-size: 13px; color: var(--muted); margin: 0; }
-.cab-wallet { font-size: 16px; margin: 14px 0 0; }
-.cab-big { display: flex; align-items: center; justify-content: center; min-height: 64px; margin-top: 14px; border-radius: 10px; font-size: 20px; font-weight: 800; color: #0E2547; }
-.cab-big-y { background: #FFF3C4; margin-top: 22px; }
-.cab-big-t { background: #CDF3EF; }
-.cab-group { margin-top: 30px; }
-.cab-group h2 { font-size: 22px; font-weight: 800; margin: 0 0 4px; }
-.cab-row { display: flex; align-items: center; gap: 10px; min-height: 58px; border-bottom: 1px solid var(--line); color: var(--ink); font-size: 17px; }
-.cab-row > span { flex: 1; }
-.cab-n { background: var(--blue, #2f6bd0); color: #fff; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 2px 8px; }
+.cab-hero { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: var(--radius); background: linear-gradient(135deg, #0E2547, #17407a); color: #fff; }
+.cab-ava { width: 64px; height: 64px; font-size: 22px; font-weight: 700; flex: none; background: #FFC61A; color: #0E2547; }
+.cab-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cab-who b { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cab-who span { font-size: 13px; opacity: .85; display: flex; align-items: center; gap: 4px; }
+.cab-who small { font-size: 12px; opacity: .6; }
+.cab-pen { width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; color: #fff; flex: none; }
+.cab-pen .i { width: 20px; height: 20px; }
+.cab-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.cab-quick a { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 12px 14px; color: var(--ink); display: flex; flex-direction: column; gap: 2px; }
+.cab-quick small { font-size: 12px; color: var(--muted); }
+.cab-quick b { font-size: 17px; font-weight: 700; }
+.cab-cta { margin-top: 12px; min-height: 50px; font-size: 16px; }
+.cab-group { margin-top: 20px; }
+.cab-group h2 { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 0 4px 8px; }
+.cab-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.cab-row { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 14px; color: var(--ink); font-size: 15px; }
+.cab-row + .cab-row { border-top: 1px solid var(--line); }
+.cab-row:hover { background: var(--bg); }
+.cab-ic { width: 34px; height: 34px; border-radius: 10px; background: #EAF1FC; color: #1F5BC4; display: flex; align-items: center; justify-content: center; flex: none; }
+.cab-ic .i { width: 18px; height: 18px; }
+.cab-tx { flex: 1; }
+.cab-n { background: #FFC61A; color: #0E2547; font-size: 12px; font-weight: 800; border-radius: 10px; padding: 2px 8px; }
 .cab-chev { display: flex; }
-.cab-chev .i { width: 22px; height: 22px; color: var(--ink); }
-.cab-logout { display: block; margin: 30px auto 0; background: none; border: 0; border-bottom: 3px solid var(--ink); padding: 6px 2px; font-size: 18px; font-weight: 800; color: var(--ink); cursor: pointer; }
-.cab-lang { display: flex; align-items: center; gap: 18px; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
-.cab-lang button { background: none; border: 0; font-size: 16px; color: var(--ink); cursor: pointer; padding: 6px 0; }
-.cab-lang button.on { font-weight: 800; }
+.cab-chev .i { width: 18px; height: 18px; color: var(--muted); }
+.cab-foot { margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
+.cab-langs { margin: 0; }
+.cab-logout { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: #c0392b; font-size: 15px; font-weight: 700; cursor: pointer; }
 
-/* ---------- E'lon joylash: OLX kabi kategoriya kartasi ---------- */
-.cat-card { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 12px 16px; border: 0; border-radius: 10px; background: #FDEDEA; text-align: left; cursor: pointer; color: var(--ink); font: inherit; }
+/* ---------- E'lon joylash: kategoriya kartasi ---------- */
+.cat-card { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 12px 16px; border: 0; border-radius: 10px; background: #EAF1FC; text-align: left; cursor: pointer; color: var(--ink); font: inherit; }
 .cat-card.empty { background: var(--bg); border: 1px dashed var(--line); }
 .cat-card.err { outline: 2px solid var(--red, #d33); }
 .cat-card img { width: 64px; height: 52px; object-fit: contain; flex: none; }

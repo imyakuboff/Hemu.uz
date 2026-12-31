@@ -165,7 +165,7 @@ export async function listing({ params }) {
   const isActive = e.status === 'active';
   // Yangi e'lon — qadamma-qadam; tahrirlash — oldingidek bitta sahifada
   const wizard = false;
-  const olx = !id; // yangi e'lon: OLX kabi bitta sahifa — nom, kategoriya, rasm, xususiyatlar, narx, aloqa
+  const olx = !id; // yangi e'lon: bitta sahifa — nom, kategoriya, rasm, xususiyatlar, narx, aloqa
   const st = (n) => (wizard ? ` data-wstep="${n}" ${n > 1 ? 'hidden' : ''}` : '');
 
   const html = (guest ? (x) => x : (x) => accountLayout('', x))(`
@@ -517,7 +517,7 @@ export async function listing({ params }) {
       });
       for (const nm of MONEY) if (form[nm]?.value) fmtMoney(form[nm]);
 
-      // ---------- OLX kabi: nom tepada, kategoriya kartasi va tanlash oynasi ----------
+      // ---------- Oddiy forma: nom tepada, kategoriya kartasi va tanlash oynasi ----------
       if (olx) {
         $('[data-title-top]', main).append($('[data-title-wrap]', main));
         const card = $('[data-cat-pick]', main);

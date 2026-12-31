@@ -249,6 +249,8 @@ jobs:
                 AD=$(sudo -u "$U" env ADMIN_LOGIN="$ADMIN_LOGIN" ADMIN_PASSWORD="$ADMIN_PASSWORD" php artisan hemu:set-admin 2>&1 | tail -1)
                 step "Admin (Laravel): $AD"
               fi
+              # Ochiq fayllar (public/) nginx o'qiy oladigan bo'lsin: fayllar 644, papkalar 755
+              find /opt/hemu/public -type d ! -perm 755 -exec chmod 755 {} + ; find /opt/hemu/public -type f ! -perm 644 -exec chmod 644 {} +
               # Ichki nginx sayti: manifest to'g'ri turda
               NG=/etc/nginx/sites-available/hemu-php.conf
               if [ -f $NG ] && ! grep -q 'manifest+json' $NG; then
@@ -263,6 +265,12 @@ jobs:
               H=$(curl -s --max-time 10 https://hemu.uz/health)
               PUB=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://hemu.uz/)
               case "$H" in *'"ok":true'*) step "Laravel: sayt javob beryapti ($PUB)";; *) echo "::error::Laravel javob bermadi: $(echo "$H" | head -c 200)"; exit 1;; esac
+              # Frontend fayllari (JS/CSS) brauzerga yetib boradimi
+              BAD=""; N=0
+              for f in $(cd /opt/hemu/public && find js css -type f \( -name '*.js' -o -name '*.css' \)); do
+                N=$((N+1)); R=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://hemu.uz/$f"); [ "$R" = "200" ] || BAD="$BAD $f=$R"
+              done
+              [ -z "$BAD" ] && step "Frontend: $N ta fayl — hammasi 200" || echo "::error::Frontend fayllari ochilmayapti:$BAD" 
               exit 0
             fi
             systemctl restart hemu

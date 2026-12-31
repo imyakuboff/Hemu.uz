@@ -1603,6 +1603,30 @@ st_short_sub|Instagram, Telegram va vizitkaga qo'yish uchun: masalan hemu.uz/xgm
 st_short_ph|kompaniya-nomi|название-компании|company-name|компания-атауы|компания-аты|номи-ширкат|kompaniýa-ady|şirkət-adı|نام-شرکت|د-شرکت-نوم
 st_short_taken|Bu manzil band — boshqasini tanlang|Этот адрес занят — выберите другой|This link is taken — choose another|Бұл мекенжай бос емес — басқасын таңдаңыз|Бул дарек бош эмес — башкасын тандаңыз|Ин суроға банд аст — дигарашро интихоб кунед|Bu salgy eýeleýär — başgasyny saýlaň|Bu ünvan məşğuldur — başqasını seçin|این آدرس گرفته شده — دیگری انتخاب کنید|دا پته نیول شوې — بله وټاکئ
 st_short_bad|3–30 ta lotin harfi, raqam yoki "-" bo'lsin|3–30 латинских букв, цифр или «-»|Use 3–30 Latin letters, digits or "-"|3–30 латын әрпі, сан не «-»|3–30 латын тамгасы, сан же «-»|3–30 ҳарфи лотинӣ, рақам ё «-»|3–30 latyn harpy, san ýa-da «-»|3–30 latın hərfi, rəqəm və ya «-»|۳ تا ۳۰ حرف لاتین، عدد یا «-»|۳–۳۰ لاتین توري، شمېرې یا «-»
+cab_edit|Profilni tahrirlash|Редактировать профиль|Edit profile|Профильді өңдеу|Профилди түзөтүү|Таҳрири профил|Profili üýtget|Profili redaktə et|ویرایش پروفایل|پروفایل سمول
+cab_sec_listings|E'lonlar|Объявления|Listings|Хабарландырулар|Жарнамалар|Эълонҳо|Bildirişler|Elanlar|آگهی‌ها|اعلانونه
+cab_sec_chat|Muloqot|Общение|Messages|Хабарласу|Байланыш|Муошират|Aragatnaşyk|Ünsiyyət|گفتگو|خبرې اترې
+cab_sec_business|Biznes|Бизнес|Business|Бизнес|Бизнес|Бизнес|Biznes|Biznes|کسب‌وکار|سوداګري
+cab_sec_account|Hisob|Аккаунт|Account|Аккаунт|Аккаунт|Ҳисоб|Hasap|Hesab|حساب|حساب
+cab_stats|Statistika|Статистика|Statistics|Статистика|Статистика|Омор|Statistika|Statistika|آمار|احصایه
+cab_wallet|Hamyon va to'lovlar|Кошелёк и платежи|Wallet & payments|Әмиян және төлемдер|Капчык жана төлөмдөр|Ҳамён ва пардохтҳо|Gapjyk we tölegler|Pul kisəsi və ödənişlər|کیف پول و پرداخت‌ها|بټوه او تادیات
+cab_active|Faol|Активные|Active|Белсенді|Активдүү|Фаъол|Işjeň|Aktiv|فعال|فعال
+cab_views|Ko'rishlar|Просмотры|Views|Қаралым|Көрүүлөр|Тамошо|Görülen|Baxış|بازدید|لیدنې
+cab_leads|Arizalar|Заявки|Leads|Өтінімдер|Арыздар|Дархостҳо|Arzalar|Müraciətlər|درخواست‌ها|غوښتنې
+cab_hello|Salom, {name}!|Привет, {name}!|Hi, {name}!|Сәлем, {name}!|Салам, {name}!|Салом, {name}!|Salam, {name}!|Salam, {name}!|سلام، {name}!|سلام، {name}!
+cab_balance|Hamyoningiz: {a}|Ваш кошелёк: {a}|Your wallet: {a}|Әмияныңыз: {a}|Капчыгыңыз: {a}|Ҳамёни шумо: {a}|Gapjygyňyz: {a}|Pul kisəniz: {a}|کیف پول شما: {a}|ستاسو بټوه: {a}
+cab_create|E'lon yaratish|Создать объявление|Post an ad|Хабарландыру жасау|Жарнама түзүү|Эълон эҷод кардан|Bildiriş döretmek|Elan yarat|ایجاد آگهی|اعلان جوړول
+cab_buy_pack|Paket sotib olish|Купить пакет|Buy a package|Пакет сатып алу|Пакет сатып алуу|Харидани баста|Bukja satyn almak|Paket al|خرید بسته|بسته اخیستل
+cab_your_listings|E'lonlaringiz|Ваши объявления|Your ads|Хабарландыруларыңыз|Жарнамаларыңыз|Эълонҳои шумо|Bildirişleriňiz|Elanlarınız|آگهی‌های شما|ستاسو اعلانونه
+cab_payments|To'lovlar|Платежи|Payments|Төлемдер|Төлөмдөр|Пардохтҳо|Tölegler|Ödənişlər|پرداخت‌ها|تادیات
+cab_wallet_row|Hamyon|Кошелёк|Wallet|Әмиян|Капчык|Ҳамён|Gapjyk|Pul kisəsi|کیف پول|بټوه
+cab_pay_history|To'lovlar tarixi|История платежей|Payment history|Төлемдер тарихы|Төлөмдөр тарыхы|Таърихи пардохтҳо|Tölegler taryhy|Ödəniş tarixçəsi|تاریخچه پرداخت|د تادیاتو تاریخ
+cab_more|Sozlamalar va boshqa|Настройки и другое|Settings & more|Баптаулар және басқа|Жөндөөлөр жана башка|Танзимот ва дигар|Sazlamalar we beýlekiler|Ayarlar və digər|تنظیمات و غیره|ترتیبات او نور
+cab_settings|Sozlamalar|Настройки|Settings|Баптаулар|Жөндөөлөр|Танзимот|Sazlamalar|Ayarlar|تنظیمات|ترتیبات
+cab_lang|Tilni almashtirish|Сменить язык|Language|Тілді ауыстыру|Тилди алмаштыруу|Иваз кардани забон|Dili çalyşmak|Dili dəyiş|تغییر زبان|ژبه بدلول
+change|O'zgartirish|Изменить|Change|Өзгерту|Өзгөртүү|Тағйир додан|Üýtgetmek|Dəyiş|تغییر|بدلول
+choose_category|Kategoriyani tanlang|Выберите категорию|Choose a category|Санатты таңдаңыз|Категорияны тандаңыз|Категорияро интихоб кунед|Kategoriýany saýlaň|Kateqoriya seçin|دسته را انتخاب کنید|کټګوري وټاکئ
+title_ph|Masalan, JCB 3CX ekskavator-yuklagich, 2019|Например, экскаватор-погрузчик JCB 3CX, 2019|For example, JCB 3CX backhoe loader, 2019|Мысалы, JCB 3CX экскаватор-тиегіш, 2019|Мисалы, JCB 3CX экскаватор-жүктөгүч, 2019|Масалан, JCB 3CX экскаватор-боркунак, 2019|Mysal üçin, JCB 3CX ekskawator-ýükleýji, 2019|Məsələn, JCB 3CX ekskavator-yükləyici, 2019|مثلاً بیل‌مکانیکی JCB 3CX، 2019|د بېلګې په توګه، JCB 3CX اکسکاوېټر، 2019
 `;
 
 export const LANGS = ['uz', 'ru', 'en', 'kk', 'ky', 'tg', 'tk', 'az', 'prs', 'ps'];

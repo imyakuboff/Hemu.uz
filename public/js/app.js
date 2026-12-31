@@ -53,6 +53,7 @@ const routes = [
   [/^\/messages(?:\/(\d+))?$/, () => import('./pages/messages.js')],
   [/^\/profile$/, () => import('./pages/profile.js'), 'profile'],
   [/^\/dashboard$/, () => import('./pages/profile.js'), 'dashboard'],
+  [/^\/dashboard\/stats$/, () => import('./pages/profile.js'), 'sellerStats'],
   [/^\/payments\/(\d+)$/, () => import('./pages/extra.js'), 'payment'],
   [/^\/payments$/, () => import('./pages/extra.js'), 'payments'],
   [/^\/plans$/, () => import('./pages/extra.js'), 'plans'],

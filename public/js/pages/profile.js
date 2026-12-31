@@ -295,8 +295,77 @@ export async function profile() {
   };
 }
 
-// ---------- Sotuvchi kabineti ----------
+// ---------- Kabinet (OLX kabi oddiy ro'yxat) ----------
 export async function dashboard() {
+  if (!state.user) return needLogin();
+  const u = state.user;
+  const [ls, w] = await Promise.all([api('/my/listings?per_page=1', { silent: true }).catch(() => null), api('/me/wallet', { silent: true }).catch(() => null)]);
+  const c = ls?.counts || {};
+  const b = state.badges || {};
+  const label = (st) => state.meta.listing_statuses.find((x) => x.value === st)?.label || st;
+  const row = ([href, text, n]) => `<a class="cab-row" href="${href}"><span>${esc(text)}</span>${n ? `<b class="cab-n">${num(n)}</b>` : ''}<i class="cab-chev">${icon('chevron')}</i></a>`;
+  const group = (title, rows) => `<section class="cab-group"><h2>${esc(title)}</h2>${rows.filter(Boolean).map(row).join('')}</section>`;
+  const seller = Boolean(u.company || c.active);
+  const work = u.specialist || ['driver', 'mechanic'].includes(u.account_type);
+  const html = `<div class="cab">
+    <div class="cab-head">
+      <span class="avatar cab-ava">${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : esc(initials(u.name || u.phone))}</span>
+      <a class="cab-edit" href="/profile">${esc(t('cab_edit'))}</a>
+    </div>
+    <h1 class="cab-hello">${esc(t('cab_hello', { name: (u.name || '').split(' ')[0] || u.phone }))}</h1>
+    <p class="cab-id">ID: ${u.id}${u.company ? ` · ${esc(u.company.name)}` : ''}</p>
+    ${w ? `<p class="cab-wallet">${esc(t('cab_balance', { a: w.formatted }))}</p>` : ''}
+    <a href="/create" class="cab-big cab-big-y">${esc(t('cab_create'))}</a>
+    <a href="/plans" class="cab-big cab-big-t">${esc(t('cab_buy_pack'))}</a>
+    ${group(t('cab_your_listings'), [
+      ['/my/listings?status=active', label('active'), c.active],
+      ['/my/listings?status=moderation', label('moderation'), c.moderation],
+      ['/my/listings?status=draft', label('draft'), c.draft],
+      ['/my/listings?status=archived', label('archived'), c.archived],
+      c.rejected ? ['/my/listings?status=rejected', label('rejected'), c.rejected] : null,
+    ])}
+    ${group(t('bn_chat'), [
+      ['/messages', t('nav_msgs'), b.messages],
+      ['/notifications', t('menu_notif'), b.notifications],
+      ['/favorites', t('nav_fav')],
+      ['/my/orders', t('my_orders')],
+    ])}
+    ${group(t('cab_payments'), [
+      ['/payments', t('cab_wallet_row')],
+      ['/payments', t('cab_pay_history')],
+    ])}
+    ${work ? group(t(u.specialist?.kind === 'driver' || u.account_type === 'driver' ? 'work_title_drv' : 'work_title'), [
+      ['/work', t(u.specialist?.kind === 'driver' || u.account_type === 'driver' ? 'work_title_drv' : 'work_title')],
+      u.specialist ? [`/specialist/${u.specialist.id}`, t('specialist_profile')] : null,
+    ]) : ''}
+    ${seller ? group(t('cab_sec_business'), [
+      ['/dashboard/stats', t('cab_stats')],
+      ['/crm', t('crm')],
+      ['/my/import', t('import')],
+      ['/my/promos', t('my_promos')],
+      u.company ? ['/business', t('business')] : null,
+      ['/verified', t(u.company?.verified || u.badge_until ? 'tick_have' : 'tick_get')],
+    ]) : ''}
+    ${group(t('cab_more'), [
+      ['/profile', t('cab_settings')],
+      u.role === 'admin' || u.role === 'moderator' ? ['/admin', t('admin')] : null,
+      ['/contact', t('help')],
+      ['/terms', t('terms_title')],
+    ])}
+    <button class="cab-logout" data-logout>${esc(t('logout'))}</button>
+    <div class="cab-lang"><span>${esc(t('cab_lang'))}:</span>${['uz', 'ru'].map((l) => `<button type="button" data-cab-lang="${l}" class="${state.lang === l ? 'on' : ''}">${l === 'uz' ? "O'Z" : 'Рус'}</button>`).join('')}</div>
+  </div>`;
+  return {
+    title: t('bn_cabinet'),
+    html,
+    mount(main) {
+      main.addEventListener('click', (e) => { const l = e.target.closest('[data-cab-lang]'); if (l) { setLang(l.dataset.cabLang); api('/me', { method: 'PATCH', body: { lang: state.lang }, silent: true }).catch(() => {}).finally(() => location.reload()); } });
+    },
+  };
+}
+
+// ---------- Batafsil statistika (avvalgi sotuvchi kabineti) ----------
+export async function sellerStats() {
   if (!state.user) return needLogin();
   const d = await api('/seller/dashboard');
   const s = d.stats;

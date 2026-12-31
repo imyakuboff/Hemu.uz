@@ -1,4 +1,4 @@
-import { state, t, esc, api, icon, fmtTime, toast, debounce, markErrors, ApiErr, fitImage, $, $$ } from '../core.js';
+import { state, t, esc, api, icon, fmtTime, toast, debounce, markErrors, ApiErr, fitImage, openModal, closeModal, $, $$ } from '../core.js';
 import { crumbs, accountLayout, requireLogin, regionsOf, shortCat } from '../ui.js';
 import { go, onAuthChanged } from '../app.js';
 import { mapWidget, packageOptions } from '../features.js';
@@ -164,29 +164,31 @@ export async function listing({ params }) {
   const vats = [['', t('vat_none')], ...[12, 15, 18, 20].map((n) => [n, t('vat_incl', { n })])];
   const isActive = e.status === 'active';
   // Yangi e'lon — qadamma-qadam; tahrirlash — oldingidek bitta sahifada
-  const wizard = !id;
+  const wizard = false;
+  const olx = !id; // yangi e'lon: OLX kabi bitta sahifa — nom, kategoriya, rasm, xususiyatlar, narx, aloqa
   const st = (n) => (wizard ? ` data-wstep="${n}" ${n > 1 ? 'hidden' : ''}` : '');
 
   const html = (guest ? (x) => x : (x) => accountLayout('', x))(`
   ${crumbs([[t('home'), '/'], ...(guest ? [] : [[t('dashboard'), '/dashboard']]), [id ? t('edit_title') : t('create_title')]])}
   <div data-wz-intro>
-  <div class="page-head"><h1 class="page-title">${esc(id ? t('edit_title') : t('create_title'))}</h1>${wizard ? '' : `<p class="page-sub">${esc(t('create_sub'))}</p>`}</div>
-  ${id ? '' : `<a class="imp-banner" href="/my/import">${icon('upload')}<span><b>${esc(t('imp_banner'))}</b><small>${esc(t('imp_banner_sub'))}</small></span>${icon('chevron')}</a>`}
-  <p class="small" style="margin:-8px 0 16px" ${wizard ? 'hidden' : ''}><span class="saved-badge" data-saved ${id ? '' : 'hidden'}>${esc(t('draft_saved', { t: fmtTime(e.updated_at) }))}</span><span class="muted tiny">${esc(t('autosave_note'))}</span>${e.status && e.status !== 'draft' ? ` <span class="tag ${e.status === 'active' ? 'green' : e.status === 'rejected' ? 'red' : 'orange'}">${esc(state.meta.listing_statuses.find((s) => s.value === e.status)?.label)}</span>` : ''}</p>
+  <div class="page-head"><h1 class="page-title">${esc(id ? t('edit_title') : t('create_title'))}</h1>${wizard || olx ? '' : `<p class="page-sub">${esc(t('create_sub'))}</p>`}</div>
+  ${id || olx ? '' : `<a class="imp-banner" href="/my/import">${icon('upload')}<span><b>${esc(t('imp_banner'))}</b><small>${esc(t('imp_banner_sub'))}</small></span>${icon('chevron')}</a>`}
+  <p class="small" style="margin:-8px 0 16px" ${wizard || olx ? 'hidden' : ''}><span class="saved-badge" data-saved ${id ? '' : 'hidden'}>${esc(t('draft_saved', { t: fmtTime(e.updated_at) }))}</span><span class="muted tiny">${esc(t('autosave_note'))}</span>${e.status && e.status !== 'draft' ? ` <span class="tag ${e.status === 'active' ? 'green' : e.status === 'rejected' ? 'red' : 'orange'}">${esc(state.meta.listing_statuses.find((s) => s.value === e.status)?.label)}</span>` : ''}</p>
   ${e.reject_reason ? `<div class="note" style="margin:0 0 16px"><div><b>${esc(t('reject_reason', { r: e.reject_reason }))}</b></div></div>` : ''}
-  ${!id && !company && !wizard ? `<div class="note" style="margin:0 0 16px">${icon('user')}<div><b>${esc(t('seller_private'))}</b><p>${esc(t('private_sell_hint'))}</p></div></div>` : ''}
+  ${id && !company && !wizard ? `<div class="note" style="margin:0 0 16px">${icon('user')}<div><b>${esc(t('seller_private'))}</b><p>${esc(t('private_sell_hint'))}</p></div></div>` : ''}
   </div>
   <form data-lf novalidate class="${wizard ? 'wz' : ''}">
     ${wizard ? `<div class="wz-head"><button type="button" class="wz-back" data-wz-back aria-label="${esc(t('wz_back'))}">${icon('arrow-left')}</button><div><small data-wz-n></small><b data-wz-t></b></div></div><div class="wz-bar"><i data-wz-bar></i></div>` : ''}
     <div class="box"${st(1)}><h3>${esc(t('what_post'))}</h3>
       ${wizard ? `${wzCats(root.slug)}<h4 class="wz-h">${esc(t('wz_type'))}</h4><div class="wz-subs" data-wz-subs>${wzSubs(root, e.subcategory || root.children[0]?.slug)}</div>` : ''}
       <div class="form-grid">
-        <div ${wizard ? 'hidden' : 'style="display:contents"'}>
+        ${olx ? `<div class="full" data-title-top></div><div class="full"><label class="lbl">${esc(t('category'))} *</label><button type="button" class="cat-card" data-cat-pick></button></div>` : ''}
+        <div ${wizard || olx ? 'hidden' : 'style="display:contents"'}>
         ${field(t('category'), sel('category', state.cats.map((c) => [c.slug, shortCat(c)]), root.slug), { req: true })}
         ${field(t('subcategory'), `<select class="input" name="subcategory">${root.children.map((s) => `<option value="${s.slug}" ${s.slug === e.subcategory ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`, { req: true })}
         </div>
         <div class="full" data-deal-wrap ${root.kind === 'part' ? 'hidden' : ''}><div class="seg" data-deal style="margin:0">${state.meta.deal_types.map((d) => `<button type="button" data-v="${d.value}" class="${(root.kind === 'part' ? 'sale' : e.deal_type) === d.value ? 'on' : ''}">${esc(d.label)}</button>`).join('')}</div></div>
-        <div class="full" data-title-wrap>${field(t('listing_title'), input('title', e.title, 'maxlength="80"'), { req: true, full: true, hint: `${esc(t('title_hint'))} <span data-tcount>${(e.title || '').length}</span> / 80` })}</div>
+        <div class="full" data-title-wrap>${field(t('listing_title'), input('title', e.title, `maxlength="80" placeholder="${esc(t('title_ph'))}"`), { req: true, full: true, hint: `${esc(t('title_hint'))} <span data-tcount>${(e.title || '').length}</span> / 80` })}</div>
       </div>
     </div>
     <div class="box" data-photos-box${st(3)}><h3>${esc(t('photos'))} *</h3><p class="tiny muted" style="margin:-6px 0 12px">${esc(t('photos_hint'))}</p>
@@ -217,17 +219,17 @@ export async function listing({ params }) {
         ${company ? field(t('company'), `<input class="input" value="${esc(company.name)}" disabled>`, { full: true }) : ''}
         ${field(t('contact_person'), input('contact_name', e.contact_name), { req: true })}
         ${field(t('phone'), input('contact_phone', e.contact_phone, 'type="tel"'), { req: true })}
-        ${field(t('email'), input('contact_email', e.contact_email, 'type="email"'))}
+        ${olx ? '' : field(t('email'), input('contact_email', e.contact_email, 'type="email"'))}
       </div>
       <label class="check" style="margin-top:12px"><input type="checkbox" name="accept_messages" ${e.accept_messages ? 'checked' : ''}> ${esc(t('accept_msgs'))}</label>
     </div>
-    <div class="box" data-tier-box${st(5)}><h3>${esc(t('promote_opt'))}</h3><p class="tiny muted" style="margin-top:-6px">${esc(t('promote_opt_sub'))}</p>
+    <div class="box" data-tier-box${st(5)} ${olx ? 'hidden' : ''}><h3>${esc(t('promote_opt'))}</h3><p class="tiny muted" style="margin-top:-6px">${esc(t('promote_opt_sub'))}</p>
       <div data-tiers></div>
     </div>
     <div class="box"${st(5)}><h3>${esc(t('ready'))}</h3><p class="tiny muted" style="margin-top:-6px">${esc(t(state.meta.listing_moderation ? 'ready_sub' : 'ready_sub_now'))}</p>
       <label class="check"><input type="checkbox" name="accept_rules" ${id ? 'checked' : ''}> ${esc(t('accept_rules'))}</label>
       <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
-        <button class="btn btn-primary" data-publish>${esc(isActive ? t('save_changes') : t('publish'))}</button>
+        <button class="btn btn-primary ${olx ? 'btn-block btn-lg' : ''}" data-publish>${esc(isActive ? t('save_changes') : t('publish'))}</button>
         <button type="button" class="btn btn-soft" data-preview>${esc(t('preview'))}</button>
         ${isActive ? '' : `<button type="button" class="btn btn-soft" data-draft>${esc(t('save_draft'))}</button>`}
       </div>
@@ -462,7 +464,6 @@ export async function listing({ params }) {
       };
       // Holat — select o'rniga bosiladigan tugmalar; yil — oxirgi yillar
       const enhanceExtra = () => {
-        if (!wizard) return;
         if (form.condition && !form.condition.dataset.wz) {
           form.condition.dataset.wz = '1';
           form.condition.hidden = true;
@@ -477,10 +478,10 @@ export async function listing({ params }) {
       };
       const enhanceSpecs = () => {
         enhanceExtra();
-        if (!wizard || !form.brand || form.brand.dataset.wz) return;
+        if (!form.brand || form.brand.dataset.wz) return;
         form.brand.dataset.wz = '1';
         const list = POP_BRANDS[kind] || (deal === 'rent' ? POP_BRANDS.equipment : null);
-        if (list) form.brand.insertAdjacentHTML('afterend', `<small class="muted tiny wz-sub-l">${esc(t('wz_popular'))}</small>${chipRow('', list)}`);
+        if (list) form.brand.insertAdjacentHTML('afterend', `<small class="muted tiny wz-sub-l">${esc(t('wz_popular'))}</small>${chipRow('', list.slice(0, 10))}`);
         if (form.model) { form.model.insertAdjacentHTML('afterend', '<div data-model-chips></div>'); loadModels(); }
       };
       enhanceSpecs();
@@ -515,6 +516,73 @@ export async function listing({ params }) {
         if (['brand', 'model', 'year'].includes(ev.target.name)) markChips();
       });
       for (const nm of MONEY) if (form[nm]?.value) fmtMoney(form[nm]);
+
+      // ---------- OLX kabi: nom tepada, kategoriya kartasi va tanlash oynasi ----------
+      if (olx) {
+        $('[data-title-top]', main).append($('[data-title-wrap]', main));
+        const card = $('[data-cat-pick]', main);
+        const subName = () => findRoot(form.category.value)?.children.find((c) => c.slug === form.subcategory.value)?.name;
+        let chosen = Boolean(e.subcategory);
+        const drawCard = () => {
+          const r = findRoot(form.category.value);
+          const img = SUB_IMG[form.subcategory.value] || CAT_IMG[r?.slug];
+          card.classList.toggle('empty', !chosen);
+          card.innerHTML = chosen
+            ? `${img ? `<img src="/img/${img}.webp" alt="">` : `<span class="cat-card-ic">${icon(r?.kind === 'part' ? 'gear' : 'truck')}</span>`}<span class="cat-card-t"><b>${esc(subName() || '')}</b><small>${esc(r ? shortCat(r) : '')}</small></span><u>${esc(t('change'))}</u>`
+            : `<span class="cat-card-ic">${icon('grid')}</span><span class="cat-card-t"><b>${esc(t('choose_category'))}</b></span><u>${esc(t('choose'))}</u>`;
+        };
+        const pick = () => {
+          const el = openModal(`<div class="cat-pick"><h3>${esc(t('category'))}</h3><div class="cat-pick-body" data-cp></div></div>`);
+          const body = $('[data-cp]', el);
+          const roots = () => {
+            body.innerHTML = `<div class="wz-cats">${state.cats.map((c) => `<button type="button" class="wz-cat" data-cp-root="${esc(c.slug)}"><b>${esc(shortCat(c))}</b>${CAT_IMG[c.slug] ? `<img src="/img/${CAT_IMG[c.slug]}.webp" alt="">` : ''}</button>`).join('')}</div>`;
+          };
+          const subs = (slug) => {
+            const r = findRoot(slug);
+            body.innerHTML = `<button type="button" class="cat-pick-back" data-cp-back>${icon('arrow-left')} ${esc(shortCat(r))}</button><div class="wz-subs">${r.children.map((c) => `<button type="button" class="wz-sub" data-cp-sub="${esc(c.slug)}" data-cp-r="${esc(r.slug)}">${SUB_IMG[c.slug] ? `<img src="/img/${SUB_IMG[c.slug]}.webp" alt="">` : `<span class="wz-sub-ic">${icon(r.kind === 'part' ? 'gear' : 'truck')}</span>`}<span>${esc(c.name)}</span></button>`).join('')}</div>`;
+          };
+          roots();
+          body.addEventListener('click', (ev) => {
+            const rb = ev.target.closest('[data-cp-root]');
+            if (rb) return subs(rb.dataset.cpRoot);
+            if (ev.target.closest('[data-cp-back]')) return roots();
+            const sb = ev.target.closest('[data-cp-sub]');
+            if (!sb) return;
+            if (form.category.value !== sb.dataset.cpR) setVal(form.category, sb.dataset.cpR);
+            form.subcategory.value = sb.dataset.cpSub;
+            form.subcategory.dispatchEvent(new Event('change', { bubbles: true }));
+            chosen = true;
+            drawCard();
+            closeModal();
+            card.classList.remove('err');
+          });
+        };
+        card.addEventListener('click', pick);
+        // Nomdan kategoriyani taxmin qilish (tanlanmagan bo'lsa): "JCB 3CX ekskavator" -> Ekskavator-yuklagichlar
+        const words = (x) => String(x || '').toLowerCase().split(/[^a-zа-яёўқғҳ0-9']+/i).filter((w) => w.length > 3).map((w) => w.slice(0, Math.max(4, w.length - 3)));
+        const guess = debounce(() => {
+          if (chosen) return;
+          const tw = words(form.title.value);
+          if (!tw.length) return;
+          let best = null; let score = 0;
+          for (const r of state.cats) for (const c of r.children) {
+            const cw = words(c.name);
+            const hit = cw.filter((w) => tw.some((x) => x.startsWith(w) || w.startsWith(x))).length;
+            const sc = hit ? hit * 10 - (cw.length - hit) : 0;
+            if (sc > score) { score = sc; best = [r, c]; }
+          }
+          if (!best) return;
+          if (form.category.value !== best[0].slug) setVal(form.category, best[0].slug);
+          form.subcategory.value = best[1].slug;
+          form.subcategory.dispatchEvent(new Event('change', { bubbles: true }));
+          chosen = true;
+          drawCard();
+        }, 600);
+        form.title.addEventListener('input', guess);
+        drawCard();
+        // Joylashdan oldin: kategoriya tanlanmagan bo'lsa — oyna ochiladi
+        form.addEventListener('submit', (ev) => { if (!chosen) { ev.stopImmediatePropagation(); ev.preventDefault(); card.classList.add('err'); card.scrollIntoView({ behavior: 'smooth', block: 'center' }); pick(); } }, true);
+      }
 
       // ---------- Qadamlar ----------
       if (!wizard) return;

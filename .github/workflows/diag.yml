@@ -23,7 +23,7 @@ jobs:
           rm -f /tmp/k /tmp/k.pub
           { echo 'DEPLOY_KEY<<KEYEOF'; printf '%s\n' "$FIXED"; echo 'KEYEOF'; } >> "$GITHUB_ENV"
 
-      - name: Tiklash (zulxumor e'lonlari)
+      - name: Server resurslari (faqat o'qish)
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
@@ -31,13 +31,12 @@ jobs:
           key: ${{ env.DEPLOY_KEY }}
           timeout: 60s
           script: |
-            mkdir -p /tmp/hemu-diag
-            cd /opt/hemu
-            DBF=$(grep -E '^DB_FILE=' .env | cut -d= -f2 | tr -d '"\r '); DBF=${DBF:-data/movexgo.db}
-            case "$DBF" in /*) ;; *) DBF="/opt/hemu/$DBF";; esac
-            U=$(stat -c %U /opt/hemu/package.json)
-            BK=/root/hemu-backups/db-before-zx-$(date +%F-%H%M%S).db
-            node --disable-warning=ExperimentalWarning -e "const {DatabaseSync}=require('node:sqlite'); new DatabaseSync(process.argv[1]).exec(\"VACUUM INTO '\"+process.argv[2]+\"'\")" "$DBF" "$BK" && gzip -f "$BK" && echo "::notice::zaxira olindi: $(basename $BK).gz"
-            echo 'Ly8gWnVseHVtb3JuaW5nICh1c2VyICMxOCkgbXVkZGF0aSBvJ3RpYiBhcnhpdmxhbmdhbiBlJ2xvbmxhcmluaSBxYXl0YSBmYW9sbGFzaHRpcmlzaCAoKzMwIGt1bikKY29uc3QgeyBEYXRhYmFzZVN5bmMgfSA9IHJlcXVpcmUoJ25vZGU6c3FsaXRlJyk7CmNvbnN0IGQgPSBuZXcgRGF0YWJhc2VTeW5jKHByb2Nlc3MuYXJndlsyXSk7CmQuZXhlYygnUFJBR01BIGJ1c3lfdGltZW91dCA9IDUwMDAnKTsKY29uc3Qgd2hlcmUgPSBgdXNlcl9pZCA9IDE4IEFORCBzdGF0dXMgPSAnYXJjaGl2ZWQnIEFORCBleHBpcmVzX2F0IElTIE5PVCBOVUxMIEFORCBleHBpcmVzX2F0IDwgZGF0ZXRpbWUoJ25vdycpYDsKY29uc3QgYmVmb3JlID0gZC5wcmVwYXJlKGBTRUxFQ1QgQ09VTlQoKikgbiBGUk9NIGxpc3RpbmdzIFdIRVJFICR7d2hlcmV9YCkuZ2V0KCkubjsKY29uc3QgciA9IGQucHJlcGFyZShgVVBEQVRFIGxpc3RpbmdzIFNFVCBzdGF0dXMgPSAnYWN0aXZlJywgYnVtcGVkX2F0ID0gZGF0ZXRpbWUoJ25vdycpLCBleHBpcmVzX2F0ID0gZGF0ZXRpbWUoJ25vdycsICcrMzAgZGF5cycpIFdIRVJFICR7d2hlcmV9YCkucnVuKCk7CmNvbnN0IG5vdyA9IGQucHJlcGFyZShgU0VMRUNUIHN0YXR1cywgQ09VTlQoKikgbiwgTUlOKGV4cGlyZXNfYXQpIGUgRlJPTSBsaXN0aW5ncyBXSEVSRSB1c2VyX2lkID0gMTggR1JPVVAgQlkgc3RhdHVzYCkuYWxsKCk7CmNvbnNvbGUubG9nKGA6Om5vdGljZTo6dGlrbGFzaDogdG9waWxkaSAke2JlZm9yZX0sIGZhb2xsYXNodGlyaWxkaSAke3IuY2hhbmdlc307IGhvemlyOiAke25vdy5tYXAoKHgpID0+IGAke3guc3RhdHVzfT0ke3gubn0gKG11ZGRhdCAke3guZX0pYCkuam9pbignLCAnKX1gKTsK' | base64 -d > /tmp/hemu-diag/fix.js && chmod 644 /tmp/hemu-diag/fix.js && chmod 755 /tmp/hemu-diag
-            sudo -u "$U" node --disable-warning=ExperimentalWarning /tmp/hemu-diag/fix.js "$DBF"
-            rm -rf /tmp/hemu-diag
+            echo "== OS"; . /etc/os-release; echo "$PRETTY_NAME"; uname -m
+            echo "== CPU"; nproc
+            echo "== RAM (MB)"; free -m
+            echo "== Disk"; df -h / | tail -1
+            echo "== Yuk"; cat /proc/loadavg
+            echo "== Ko'p xotira olayotgan jarayonlar (nom, RSS MB)"; ps -eo comm,rss --sort=-rss | head -12 | awk 'NR==1{print;next}{printf "%-20s %6.0f\n",$1,$2/1024}'
+            echo "== O'rnatilgan dasturlar"
+            for b in php php-fpm8.3 composer psql postgres redis-server nginx node pm2 docker go; do printf '%-14s ' "$b"; command -v $b >/dev/null && ($b --version 2>/dev/null || $b -v 2>/dev/null) | head -1 || echo "yo'q"; done
+            echo "== Swap"; swapon --show 2>/dev/null || true

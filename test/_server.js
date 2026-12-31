@@ -44,7 +44,7 @@ async function start(dbFile) {
   };
   // Hujjat ildizi bo'sh papka: hamma so'rov Laravel'ga boradi (laravel/public dagi fayllar SPA yo'llarini buzmaydi)
   const docroot = require('node:fs').mkdtempSync(path.join(require('node:os').tmpdir(), 'hemu-root-'));
-  const child = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', docroot, path.join(root, 'public', 'index.php')], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+  const child = spawn('php', ['-d', 'variables_order=EGPCS', '-S', `127.0.0.1:${port}`, '-t', docroot, path.join(root, 'public', 'index.php')], { env, stdio: ['ignore', 'ignore', 'pipe'] });
   child.stderr.on('data', (d) => { const s = String(d); if (!/Accepted|Closing|\[200\]|\[20\d\]|\[30\d\]|\[4\d\d\]|Development Server|started/.test(s)) process.stderr.write(`[php] ${s}`); });
   const base = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 100; i++) {

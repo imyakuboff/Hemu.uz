@@ -34,6 +34,7 @@ class Stream
     {
         self::ensure();
         Db::insert('stream_events', ['user_id' => $userId, 'event' => $event, 'data' => Db::json(Util::jsonify($data)), 'at' => Util::ms()]);
+        Realtime::publish($userId, $event, $data);
         // Eski hodisalar (10 daqiqadan eski) tozalanadi
         if (random_int(1, 50) === 1) Db::run('DELETE FROM stream_events WHERE at < ?', Util::ms() - 600000);
     }

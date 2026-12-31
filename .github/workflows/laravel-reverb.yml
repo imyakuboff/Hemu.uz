@@ -1,0 +1,74 @@
+# Real vaqt chat: Laravel Reverb (WebSocket) — laravel-reverb branchiga push bilan.
+# Reverb faqat 127.0.0.1:8090 da; tashqaridan nginx orqali /app/ (hemu.conf ga bitta location qo'shiladi).
+name: Reverb (real vaqt)
+
+on:
+  push:
+    branches: [laravel-reverb]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  reverb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: SSH kalitini tayyorlash
+        env:
+          RAW_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          [ -n "$RAW_KEY" ] || { echo "::error::SSH_KEY yo'q"; exit 1; }
+          K=$(printf '%s' "$RAW_KEY" | tr -d '\r')
+          if ! printf '%s' "$K" | grep -q 'BEGIN OPENSSH PRIVATE KEY'; then K=$(printf '%s' "$K" | tr -d ' \n\t' | base64 -d 2>/dev/null || true); fi
+          BODY=$(printf '%s' "$K" | sed -e 's/.*-----BEGIN OPENSSH PRIVATE KEY-----//' -e 's/-----END OPENSSH PRIVATE KEY-----.*//' | tr -d ' \n\t\r')
+          printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----\n' "$(printf '%s' "$BODY" | fold -w 70)" > ~/k && chmod 600 ~/k
+
+      - name: Serverda
+        env:
+          HOST: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
+        run: |
+          ssh -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR root@"$HOST" 'bash -s' <<'REMOTE'
+          set -eE
+          step() { echo "::notice::$1"; }
+          trap 'echo "::error::Xato: $BASH_COMMAND (qator $LINENO)"' ERR
+          U=$(stat -c %U /opt/hemu/package.json)
+          L=/opt/hemu/laravel
+          [ -d $L/vendor/laravel/reverb ] || { echo "::error::Reverb kodi serverda yo'q — avval main'ga yuklang"; exit 1; }
+
+          # 1) Kalitlar (.env da; maxfiy kalit serverdan chiqmaydi)
+          cd $L
+          if ! grep -q '^REVERB_APP_SECRET=.\+' .env; then
+            sed -i '/^REVERB_/d' .env
+            { echo "REVERB_APP_ID=hemu"; echo "REVERB_APP_KEY=$(openssl rand -hex 10)"; echo "REVERB_APP_SECRET=$(openssl rand -hex 24)"
+              echo "REVERB_SERVER_HOST=127.0.0.1"; echo "REVERB_SERVER_PORT=8090"; echo "REVERB_HOST=hemu.uz"; echo "REVERB_PORT=443"; echo "REVERB_SCHEME=https"; } >> .env
+            chown "$U": .env && chmod 600 .env
+            step "Reverb kalitlari yaratildi"
+          fi
+
+          # 2) Reverb xizmati (faqat ichki port)
+          printf '[Unit]\nDescription=HEMU Reverb (WebSocket)\nAfter=network.target\n\n[Service]\nUser=%s\nWorkingDirectory=%s\nExecStart=/usr/bin/php -d opcache.jit=disable artisan reverb:start --host=127.0.0.1 --port=8090\nRestart=always\nRestartSec=5\nMemoryMax=160M\nLimitNOFILE=10000\n\n[Install]\nWantedBy=multi-user.target\n' "$U" "$L" > /etc/systemd/system/hemu-reverb.service
+          systemctl daemon-reload; systemctl enable -q hemu-reverb; systemctl restart hemu-reverb
+          sleep 3; systemctl is-active -q hemu-reverb && step "Reverb ishlayapti (127.0.0.1:8090)"
+
+          # 3) nginx: /app/ → Reverb (faqat hemu.conf, bitta location; xato bo'lsa qaytariladi)
+          CONF=/etc/nginx/sites-available/hemu.conf
+          if ! grep -q '127.0.0.1:8090' $CONF; then
+            cp $CONF /root/hemu-backups/hemu.conf.before-reverb
+            awk '/location \/api\/v1\/stream/ && !done { print "    # Real vaqt (Reverb WebSocket)"; print "    location /app/ {"; print "        proxy_pass http://127.0.0.1:8090;"; print "        proxy_http_version 1.1;"; print "        proxy_set_header Upgrade $http_upgrade;"; print "        proxy_set_header Connection \"Upgrade\";"; print "        proxy_set_header Host $host;"; print "        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;"; print "        proxy_read_timeout 1h;"; print "        access_log off;"; print "    }"; print ""; done=1 } { print }' /root/hemu-backups/hemu.conf.before-reverb > $CONF
+            if nginx -t >/tmp/hemu-nginx.log 2>&1; then systemctl reload nginx; step "nginx: /app/ → Reverb"
+            else cp /root/hemu-backups/hemu.conf.before-reverb $CONF; echo "::error::nginx xato (qaytarildi): $(tail -2 /tmp/hemu-nginx.log | tr '\n' ' ')"; exit 1; fi
+          fi
+          systemctl reload php8.3-fpm
+
+          # 4) Tekshiruv: WebSocket qo'l berishi (101) va meta'da realtime
+          sleep 1
+          C=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' "https://hemu.uz/app/$(grep '^REVERB_APP_KEY=' .env | cut -d= -f2)?protocol=7")
+          step "WebSocket: $C (101 = ulandi)"
+          curl -s https://hemu.uz/api/v1/meta | grep -q '"realtime"' && step "Sayt real vaqt rejimida" || echo "::warning::meta'da realtime yo'q"
+          step "RAM: $(free -m | awk '/Mem/{print $3"/"$2" MB"}')"
+          REMOTE

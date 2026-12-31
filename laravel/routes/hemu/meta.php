@@ -57,7 +57,7 @@ Route::get('/meta', function () {
         'listing_moderation' => (bool) Cfg::get('listingModeration'),
         'payment_providers' => Payments::providers(),
         'auth' => ['email_otp' => Mail::enabled() || (bool) (Cfg::get('otpDevEcho') || Cfg::get('otpTestRegistration'))],
-    ];
+    ] + (\App\Hemu\Realtime::enabled() ? ['realtime' => \App\Hemu\Realtime::clientConfig()] : []);
 });
 
 Route::get('/i18n/{lang}', function (string $lang) {

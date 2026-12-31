@@ -259,6 +259,8 @@ jobs:
                 if nginx -t >/dev/null 2>&1; then systemctl reload nginx; else cp /tmp/hemu-php.conf.bak $NG; fi
               fi
               systemctl reload php8.3-fpm
+              # Uzoq ishlaydigan jarayonlar yangi kodni olsin
+              for svc in hemu-reverb hemu-telegram; do systemctl is-active -q $svc && systemctl restart $svc || true; done
               systemctl is-active -q hemu && systemctl stop hemu || true
               trap - ERR
               set +e

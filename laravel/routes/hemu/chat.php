@@ -111,6 +111,15 @@ Route::get('/badges', function () {
     ];
 });
 
+// Reverb (WebSocket) kanaliga obuna imzosi: faqat o'z shaxsiy kanaliga
+Route::post('/realtime/auth', function () {
+    $u = Auth::requireAuth();
+    $b = Ctx::body();
+    $sig = \App\Hemu\Realtime::authorize((int) $u['id'], (string) ($b['socket_id'] ?? ''), (string) ($b['channel_name'] ?? ''));
+    if (!$sig) ApiError::forbidden();
+    return ['auth' => $sig];
+});
+
 Route::post('/stream/key', function () {
     Auth::requireAuth();
     return ['key' => Auth::streamKey(Ctx::$sessionId)];

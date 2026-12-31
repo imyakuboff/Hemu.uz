@@ -171,30 +171,77 @@ async function loadMe() {
 }
 
 // ---------- Real vaqt ----------
+// Server Reverb (WebSocket) bersa — u orqali (xabar bir zumda), bo'lmasa SSE (EventSource)
 let es = null;
-async function connectStream() {
-  es?.close();
-  es = null;
-  if (!state.token || !window.EventSource) return;
-  let key;
-  try { ({ key } = await api('/stream/key', { method: 'POST' })); } catch { return; }
-  if (es || !state.token) return;
-  es = new EventSource(`/api/v1/stream?key=${encodeURIComponent(key)}`);
-  es.addEventListener('message', (e) => {
-    const msg = JSON.parse(e.data);
-    window.dispatchEvent(new CustomEvent('mx:message', { detail: msg }));
-    if (msg.sender_id !== state.user?.id && !location.pathname.startsWith(`/messages/${msg.conversation_id}`)) {
+let ws = null;
+let wsRetry = 0;
+let wsTimer = null;
+function onRealtime(event, data) {
+  if (event === 'message') {
+    window.dispatchEvent(new CustomEvent('mx:message', { detail: data }));
+    if (data.sender_id !== state.user?.id && !location.pathname.startsWith(`/messages/${data.conversation_id}`)) {
       state.badges.messages = (state.badges.messages || 0) + 1;
       updateDots();
       playChime();
     }
-  });
-  es.addEventListener('notification', () => {
+  } else if (event === 'notification') {
     state.badges.notifications = (state.badges.notifications || 0) + 1;
     updateDots();
     playChime();
     setAppBadge(state.badges.notifications);
-  });
+  }
+}
+function closeStream() {
+  es?.close(); es = null;
+  clearTimeout(wsTimer);
+  if (ws) { ws.onclose = null; ws.close(); ws = null; }
+}
+// Pusher protokoli (Reverb): ulanish → socket_id → imzo (/realtime/auth) → shaxsiy kanalga obuna
+function connectWs(rt) {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const sock = new WebSocket(`${proto}://${location.host}${rt.path}/${encodeURIComponent(rt.key)}?protocol=7&client=hemu&version=1.0`);
+  ws = sock;
+  const channel = `private-user.${state.user.id}`;
+  sock.onmessage = async (m) => {
+    let msg;
+    try { msg = JSON.parse(m.data); } catch { return; }
+    const data = typeof msg.data === 'string' ? (() => { try { return JSON.parse(msg.data); } catch { return msg.data; } })() : msg.data;
+    if (msg.event === 'pusher:connection_established') {
+      wsRetry = 0;
+      try {
+        const { auth } = await api('/realtime/auth', { method: 'POST', body: { socket_id: data.socket_id, channel_name: channel }, silent: true });
+        sock.send(JSON.stringify({ event: 'pusher:subscribe', data: { auth, channel } }));
+      } catch { sock.close(); }
+    } else if (msg.event === 'pusher:ping') {
+      sock.send(JSON.stringify({ event: 'pusher:pong', data: {} }));
+    } else if (msg.channel === channel && !msg.event.startsWith('pusher')) {
+      onRealtime(msg.event, data);
+    }
+  };
+  sock.onclose = () => {
+    if (ws !== sock) return;
+    ws = null;
+    // 3 marta ulanmasa — SSE'ga o'tiladi; aks holda kutib qayta ulanadi
+    wsRetry += 1;
+    if (wsRetry > 3) { connectSse(); return; }
+    wsTimer = setTimeout(() => { if (state.token) connectWs(rt); }, Math.min(30000, 1000 * 2 ** wsRetry));
+  };
+}
+async function connectSse() {
+  let key;
+  try { ({ key } = await api('/stream/key', { method: 'POST' })); } catch { return; }
+  if (es || ws || !state.token) return;
+  es = new EventSource(`/api/v1/stream?key=${encodeURIComponent(key)}`);
+  es.addEventListener('message', (e) => onRealtime('message', JSON.parse(e.data)));
+  es.addEventListener('notification', (e) => { let d = {}; try { d = JSON.parse(e.data); } catch { /* */ } onRealtime('notification', d); });
+}
+async function connectStream() {
+  closeStream();
+  wsRetry = 0;
+  if (!state.token || !state.user) return;
+  const rt = state.meta?.realtime;
+  if (rt?.key && window.WebSocket) { connectWs(rt); return; }
+  if (window.EventSource) connectSse();
 }
 function updateDots() {
   setAppBadge(state.badges.notifications || 0);
@@ -263,7 +310,7 @@ document.addEventListener('click', async (e) => {
   if (e.target.closest('[data-logout]')) {
     e.preventDefault();
     try { await api('/auth/logout', { method: 'POST', silent: true }); } catch { /* */ }
-    setToken(null); state.user = null; state.badges = {}; es?.close();
+    setToken(null); state.user = null; state.badges = {}; closeStream();
     go('/');
     return;
   }

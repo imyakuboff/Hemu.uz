@@ -55,7 +55,9 @@ Artisan::command('hemu:import-sqlite {file} {--fresh : Maqsad jadvallarni avval 
     $driver = $dst->getDriverName();
     $schema = \Illuminate\Support\Facades\Schema::getFacadeRoot();
     $tables = array_column($src->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'listings_fts%' ORDER BY name")->fetchAll(\PDO::FETCH_ASSOC), 'name');
-    if ($driver === 'pgsql') $dst->statement("SET session_replication_role = 'replica'"); // tashqi kalitlar tartibi muhim emas
+    // Migratsiyada tashqi kalitlar yo'q; superuser bo'lsa baribir o'chiriladi (oddiy foydalanuvchiga ruxsat yo'q — shart emas)
+    $replica = false;
+    if ($driver === 'pgsql') { try { $dst->statement("SET session_replication_role = 'replica'"); $replica = true; } catch (\Throwable) {} }
     if ($driver === 'mysql') $dst->statement('SET FOREIGN_KEY_CHECKS = 0');
     $total = 0;
     foreach ($tables as $t) {
@@ -77,7 +79,7 @@ Artisan::command('hemu:import-sqlite {file} {--fresh : Maqsad jadvallarni avval 
         $total += $n;
         $this->line(sprintf('%-28s %8d', $t, $n));
     }
-    if ($driver === 'pgsql') $dst->statement("SET session_replication_role = 'origin'");
+    if ($replica) $dst->statement("SET session_replication_role = 'origin'");
     if ($driver === 'mysql') $dst->statement('SET FOREIGN_KEY_CHECKS = 1');
     $this->info("Jami: $total qator");
 })->purpose("SQLite bazadan ma'lumotlarni ko'chirish");

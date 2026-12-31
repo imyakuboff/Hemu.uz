@@ -1,0 +1,52 @@
+# Yogo'ni serverga yuklash (gethelp.uz). MovexGo va boshqa loyihalarga tegmaydi.
+# Secrets: SSH_KEY; YOGO_DB_URL (Supabase → Connect → Session pooler manzili, ichida haqiqiy parol); ADMIN_PASSWORD (admin panel paroli)
+name: Yogo yuklash
+
+on:
+  push:
+    branches: [claude/compassionate-wright-se5acb]
+    paths: ['yogo/web/**', 'yogo/sql/**', 'yogo/realtime/**', 'yogo/deploy/**', '.github/workflows/yogo-deploy.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: yogo-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: yogo/realtime/go.mod, cache-dependency-path: yogo/realtime/go.sum }
+      - name: Yig'ish
+        run: |
+          cd yogo; mkdir -p /tmp/p/bin /tmp/p/web; (cd realtime && go vet ./... && go test ./... && CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' -o /tmp/p/bin/yogo-realtime .)
+          cp -r web/app web/public web/cli.php /tmp/p/web/; cp -r sql /tmp/p/; find /tmp/p -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
+          tar czf /tmp/yogo.tgz -C /tmp/p .
+      - name: SSH kaliti va baza manzili
+        env:
+          RAW_KEY: ${{ secrets.SSH_KEY }}
+          DB_URL: ${{ secrets.YOGO_DB_URL }}
+          ADMIN: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          umask 077
+          [ -n "$RAW_KEY" ] || { echo "::error::SSH_KEY yo'q"; exit 1; }
+          K=$(printf '%s' "$RAW_KEY" | tr -d '\r')
+          if ! printf '%s' "$K" | grep -q 'BEGIN OPENSSH PRIVATE KEY'; then K=$(printf '%s' "$K" | tr -d ' \n\t' | base64 -d 2>/dev/null || true); fi
+          BODY=$(printf '%s' "$K" | sed -e 's/.*-----BEGIN OPENSSH PRIVATE KEY-----//' -e 's/-----END OPENSSH PRIVATE KEY-----.*//' | tr -d ' \n\t\r')
+          printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----\n' "$(printf '%s' "$BODY" | fold -w 70)" > ~/k
+          printf '%s' "$ADMIN" > /tmp/yogo-admin
+          python3 yogo/deploy/dburl.py > /tmp/yogo-db.env
+      - name: O'rnatish
+        env:
+          HOST: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
+        run: |
+          O="-i $HOME/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR"
+          scp -q $O /tmp/yogo.tgz root@"$HOST":/root/yogo-new.tgz
+          scp -q $O /tmp/yogo-db.env /tmp/yogo-admin yogo/deploy/install.sh root@"$HOST":/root/
+          ssh $O root@"$HOST" "mv /root/install.sh /root/yogo-install.sh; DOMAIN=gethelp.uz bash /root/yogo-install.sh </dev/null"

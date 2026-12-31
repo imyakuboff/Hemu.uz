@@ -68,6 +68,9 @@ location / { include fastcgi_params; fastcgi_param SCRIPT_FILENAME $document_roo
 ```
 Bunda `RT_PUBLIC=https://DOMEN/rt`.
 
+Jonli server: `gethelp.uz`. `.github/workflows/yogo-deploy.yml` kodni yig'ib, `deploy/install.sh` bilan `/opt/yogo` ga o'rnatadi (PHP ichki 4720, Go 4721).
+Baza GitHub Secret `YOGO_DB_URL` dan olinadi (Supabase → Connect → Session pooler manzili, ichida haqiqiy parol).
+
 ## Supabase bazasi
 Baza Supabase'da turishi mumkin; PHP va Go baribir serverda ishlaydi (Supabase ularni ishga tushirmaydi). Jadvallar `yogo` sxemasida,
 ochiq API ularni ko'rmaydi. Supabase → Connect → **Session pooler** (5432-port) manzili va parolini serverdagi `.env` ga yozing.

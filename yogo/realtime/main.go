@@ -89,7 +89,12 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	db.SetMaxOpenConns(20)
+	// Supabase pooler'da ulanishlar kam: serverda GO_DB_MAX bilan cheklanadi
+	max, _ := strconv.Atoi(os.Getenv("GO_DB_MAX"))
+	if max < 1 {
+		max = 20
+	}
+	db.SetMaxOpenConns(max)
 	db.SetConnMaxLifetime(5 * time.Minute)
 	if err := db.Ping(); err != nil {
 		log.Fatal("baza: ", err)

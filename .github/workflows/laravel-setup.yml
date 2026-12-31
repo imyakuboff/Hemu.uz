@@ -159,6 +159,32 @@ jobs:
           for p in /health /api/v1/meta "/api/v1/listings/count" /robots.txt "/?lang=uz"; do
             C=$(curl -s -o /tmp/hemu-r -w '%{http_code}' "http://127.0.0.1:4712$p"); echo "::notice::$p → $C ($(head -c 60 /tmp/hemu-r | tr -d '\n<>'))"
           done
+          # Jonli Node (o'sha ma'lumotlar) bilan javoblarni solishtirish — faqat o'qish so'rovlari
+          NPORT=$(grep -E '^PORT=' /opt/hemu/.env | cut -d= -f2 | tr -d '"\r '); NPORT=${NPORT:-4700}
+          python3 - "$NPORT" <<'PY'
+          import json, sys, urllib.request
+          n = sys.argv[1]
+          paths = ['/meta', '/home', '/listings', '/listings?sort=price_asc', '/listings/count', '/listings/facets', '/categories', '/companies?limit=5', '/specialists', '/jobs', '/requests', '/models', '/sections', '/promo/packages', '/plans', '/banners', '/market/prices', '/search/suggest?q=jcb', '/promos', '/pages/terms']
+          IGN = {'time', 'created_at', 'updated_at', 'views', 'expires_at', 'bumped_at', 'last_seen_at'}
+          def get(port, p):
+              try:
+                  r = urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{port}/api/v1{p}', headers={'X-Lang': 'ru'}), timeout=20); c, t = r.status, r.read()
+              except urllib.error.HTTPError as e: c, t = e.code, e.read()
+              except Exception as e: return ('ERR', str(e)[:60])
+              try: return (c, json.loads(t))
+              except Exception: return (c, t[:80])
+          def norm(x):
+              if isinstance(x, dict): return {k: norm(v) for k, v in x.items() if k not in IGN}
+              if isinstance(x, list): return [norm(v) for v in x]
+              if isinstance(x, float) and x.is_integer(): return int(x)
+              return x
+          ok = 0
+          for p in paths:
+              a, b = get(n, p), get(4712, p)
+              if norm(a) == norm(b): ok += 1
+              else: print(f'::notice::Farq: {p} node={a[0]} php={b[0]}')
+          print(f'::notice::Solishtirish: {ok}/{len(paths)} bir xil')
+          PY
           kill $PID 2>/dev/null || true; rm -f /tmp/hemu-r
           echo "::notice::RAM: $(free -m | awk '/Mem/{print $3"/"$2" MB band"}'), disk: $(df -h / | awk 'NR==2{print $5}')"
           REMOTE

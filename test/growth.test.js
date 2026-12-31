@@ -91,7 +91,7 @@ test('diler fidi: yaratish, yangilash, yo\'qolganini arxivlash, qaytganini tikla
 
   // 2-sinxron: A narxi o'zgardi, B o'chirildi, C qo'shildi
   csv = [HEAD, row('A1', 'Фильтр масляный JCB 320/04133', 165000), row('C3', 'Фильтр гидравлики JCB 32/925346', 410000)].join('\n');
-  require('../src/lib/auth').resetRateLimits();
+  require('./_server').resetRateLimits();
   run = await api('POST', '/api/v1/my/feed/run', { token: S.seller.token });
   assert.equal(run.body.stats.created, 1);
   assert.equal(run.body.stats.archived, 1);
@@ -102,7 +102,7 @@ test('diler fidi: yaratish, yangilash, yo\'qolganini arxivlash, qaytganini tikla
 
   // 3-sinxron: B qaytdi — qayta nashr qilinadi
   csv = [HEAD, row('A1', 'Фильтр масляный JCB 320/04133', 165000), row('B2', 'Фильтр воздушный JCB 32/917804', 280000), row('C3', 'Фильтр гидравлики JCB 32/925346', 410000)].join('\n');
-  require('../src/lib/auth').resetRateLimits();
+  require('./_server').resetRateLimits();
   run = await api('POST', '/api/v1/my/feed/run', { token: S.seller.token });
   assert.equal(run.body.stats.restored, 1, JSON.stringify(run.body.stats));
   assert.equal(db.get(`SELECT status FROM listings WHERE user_id = ? AND external_id = 'B2'`, sellerId).status, 'active');

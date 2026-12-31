@@ -15,8 +15,13 @@ class HemuContext
     public function handle(Request $request, Closure $next)
     {
         Ctx::$req = $request;
+        $t0 = hrtime(true);
         Auth::context();
         $res = $next($request);
+        if (!str_ends_with($request->path(), '/stream')) {
+            $status = $res->getStatusCode();
+            app()->terminating(fn () => \App\Hemu\Metrics::record($status, (hrtime(true) - $t0) / 1e6));
+        }
         if ($res instanceof JsonResponse) {
             $res->setEncodingOptions(JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $orig = $res->original;

@@ -125,6 +125,10 @@ Route::post('/listings/{id}/promote', function ($id) {
     if (in_array($v['package'], HemuPay::TOPS, true) && !Cfg::get('promoTop')) ApiError::fail(403, 'err.company_only');
     $rank = ['vip' => 3, 'gold' => 2, 'premium' => 1];
     if ($isTier && $l['tier'] && ($l['tier_until'] ?? '') > Util::now() && ($rank[$l['tier']] ?? 0) > $rank[$v['package']]) ApiError::fail(409, 'err.tier_higher', ['tier' => $l['tier'], 'until' => $l['tier_until']]);
+    // Tugma ikki marta bosilsa: bir vaqtdagi so'rovlar navbat bilan (pul bir marta yechiladi)
+    $lock = \Illuminate\Support\Facades\Cache::lock("promote:{$u['id']}:{$l['id']}", 15);
+    $lock->block(10);
+    app()->terminating(fn () => $lock->release());
     foreach (Db::all("SELECT * FROM payments WHERE purpose = 'promo' AND user_id = ? AND ref_id = ? AND status = 'paid' AND created_at > ? ORDER BY id DESC", $u['id'], $l['id'], Util::now('-60 seconds')) as $dup) {
         if (((Http::parseJson($dup['meta'], []) ?: [])['package'] ?? null) !== $v['package']) continue;
         return ['id' => (int) $dup['id'], 'amount' => Util::num($dup['amount']), 'currency' => $dup['currency'], 'provider' => $dup['provider'], 'status' => 'paid', 'duplicate' => true];

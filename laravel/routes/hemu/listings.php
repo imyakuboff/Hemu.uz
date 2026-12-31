@@ -411,7 +411,7 @@ Route::get('/listings/{id}/similar', function ($id) {
 // ---------- Yaratish / tahrirlash ----------
 Route::post('/listings', function () {
     $u = Auth::requireAuth();
-    Auth::rateLimit('create', 3600000, 300, (string) $u['id']);
+    if (!\App\Hemu\Internal::isInternal()) Auth::rateLimit('create', 3600000, 300, (string) $u['id']);
     $body = Ctx::body();
     $v = HemuListings::prepare($body, null);
     $company = Company::companyFor((int) $u['id']);
@@ -490,7 +490,7 @@ Route::delete('/listings/{id}', function ($id) {
 
 Route::post('/listings/{id}/copy', function ($id) {
     $u = Auth::requireAuth();
-    Auth::rateLimit('create', 3600000, 300, (string) $u['id']);
+    if (!\App\Hemu\Internal::isInternal()) Auth::rateLimit('create', 3600000, 300, (string) $u['id']);
     $l = HemuListings::load($id);
     if (!HemuListings::canManage($l)) ApiError::forbidden();
     $row = array_diff_key($l, array_flip(HemuListings::COPY_SKIP));

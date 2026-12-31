@@ -49,6 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($e instanceof \Illuminate\Http\Exceptions\PostTooLargeException) return $apiError(new ApiError(400, 'err.validation', ['body' => 'entity.too.large']));
             if ($e instanceof HttpExceptionInterface && $e->getStatusCode() < 500) return $apiError(new ApiError($e->getStatusCode(), 'err.validation'));
             report($e);
+            \App\Hemu\Metrics::recordError($request->method(), $request->getRequestUri(), $e);
             return $apiError(new ApiError(500, 'err.server'));
         });
     })->create();

@@ -110,7 +110,7 @@ test("integratsiyalar: kalitlar yashirin saqlanadi, Click/Payme yoqiladi, test S
   assert.equal(put.body.status.payme, true);
   // Niqoblangan qiymat qayta yuborilsa — kalit o'zgarmaydi
   await A('PUT', '/integrations', { 'click.secretKey': '••••9876' });
-  assert.equal(require('../src/config').click.secretKey, 'click-secret-9876');
+  assert.equal(JSON.parse(db.get(`SELECT value FROM settings WHERE key = 'click.secretKey'`).value), 'click-secret-9876');
   const prov = (await api('GET', '/api/v1/payment-providers')).body.map((p) => p.id);
   assert.ok(prov.includes('click') && prov.includes('payme'));
   // Payme sinov kassasi

@@ -21,6 +21,13 @@ function setConfig(patch) {
   if (process.env.HEMU_PHP === '1') require('node:fs').writeFileSync(cfgFile, JSON.stringify(overrides));
 }
 
+// Rate limitlarni tozalash: Node'da xotira, Laravel'da kalit avlodi (_rl) almashadi
+function resetRateLimits() {
+  require('../src/lib/auth').resetRateLimits();
+  overrides._rl = (overrides._rl || 0) + 1;
+  if (process.env.HEMU_PHP === '1') require('node:fs').writeFileSync(cfgFile, JSON.stringify(overrides));
+}
+
 async function start(dbFile) {
   const { boot } = require('../src/server');
   const app = boot(dbFile);
@@ -46,4 +53,4 @@ async function start(dbFile) {
   return { base, close: () => child.kill() };
 }
 
-module.exports = { start, setConfig };
+module.exports = { start, setConfig, resetRateLimits };

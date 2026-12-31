@@ -124,7 +124,7 @@ class Auth
         if (Cfg::get('isTest') && Cfg::env('HEMU_RL') !== '1') {
             // Testlarda Node bilan bir xil: limitlar ishlaydi, lekin kesh har test faylida yangi
         }
-        $k = "rl:$name:" . ($key ?? Ctx::ip());
+        $k = "rl:" . Cfg::get('_rl', 0) . ":$name:" . ($key ?? Ctx::ip());
         $sec = max(1, intdiv($windowMs, 1000));
         Cache::add($k, 0, $sec);
         $n = Cache::increment($k);

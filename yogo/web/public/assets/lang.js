@@ -5,7 +5,8 @@ Yetib keladi|Приедет|Arrives at
 Qayerga boramiz?|Куда едем?|Where to?
 Narx safardan oldin ma’lum|Цена известна до поездки|Price known before the ride
 dan|и выше|and up
-Manzilni yozing yoki xaritani bosing|Введите адрес или нажмите на карту|Type an address or tap the mapTaksi|Такси|Taxi
+Manzilni yozing yoki xaritani bosing|Введите адрес или нажмите на карту|Type an address or tap the map
+Taksi|Такси|Taxi
 Yetkazish|Доставка|Delivery
 Shaharlararo|Межгород|Intercity
 Ijara|Аренда|Rental
@@ -146,6 +147,125 @@ Tirbandlikdaman|Стою в пробке|Stuck in traffic
 Mashinani kuzatish|Следить за машиной|Track the car
 Yopish|Закрыть|Close
 Maxfiylik|Конфиденциальность|Privacy
-Shartlar|Условия|Terms`;
+Shartlar|Условия|Terms
+Orqaga|Назад|Back
+Menyu|Меню|Menu
+Yo‘q|Нет|No
+Yana|Ещё|More
+Safar|Поездка|Ride
+Summa|Сумма|Amount
+Davom etish|Далее|Continue
+Qayta urinish|Повторить|Try again
+Raqamni o‘zgartirish|Изменить номер|Change number
+Manzilni yozing|Введите адрес|Type an address
+Masalan: ertaga 8 da Chorsudan aeroportga|Например: завтра в 8 с Чорсу в аэропорт|E.g. tomorrow at 8 from Chorsu to the airport
+Ovoz bilan|Голосом|By voice
+Bu telefonda ovoz bilan yozish yo‘q|На этом телефоне нет голосового ввода|Voice input is not available on this phone
+Tungi ko‘rinish|Тёмная тема|Dark theme
+Telefonda joylashuvni yoqing|Включите геолокацию на телефоне|Turn on location on your phone
+Joylashuvga ruxsat bering|Разрешите доступ к геолокации|Allow location access
+Aniq joylashuvga ruxsat bering|Разрешите точную геолокацию|Allow precise location
+Joylashuv ishonchsiz. Soxta GPS ni o‘chiring|Геолокация недостоверна. Отключите подмену GPS|Location is unreliable. Turn off fake GPS
+Yangi|Новое|New
+Javob bor|Есть ответ|Answered
+Yopilgan|Закрыто|Closed
+Kuryer bo‘ling|Станьте курьером|Become a courier
+Ariza tekshirilmoqda|Заявка проверяется|Application under review
+Hisob bloklangan|Аккаунт заблокирован|Account blocked
+Ma’lumotlaringiz xodimlarda. Javob bildirishnomada keladi.|Данные у сотрудников. Ответ придёт в уведомлении.|Our staff has your details. You will get the answer in a notification.
+Yordam xizmatiga yozing.|Напишите в поддержку.|Contact support.
+Transport|Транспорт|Transport
+Mashina|Машина|Car
+Marka va model|Марка и модель|Make and model
+Rangi|Цвет|Colour
+Yili|Год|Year
+Davlat raqami|Госномер|Plate number
+Hujjatlar|Документы|Documents
+Haydovchilik guvohnomasi|Водительское удостоверение|Driving licence
+Pasport|Паспорт|Passport
+Selfi|Селфи|Selfie
+Texpasport|Техпаспорт|Car registration
+Sug‘urta|Страховка|Insurance
+Mashina surati|Фото машины|Car photo
+Yuklash|Загрузить|Upload
+Yuklandi|Загружено|Uploaded
+Qayta yuklash|Загрузить заново|Upload again
+Suratni tanlash|Выбрать фото|Choose photo
+Surat ochilmadi|Не удалось открыть фото|Could not open the photo
+Amal qilish muddati|Срок действия|Valid until
+Tekshiruvga yuborish|Отправить на проверку|Send for review
+Saqlandi|Сохранено|Saved
+Liniya|Линия|Line
+Oldindan|Предзаказы|Pre-booked
+Daromad|Доход|Earnings
+Sozlama|Настройки|Settings
+Dispetcher|Диспетчер|Dispatcher
+Liniyada|На линии|Online
+Dam olishda|Отдых|Offline
+Liniyaga chiqish|Выйти на линию|Go online
+Liniyadan chiqish|Уйти с линии|Go offline
+Avval liniyadan chiqing|Сначала уйдите с линии|Go offline first
+Buyurtma kutilmoqda|Ждём заказ|Waiting for an order
+Bugun|Сегодня|Today
+ta safar|поездок|rides
+Kunlik maqsad|Цель на день|Daily goal
+Kunlik maqsad, so‘m|Цель на день, сум|Daily goal, so‘m
+Sizga|Вам|You get
+Mijozgacha|До клиента|To the client
+Mijoz|Клиент|Client
+Olaman|Беру|Accept
+Naqd olasiz|Наличные|Collect cash
+Hisobdan to‘langan|Оплачено со счёта|Paid from wallet
+Kompaniya to‘laydi|Платит компания|Company pays
+dan qaytim|нужна сдача|change needed
+Navigator|Навигатор|Navigate
+Voz kechish|Отказаться|Give up
+Buyurtmadan voz kechasizmi?|Отказаться от заказа?|Give up this order?
+Surat olindi|Фото есть|Photo taken
+Topshirish suratini olish|Сфотографировать вручение|Take a delivery photo
+Safarni boshlash|Начать поездку|Start ride
+Yakunlash|Завершить|Finish
+Mijozdan safar kodini so‘rang|Спросите код поездки у клиента|Ask the client for the ride code
+Kod|Код|Code
+Meniki|Мои|Mine
+Bo‘sh|Свободные|Available
+Hafta|Неделя|Week
+Oy|Месяц|Month
+Grafik|График|Chart
+Jadval|Таблица|Table
+Komissiya|Комиссия|Commission
+Pul yechish|Вывод денег|Withdraw
+Karta raqami yoki hisob|Номер карты или счёт|Card number or account
+Obuna|Подписка|Subscription
+Obuna olinsinmi?|Оформить подписку?|Subscribe?
+Obuna vaqtida safarlardan komissiya olinmaydi|По подписке комиссия с поездок не берётся|No ride commission while subscribed
+Kutilmoqda|Ожидает|Pending
+O‘tkazildi|Переведено|Paid
+Rad etildi|Отклонено|Rejected
+Arzonroq klass buyurtmalari|Заказы более дешёвых классов|Orders from cheaper classes
+Posilka tashish|Возить посылки|Deliver parcels
+Uyga yo‘l-yo‘lakay|По пути домой|On the way home
+Obunani o‘zi uzaytirish|Автопродление подписки|Renew subscription automatically
+Shahrimga qaytish|Возвращаюсь в свой город|Returning to my city
+Bo‘sh qaytmang: narx qo‘ying, yo‘lovchi topamiz|Не возвращайтесь пустым: назначьте цену, найдём пассажира|Do not drive back empty: set a price and we will find a rider
+E’lon qilish|Опубликовать|Publish
+E’lon qilindi|Опубликовано|Published
+Safar uchun band|Удержано за поездку|Held for ride
+Bandlik qaytdi|Удержание снято|Hold released
+Safar farqi|Разница по поездке|Ride adjustment
+Bekor qilish haqi|Плата за отмену|Cancellation fee
+Yechish qaytdi|Вывод возвращён|Withdrawal returned
+Safar bonusi|Бонус за поездку|Ride bonus
+Bonus bilan to‘lov|Оплата бонусами|Paid with bonus
+Bonus qaytdi|Бонусы возвращены|Bonus returned
+Do‘st uchun|За друга|For a friend
+Kechikkanimiz uchun|За опоздание|For our delay
+Pul qaytarish|Возврат денег|Refund
+Qo‘lda|Вручную|Manual
+Shu yerdan olib ketamiz|Заберём отсюда|We pick you up here
+Boshqa manzil|Другой адрес|Other address
+To‘lov usuli|Способ оплаты|Payment method
+Buyurtma qidirilmoqda|Ищем заказы|Looking for orders
+Avtopark badali|Плата автопарка|Fleet fee`;
 const M = Object.fromEntries(D.split('\n').map(l => { const [k, ...v] = l.split('|'); return [k, v]; }));
 export const t = s => S.lang === 'uz' ? s : M[s]?.[S.lang === 'ru' ? 0 : 1] ?? s;

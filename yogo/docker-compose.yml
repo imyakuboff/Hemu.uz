@@ -1,0 +1,25 @@
+# Lokal ishga tushirish: docker compose up --build
+# Telefondagi ilova ulanishi uchun: YOGO_HOST=192.168.1.10 docker compose up --build (kompyuteringizning Wi-Fi IP manzili)
+name: yogo
+services:
+  db:
+    image: mysql:8.4
+    # Baza faqat shu tarmoq ichida, tashqariga port ochilmaydi
+    environment: { MYSQL_ALLOW_EMPTY_PASSWORD: "yes", MYSQL_DATABASE: yogo }
+    command: --character-set-server=utf8mb4
+    volumes: [db:/var/lib/mysql]
+    healthcheck: { test: "mysql -h127.0.0.1 -uroot -e 'SELECT 1' yogo", interval: 3s, retries: 60 }
+  web:
+    build: { context: ., dockerfile: docker/php.Dockerfile }
+    environment: { YOGO_HOST: "${YOGO_HOST:-127.0.0.1}" }
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["${YOGO_HOST:-127.0.0.1}:8080:8080"]
+    volumes: [data:/data]
+  go:
+    build: { context: ., dockerfile: docker/go.Dockerfile }
+    environment: { YOGO_ENV: /data/env }
+    depends_on: { db: { condition: service_healthy }, web: { condition: service_started } }
+    restart: on-failure
+    ports: ["${YOGO_HOST:-127.0.0.1}:8090:8090"]
+    volumes: ["data:/data:ro"]
+volumes: { db: {}, data: {} }

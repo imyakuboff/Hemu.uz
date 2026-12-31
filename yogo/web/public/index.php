@@ -8,7 +8,9 @@ try {
     if (str_starts_with($path, '/api/')) {
         header('X-Frame-Options: DENY');
         require dirname(__DIR__) . '/app/routes_api.php'; require dirname(__DIR__) . '/app/routes_admin.php'; require dirname(__DIR__) . '/app/routes_hooks.php';
-        if (!Http::run($_SERVER['REQUEST_METHOD'], $path)) fail('not_found', 404);
+        // Android HttpURLConnection PATCH ni bilmaydi: POST + sarlavha
+        $m = $_SERVER['REQUEST_METHOD']; if ($m === 'POST' && ($_SERVER['HTTP_X_HTTP_METHOD'] ?? '') === 'PATCH') $m = 'PATCH';
+        if (!Http::run($m, $path)) fail('not_found', 404);
         exit;
     }
     // Sahifalar: hammasi bitta qobiq, mazmunini JS chizadi
@@ -20,7 +22,7 @@ try {
         header("Content-Security-Policy: frame-ancestors 'self'" . ($h ? ' https://' . implode(' https://', $h) : ''));
     } else header("Content-Security-Policy: frame-ancestors 'self'");
     $c = Settings::publicConfig(); $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES); $v = is_dev() ? time() : filemtime(__DIR__ . '/assets/app.css');
-    $color = preg_match('/^#[0-9a-f]{6}$/i', $c['color']) ? $c['color'] : '#316dc8';
+    $color = preg_match('/^#[0-9a-f]{6}$/i', $c['color']) ? $c['color'] : '#406fe5';
     ?><!doctype html>
 <html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title><?= $e($c['name']) ?><?= $app === 'admin' ? ' — boshqaruv' : ' — taksi va yetkazib berish' ?></title>
 <meta name="description" content="<?= $e($c['name']) ?>: taksi, yetkazib berish, shaharlararo va haydovchi bilan ijara."><meta name="theme-color" content="<?= $color ?>"><link rel="icon" href="/assets/logo.svg" type="image/svg+xml"><link rel="manifest" href="/assets/manifest.json">

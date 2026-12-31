@@ -1,10 +1,10 @@
 // To'liq yo'l: mijoz (sayt) → Go taqsimot → haydovchi kabineti → yakun → baho; so'ng admin sahifalari.
-// ADMIN_PASS — lokal admin@yogo.test paroli. Lokal ishga tushirilgan PHP (8080) va Go (8090) kerak. SHOTS=papka bo'lsa skrinshot saqlaydi.
-const { chromium } = require('playwright'), { execFileSync } = require('child_process'), B = 'http://127.0.0.1:8080', SH = process.env.SHOTS;
-const sql = q => execFileSync('mysql', ['-uroot', 'yogo', '-N', '-e', q]).toString().trim();
+// ADMIN_PASS — lokal admin@yogo.test paroli. Lokal ishga tushirilgan PHP (8080) va Go (8090) kerak. DOCKER=1 — baza docker compose ichida, BASE — sayt manzili. SHOTS=papka bo'lsa skrinshot saqlaydi.
+const { chromium } = require('playwright'), { execFileSync } = require('child_process'), B = process.env.BASE || 'http://127.0.0.1:8080', SH = process.env.SHOTS;
+const sql = q => (process.env.DOCKER ? execFileSync('docker', ['compose', 'exec', '-T', 'db', 'mysql', '-uroot', 'yogo', '-N', '-e', q]) : execFileSync('mysql', ['-uroot', 'yogo', '-N', '-e', q])).toString().trim();
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  XATO ') + m); if (!c) process.exitCode = 1; };
 (async () => {
-  const br = await chromium.launch(), errs = [], mk = async o => { const c = await br.newContext({ locale: 'uz', ...o }), p = await c.newPage(); p.on('pageerror', e => errs.push(p.url() + ' ' + e.message)); p.on('console', m => m.type() === 'error' && !/tile|ERR_|Failed to load|401|404|422/.test(m.text()) && errs.push(p.url() + ' ' + m.text())); return p; };
+  const br = await chromium.launch({ args: ['--unsafely-treat-insecure-origin-as-secure=' + B] }), errs = [], mk = async o => { const c = await br.newContext({ locale: 'uz', ...o }), p = await c.newPage(); p.on('pageerror', e => errs.push(p.url() + ' ' + e.message)); p.on('console', m => m.type() === 'error' && !/tile|ERR_|Failed to load|401|404|422/.test(m.text()) && errs.push(p.url() + ' ' + m.text())); return p; };
   const shot = (p, n, full) => SH && p.screenshot({ path: `${SH}/${n}.png`, fullPage: !!full });
   const login = async (p, phone, name) => { await p.fill('dialog [name=phone]', phone); await p.click('dialog form button'); await p.waitForSelector('dialog [name=code]'); if (name) await p.fill('dialog [name=name]', name); await p.click('dialog form button'); await p.waitForSelector('dialog', { state: 'detached' }); };
   sql("DELETE FROM rate_hits; UPDATE drivers d JOIN users u ON u.id=d.user_id SET d.online=0 WHERE u.phone LIKE '+99800%' OR u.phone='+998901110002'");

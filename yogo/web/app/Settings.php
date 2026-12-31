@@ -49,7 +49,7 @@ final class Settings {
     ];
     // kalit => [boshlang'ich, maxfiymi]
     public const DEFAULTS = [
-        'brand_name' => ['Yogo', 0], 'brand_color' => ['#316dc8', 0], 'support_phone' => ['', 0], 'emergency' => ['112', 0], 'tz_offset' => ['5', 0],
+        'brand_name' => ['Yogo', 0], 'brand_color' => ['#406fe5', 0], 'support_phone' => ['', 0], 'emergency' => ['112', 0], 'tz_offset' => ['5', 0],
         'search_radius_km' => ['6', 0], 'offer_seconds' => ['15', 0], 'search_minutes' => ['6', 0], 'offer_mode' => ['nearest', 0],
         'hours_max' => ['12', 0], 'debt_limit' => ['100000', 0], 'surge_max' => ['2.0', 0], 'free_cancel_min' => ['3', 0],
         'cashback_pct' => ['5', 0], 'bonus_pay_pct' => ['30', 0], 'ref_bonus' => ['10000', 0], 'promise_late_min' => ['5', 0], 'promise_bonus' => ['5000', 0], 'pass_fee_pct' => ['30', 0],

@@ -1,0 +1,5 @@
+.env
+android
+web/storage/*
+**/build
+realtime/yogo-realtime

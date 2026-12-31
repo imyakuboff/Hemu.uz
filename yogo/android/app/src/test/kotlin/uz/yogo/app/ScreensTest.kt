@@ -67,7 +67,10 @@ class ScreensTest {
     private fun hasClick() = hasClickAction() or hasAnyAncestor(hasClickAction())
     private fun type(label: String, s: String) { see(label); ui.onAllNodes(hasSetTextAction() and hasText(label, true)).onFirst().performTextReplacement(s); settle(100) }
 
-    private fun api(phone: String, role: String): Api { val a = Api(live); val c = a.call("POST", "/auth/code", json("phone" to phone)) as JSONObject; a.token = (a.call("POST", "/auth/verify", json("phone" to phone, "code" to c.s("dev_code"), "role" to role, "name" to "Sinov")) as JSONObject).s("token"); return a }
+    private fun mail(phone: String) = phone.drop(1) + "@gmail.com"
+    /** Kirish oynasi: email rejimida email ham so'raladi */
+    private fun signIn(phone: String) { ui.waitUntil(15000) { App.config != null }; if (App.config?.s("login") == "email") type("Email (Gmail)", mail(phone)); type("Telefon raqamingiz", phone) }
+    private fun api(phone: String, role: String): Api { val a = Api(live); val c = a.call("POST", "/auth/code", json("phone" to phone, "email" to mail(phone))) as JSONObject; a.token = (a.call("POST", "/auth/verify", json("phone" to phone, "email" to mail(phone), "code" to c.s("dev_code"), "role" to role, "name" to "Sinov")) as JSONObject).s("token"); return a }
     private fun Api.p(path: String, b: JSONObject = JSONObject()) = call("POST", path, b)
     private fun Api.g(path: String) = call("GET", path, null) as JSONObject
     private var staff = ""
@@ -102,7 +105,7 @@ class ScreensTest {
             val nav = Nav(); ui.setContent { YogoTheme { Root(nav) } }; see("Qayerga boramiz?"); shot("1-bosh")
             tap("Qayerdan"); type("Manzilni yozing", "Chorsu"); settle(1500); tap("Chorsu", true); tap("Qayerga boramiz?"); type("Manzilni yozing", "aeroport"); settle(1500); tap("aeroporti", true)
             see("Buyurtma berish"); shot("2-narx"); desc("Qo‘shimcha"); see("Izoh"); shot("3-qoshimcha"); type("Izoh", "Sinov"); tap("Saqlash"); see("Buyurtma berish")
-            tap("Buyurtma berish", true); type("Telefon raqamingiz", "+99890$n"); type("Ismi", "Madina"); shot("4-kirish"); tap("Kod olish"); tap("Tasdiqlash"); tap("Buyurtma berish", true); see("Mashina qidiryapmiz")
+            tap("Buyurtma berish", true); signIn("+99890$n"); type("Ismi", "Madina"); shot("4-kirish"); tap("Kod olish"); tap("Tasdiqlash"); tap("Buyurtma berish", true); see("Mashina qidiryapmiz")
             val id = nav.top.removePrefix("ride/").toLong(); shot("5-qidiruv"); offer(d, rt, id); d.p("/driver/offers/$id/accept"); see("Chevrolet Cobalt"); shot("6-haydovchi")
             val r = d.g("/rides/$id"); assertEquals("Sinov", r.s("comment"))
             desc("Yozish"); type("Xabar", "Salom"); ui.onNodeWithContentDescription("Yuborish").performClick(); settle(1500); see("Salom", false); assertEquals("Salom", (d.call("GET", "/chat/ride/$id", null) as JSONArray).getJSONObject(0).s("text")); ui.onNodeWithContentDescription("Orqaga").performClick(); see("Chevrolet Cobalt")
@@ -115,7 +118,7 @@ class ScreensTest {
 
     @Test fun workerRide() {
         assumeTrue(App.role == "driver" && live.isNotEmpty()); val phone = "+99893$n"
-        ui.setContent { YogoTheme { Root() } }; type("Telefon raqamingiz", phone); type("Ismi", "Bobur"); shot("1-kirish"); tap("Kod olish"); tap("Tasdiqlash"); see("Hujjatlar"); shot("2-ariza")
+        ui.setContent { YogoTheme { Root() } }; signIn(phone); type("Ismi", "Bobur"); shot("1-kirish"); tap("Kod olish"); tap("Tasdiqlash"); see("Hujjatlar"); shot("2-ariza")
         if (App.role == "driver") { type("Marka va model", "Chevrolet Cobalt"); type("Rangi", "Oq"); type("Yili", "2023"); type("Davlat raqami", "01A${n.takeLast(3)}BC") }
         tap("Saqlash"); see("Saqlandi"); apply(App.api, App.role); see("Yuklandi"); tap("Tekshiruvga yuborish"); see("Ariza tekshirilmoqda"); approve(App.api); see("Liniyaga chiqish"); shot("3-liniya")
         tap("Liniyaga chiqish"); see("Buyurtma qidirilmoqda"); shot("3-navbatda"); val rt = App.rt
@@ -135,7 +138,7 @@ class ScreensTest {
 
     @Test fun courierRide() {
         assumeTrue(App.role == "courier" && live.isNotEmpty()); val nav = Nav()
-        ui.setContent { YogoTheme { Root(nav) } }; type("Telefon raqamingiz", "+99894$n"); type("Ismi", "Bobur"); shot("1-kirish"); tap("Kod olish"); tap("Tasdiqlash"); see("Hujjatlar"); tap("Mototsikl"); shot("2-ariza")
+        ui.setContent { YogoTheme { Root(nav) } }; signIn("+99894$n"); type("Ismi", "Bobur"); shot("1-kirish"); tap("Kod olish"); tap("Tasdiqlash"); see("Hujjatlar"); tap("Mototsikl"); shot("2-ariza")
         tap("Saqlash"); see("Saqlandi"); apply(App.api, App.role); see("Yuklandi"); tap("Tekshiruvga yuborish"); see("Ariza tekshirilmoqda"); approve(App.api); see("Liniyaga chiqish"); settle(5000); shot("3-liniya")
         // Oxirigacha surilmasa hech narsa bo'lmaydi
         ui.onAllNodes(hasText("Liniyaga chiqish") and hasClickAction()).onLast().performTouchInput { swipe(centerLeft, center, 300) }; settle(1500); assertEquals(false, App.api.g("/driver").b("online"))

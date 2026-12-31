@@ -19,6 +19,11 @@ final class Notify {
             foreach (Db::all('SELECT * FROM bot_chats WHERE user_id=?', [$id]) as $c) if ($c['channel'] !== 'sms') Bot::send($c['channel'], $c['chat_id'], trim("$title\n$text"));
         });
     }
+    /** Resend. Lokalda (kalit "test") xat yuborilmaydi, logga yoziladi */
+    public static function mail(string $to, string $subject, string $text): bool {
+        if (is_dev() && env('RESEND_API_KEY') === 'test') { error_log("MAIL $to: $subject"); return true; }
+        return Http::fetch('https://api.resend.com/emails', ['from' => env('MAIL_FROM', 'Yogo <onboarding@resend.dev>'), 'to' => [$to], 'subject' => $subject, 'text' => $text], ['Authorization: Bearer ' . env('RESEND_API_KEY')], 10) !== null;
+    }
     public static function sms(string $phone, string $text): void {
         if (Settings::get('sms_provider') === 'eskiz' && Settings::get('eskiz_token')) {
             Http::fetch('https://notify.eskiz.uz/api/message/sms/send', ['mobile_phone' => ltrim($phone, '+'), 'message' => $text, 'from' => Settings::get('sms_from')], ['Authorization: Bearer ' . Settings::get('eskiz_token')]);

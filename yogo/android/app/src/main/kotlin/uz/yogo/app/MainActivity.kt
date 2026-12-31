@@ -62,20 +62,22 @@ fun share(s: String) = App.ctx.startActivity(Intent.createChooser(Intent(Intent.
 
 /** Kirish: telefon va SMS kodi */
 @Composable fun Login(back: (() -> Unit)? = null, done: () -> Unit) {
-    var phone by remember { mutableStateOf("+998") }; var name by remember { mutableStateOf("") }; var ref by remember { mutableStateOf("") }; var code by remember { mutableStateOf("") }; var sent by remember { mutableStateOf(false) }; var busy by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope()
+    val mail = App.config?.s("login") == "email"; var email by remember { mutableStateOf("") }; var phone by remember { mutableStateOf("+998") }; var name by remember { mutableStateOf("") }; var ref by remember { mutableStateOf("") }; var code by remember { mutableStateOf("") }; var sent by remember { mutableStateOf(false) }; var busy by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope()
     fun run(f: suspend () -> Unit) { busy = true; scope.act({ busy = false }, f) }
     Page(if (App.role == "client") T("Kirish") else T(if (App.role == "driver") "Haydovchi bo‘ling" else "Kuryer bo‘ling"), back, { Langs() }) {
         Car(when (App.role) { "client" -> "comfort"; "driver" -> "economy"; else -> "scooter" }, Modifier.fillMaxWidth().height(190.dp))
         if (!sent) {
+            if (mail) Field(email, T("Email (Gmail)"), type = KeyboardType.Email) { email = it.trim().take(120) }
             Field(phone, T("Telefon raqamingiz"), type = KeyboardType.Phone) { phone = it }
             Field(name, T("Ismi")) { name = it.take(80) }
             if (App.role == "client" && App.on("referral")) Field(ref, T("Taklif kodi")) { ref = it.trim().take(10) }
-            Btn(T("Kod olish"), Modifier.fillMaxWidth(), enabled = !busy && phone.count { it.isDigit() } >= 12) { run { val r = App.post("/auth/code", json("phone" to phone)) as? JSONObject; r?.s("dev_code")?.takeIf { it.isNotEmpty() }?.let { code = it }; sent = true } }
+            Btn(T("Kod olish"), Modifier.fillMaxWidth(), enabled = !busy && phone.count { it.isDigit() } >= 12 && (!mail || email.contains("@"))) { run { val r = App.post("/auth/code", json("phone" to phone, "email" to email)) as? JSONObject; r?.s("dev_code")?.takeIf { it.isNotEmpty() }?.let { code = it }; sent = true } }
         } else {
-            Muted(phone, size = 16.sp)
-            Field(code, T("SMS dagi kod"), type = KeyboardType.Number) { code = it.filter(Char::isDigit).take(8) }
-            Btn(T("Tasdiqlash"), Modifier.fillMaxWidth(), enabled = !busy && code.length >= 4) { run { App.enter(App.post("/auth/verify", json("phone" to phone, "code" to code, "role" to App.role, "name" to name, "ref" to ref)) as JSONObject); done() } }
-            Btn(T("Raqamni o‘zgartirish"), Modifier.fillMaxWidth(), "s") { sent = false; code = "" }
+            Muted(if (mail) T("Kod shu manzilga yuborildi") + ": " + email else phone, size = 16.sp)
+            if (mail) Muted(T("Xat ko‘rinmasa, «Spam» papkasini ham qarang"))
+            Field(code, T(if (mail) "Emaildagi kod" else "SMS dagi kod"), type = KeyboardType.Number) { code = it.filter(Char::isDigit).take(8) }
+            Btn(T("Tasdiqlash"), Modifier.fillMaxWidth(), enabled = !busy && code.length >= 4) { run { App.enter(App.post("/auth/verify", json("phone" to phone, "email" to email, "code" to code, "role" to App.role, "name" to name, "ref" to ref)) as JSONObject); done() } }
+            Btn(T(if (mail) "Orqaga qaytib o‘zgartirish" else "Raqamni o‘zgartirish"), Modifier.fillMaxWidth(), "s") { sent = false; code = "" }
         }
     }
 }

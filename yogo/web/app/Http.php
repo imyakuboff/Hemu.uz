@@ -50,6 +50,7 @@ final class Http {
         if (strlen($d) < 10 || strlen($d) > 15) fail('bad_phone');
         return '+' . $d;
     }
+    public static function email(string $raw): string { $e = mb_strtolower(trim($raw)); if (strlen($e) > 120 || !filter_var($e, FILTER_VALIDATE_EMAIL)) fail('bad_email'); return $e; }
     public static function ip(): string { return $_SERVER['REMOTE_ADDR'] ?? '-'; }
     public static function limit(string $k, int $max, int $sec): void {
         if ((int)Db::val('SELECT COUNT(*) FROM rate_hits WHERE k=? AND at>?', [$k, now(-$sec)]) >= $max) fail('too_many', 429);

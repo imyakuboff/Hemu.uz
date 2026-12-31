@@ -5,8 +5,8 @@ $A = '/api/v1';
 $ownRide = function (int $id): array { $u = Auth::need(); return Db::one('SELECT * FROM rides WHERE id=? AND (client_id=? OR driver_id=?)', [$id, $u['id'], $u['id']]) ?? fail('not_found', 404); };
 
 Http::on('GET', "$A/config", fn() => Settings::publicConfig() + ['classes' => Db::all('SELECT id,code,kind,name_uz,name_ru,name_en,seats,bags,(SELECT min_price FROM tariffs t WHERE t.class_id=classes.id AND zone_id IS NULL LIMIT 1) min FROM classes WHERE active=1 ORDER BY sort'), 'options' => Db::all('SELECT * FROM options WHERE active=1'), 'transports' => Db::all('SELECT * FROM transports WHERE active=1'), 'rentals' => Settings::on('rental') ? Db::all('SELECT * FROM rentals WHERE active=1 ORDER BY class_id,hours') : []]);
-Http::on('POST', "$A/auth/code", fn() => Auth::sendCode(Http::phone(Http::str('phone', 30, true))));
-Http::on('POST', "$A/auth/verify", fn() => Auth::verify(Http::phone(Http::str('phone', 30, true)), Http::str('code', 8, true), Http::enum('role', ['client', 'driver', 'courier'], 'client'), Http::str('name', 80), Http::str('ref', 10)));
+Http::on('POST', "$A/auth/code", fn() => Auth::byMail() ? Auth::sendMail(Http::email(Http::str('email', 120, true))) : Auth::sendCode(Http::phone(Http::str('phone', 30, true))));
+Http::on('POST', "$A/auth/verify", fn() => Auth::verify(Http::phone(Http::str('phone', 30, true)), Http::str('code', 8, true), Http::enum('role', ['client', 'driver', 'courier'], 'client'), Http::str('name', 80), Http::str('ref', 10), Auth::byMail() ? Http::email(Http::str('email', 120, true)) : ''));
 Http::on('POST', "$A/auth/login", fn() => Auth::password(Http::str('email', 120, true), Http::str('password', 200, true)));
 Http::on('POST', "$A/auth/logout", function () { Auth::logout(); return true; });
 

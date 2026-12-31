@@ -5,7 +5,7 @@ set -Eeuo pipefail
 D=${DOMAIN:?}; R=/opt/yogo; V=/var/lib/yogo; N=/etc/nginx; C=$N/sites-available/yogo.conf; CERT=/etc/letsencrypt/live/$D; W=$V/acme
 say() { echo "== $*"; }
 trap 'echo "XATO: qator $LINENO"' ERR
-trap 'rm -f /root/yogo-new.tgz /root/yogo-db.env /root/yogo-admin' EXIT
+trap 'rm -f /root/yogo-new.tgz /root/yogo-db.env /root/yogo-admin /root/yogo-mail.env' EXIT
 
 say "Kod"
 id yogo >/dev/null 2>&1 || useradd --system --home-dir $V --shell /usr/sbin/nologin yogo
@@ -14,6 +14,7 @@ rm -rf /opt/yogo/new; mkdir $R/new; tar xzf /root/yogo-new.tgz -C $R/new --no-sa
 [ -f $R/new/web/public/index.php ] && [ -f $R/new/bin/yogo-realtime ]
 [ -f $R/secrets ] || (umask 077; printf 'INTERNAL_SECRET=%s\nAPP_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > $R/secrets)
 if [ -s /root/yogo-db.env ]; then install -m 600 /root/yogo-db.env $R/db.env; fi
+if [ -s /root/yogo-mail.env ]; then install -m 600 /root/yogo-mail.env $R/mail.env; fi
 
 reload() { nginx -t 2>/tmp/yogo-nginx.log || { sed 's/^/  /' /tmp/yogo-nginx.log; return 1; }; systemctl reload nginx; }
 # Eski sozlama saqlanadi; yangisi xato bo'lsa qaytariladi
@@ -69,7 +70,7 @@ NGX
 fi
 
 say "Sozlama va baza"
-{ cat $R/secrets $R/db.env; cat <<ENV
+{ cat $R/secrets $R/db.env; if [ -s $R/mail.env ]; then cat $R/mail.env; fi; cat <<ENV
 APP_ENV=prod
 APP_URL=https://$D
 STORAGE_DIR=$V/files
@@ -78,6 +79,7 @@ RT_PUBLIC=https://$D/rt
 GO_LISTEN=127.0.0.1:4721
 GO_PHP=http://127.0.0.1:4720
 GO_DB_MAX=5
+MAIL_FROM=Yogo <kod@$D>
 ENV
 } > $R/env.new
 chown root:yogo $R/env.new; chmod 640 $R/env.new

@@ -10,12 +10,13 @@ const nm = c => c[S.lang] || c['name_' + S.lang] || c.uz;
 
 // ---- Kirish
 export function login(role = 'client') {
+  const mail = C.login === 'email';
   return new Promise(ok => {
-    const d = modal(h`<div class="row between"><h2>${t('Kirish')}</h2><button class="icb" data-x aria-label="${t('Yopish')}">${icon('x')}</button></div><form class="stack"><label class="f">${t('Telefon raqamingiz')}<input name="phone" type="tel" autocomplete="tel" placeholder="+998 90 123 45 67" required autofocus></label><button class="btn p big">${t('Kod olish')}</button></form>`);
-    d.addEventListener('close', () => ok(S.me)); const f = $('form', d); let phone;
+    const d = modal(h`<div class="row between"><h2>${t('Kirish')}</h2><button class="icb" data-x aria-label="${t('Yopish')}">${icon('x')}</button></div><form class="stack">${mail && h`<label class="f">${t('Email (Gmail)')}<input name="email" type="email" autocomplete="email" maxlength="120" placeholder="ism@gmail.com" required autofocus></label>`}<label class="f">${t('Telefon raqamingiz')}<input name="phone" type="tel" autocomplete="tel" placeholder="+998 90 123 45 67" required autofocus></label><button class="btn p big">${t('Kod olish')}</button></form>`);
+    d.addEventListener('close', () => ok(S.me)); const f = $('form', d); let phone, email;
     f.onsubmit = act(async () => {
-      if (!phone) { const p = form(f).phone, r = await api(V + '/auth/code', { phone: p }); phone = p; f.innerHTML = h`<p class="muted">${phone}</p><label class="f">${t('SMS dagi kod')}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required value="${r.dev_code || ''}"></label><label class="f">${t('Ismi')}<input name="name" autocomplete="name" maxlength="80"></label>${F.referral && role === 'client' && h`<label class="f">${t('Taklif kodi')}<input name="ref" maxlength="10" value="${new URLSearchParams(location.search).get('ref') || ''}"></label>`}<button class="btn p big">${t('Tasdiqlash')}</button>`; $('[name=code]', f).focus(); return; }
-      const r = await api(V + '/auth/verify', { phone, role, ...form(f) }); if (widget) S.token = r.token; S.me = r.user; d.close();
+      if (!phone) { const p = form(f), r = await api(V + '/auth/code', p); phone = p.phone; email = p.email; f.innerHTML = h`<p class="muted">${mail ? t('Kod shu manzilga yuborildi') + ': ' + email : phone}</p>${mail && h`<p class="muted">${t('Xat ko‘rinmasa, «Spam» papkasini ham qarang')}</p>`}<label class="f">${t(mail ? 'Emaildagi kod' : 'SMS dagi kod')}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required value="${r.dev_code || ''}"></label><label class="f">${t('Ismi')}<input name="name" autocomplete="name" maxlength="80"></label>${F.referral && role === 'client' && h`<label class="f">${t('Taklif kodi')}<input name="ref" maxlength="10" value="${new URLSearchParams(location.search).get('ref') || ''}"></label>`}<button class="btn p big">${t('Tasdiqlash')}</button>`; $('[name=code]', f).focus(); return; }
+      const r = await api(V + '/auth/verify', { phone, email, role, ...form(f) }); if (widget) S.token = r.token; S.me = r.user; d.close();
     });
   });
 }

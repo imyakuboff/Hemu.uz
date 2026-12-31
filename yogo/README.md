@@ -71,6 +71,10 @@ Bunda `RT_PUBLIC=https://DOMEN/rt`.
 Jonli server: `gethelp.uz`. `.github/workflows/yogo-deploy.yml` kodni yig'ib, `deploy/install.sh` bilan `/opt/yogo` ga o'rnatadi (PHP ichki 4720, Go 4721).
 Baza GitHub Secret `YOGO_DB_URL` dan olinadi (Supabase → Connect → Session pooler manzili, ichida haqiqiy parol).
 
+### Kirish kodi emailga
+`RESEND_API_KEY` berilsa, kod SMS o'rniga Resend orqali emailga boradi (`MAIL_FROM`, domen Resend'da tasdiqlangan bo'lsin). Hisob emailga bog'lanadi;
+telefon tasdiqlanmaydi, shuning uchun band raqam bilan kirib bo'lmaydi: admin **Mijozlar**da o'sha mijozga email biriktiradi. Lokalda `RESEND_API_KEY=test` xat yubormaydi.
+
 ## Supabase bazasi
 Baza Supabase'da turishi mumkin; PHP va Go baribir serverda ishlaydi (Supabase ularni ishga tushirmaydi). Jadvallar `yogo` sxemasida,
 ochiq API ularni ko'rmaydi. Supabase → Connect → **Session pooler** (5432-port) manzili va parolini serverdagi `.env` ga yozing.

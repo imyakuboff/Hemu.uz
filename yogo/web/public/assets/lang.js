@@ -45,6 +45,11 @@ Katta|Большая|Large
 Telefon raqamingiz|Ваш номер телефона|Your phone number
 Kod olish|Получить код|Get code
 SMS dagi kod|Код из SMS|SMS code
+Email (Gmail)|Email (Gmail)|Email (Gmail)
+Xat ko‘rinmasa, «Spam» papkasini ham qarang|Если письма нет, проверьте папку «Спам»|If you don't see the email, check Spam
+Emaildagi kod|Код из письма|Code from the email
+Kod shu manzilga yuborildi|Код отправлен на|Code sent to
+Orqaga qaytib o‘zgartirish|Изменить данные|Change details
 Tasdiqlash|Подтвердить|Confirm
 Taklif kodi|Код приглашения|Invite code
 Mashina qidiryapmiz|Ищем машину|Finding a car

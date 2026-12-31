@@ -30,21 +30,35 @@ final class Auth {
     public static function staff(string $perm): array { $u = self::need(); if (!self::can($u, $perm)) fail('no_access', 403); return $u; }
     public static function perms(array $u): array { return self::PERMS[$u['staff_role'] ?? ''] ?? []; }
 
+    /** Resend kaliti berilgan bo'lsa kod emailga boradi, aks holda SMS */
+    public static function byMail(): bool { return env('RESEND_API_KEY') !== ''; }
+    /** auth_codes.phone qisqa (20 belgi): email o'rniga uning izi yoziladi */
+    private static function mailKey(string $email): string { return 'e' . substr(hash('sha256', $email), 0, 19); }
+    public static function sendMail(string $email): array {
+        $k = self::mailKey($email); Http::limit("code:$k", 3, 600); Http::limit('codeip:' . Http::ip(), 20, 3600);
+        $code = (string)random_int(10000, 99999); $test = false;
+        foreach (preg_split('/\R/', Settings::get('test_phones')) as $l) { [$p, $c] = array_pad(array_map('trim', explode('=', $l, 2)), 2, ''); if ($c !== '' && mb_strtolower($p) === $email) { $code = $c; $test = true; } }
+        self::saveCode($k, $code);
+        if (!$test && !Notify::mail($email, "Yogo kodi: $code", "Yogo'ga kirish kodi: $code\n\nKod 5 daqiqa amal qiladi. Uni hech kimga aytmang.\nSiz so'ramagan bo'lsangiz, bu xatga e'tibor bermang.")) fail('mail_fail', 502);
+        return ['sent' => true] + (is_dev() ? ['dev_code' => $code] : []);
+    }
+    private static function saveCode(string $k, string $code): void { Db::run('REPLACE INTO auth_codes (phone, code_hash, tries, expires_at) VALUES (?,?,0,?)', [$k, hash_hmac('sha256', $k . $code, env('APP_KEY')), now(300)]); }
     public static function sendCode(string $phone): array {
         Http::limit("code:$phone", 3, 600); Http::limit('codeip:' . Http::ip(), 20, 3600);
         $test = null;
-        foreach (preg_split('/\R/', Settings::get('test_phones')) as $l) { [$p, $c] = array_pad(array_map('trim', explode('=', $l, 2)), 2, ''); if ($p !== '' && $c !== '' && Http::phone($p) === $phone) $test = $c; }
+        foreach (preg_split('/\R/', Settings::get('test_phones')) as $l) { [$p, $c] = array_pad(array_map('trim', explode('=', $l, 2)), 2, ''); if ($p !== '' && $c !== '' && !str_contains($p, '@') && Http::phone($p) === $phone) $test = $c; }
         $code = $test ?? (string)random_int(10000, 99999);
-        Db::run('REPLACE INTO auth_codes (phone, code_hash, tries, expires_at) VALUES (?,?,0,?)', [$phone, hash_hmac('sha256', $phone . $code, env('APP_KEY')), now(300)]);
+        self::saveCode($phone, $code);
         if ($test === null) Notify::sms($phone, "Yogo kodi: $code. Hech kimga aytmang.");
         return ['sent' => true] + (is_dev() ? ['dev_code' => $code] : []);
     }
-    public static function verify(string $phone, string $code, string $role = 'client', string $name = '', string $ref = ''): array {
-        $r = Db::one('SELECT * FROM auth_codes WHERE phone=? AND expires_at>?', [$phone, now()]) ?? fail('code_old');
-        if (Db::run('UPDATE auth_codes SET tries=tries+1 WHERE phone=? AND tries<5', [$phone])->rowCount() === 0) fail('too_many', 429);
-        if (!hash_equals($r['code_hash'], hash_hmac('sha256', $phone . $code, env('APP_KEY')))) fail('code_bad');
-        Db::run('DELETE FROM auth_codes WHERE phone=?', [$phone]);
-        $id = self::byPhone($phone, $name);
+    public static function verify(string $phone, string $code, string $role = 'client', string $name = '', string $ref = '', string $email = ''): array {
+        $k = $email === '' ? $phone : self::mailKey($email);
+        $r = Db::one('SELECT * FROM auth_codes WHERE phone=? AND expires_at>?', [$k, now()]) ?? fail('code_old');
+        if (Db::run('UPDATE auth_codes SET tries=tries+1 WHERE phone=? AND tries<5', [$k])->rowCount() === 0) fail('too_many', 429);
+        if (!hash_equals($r['code_hash'], hash_hmac('sha256', $k . $code, env('APP_KEY')))) fail('code_bad');
+        $id = $email === '' ? self::byPhone($phone, $name) : self::byEmail($email, $phone, $name);
+        Db::run('DELETE FROM auth_codes WHERE phone=?', [$k]);
         $u = Db::one('SELECT * FROM users WHERE id=?', [$id]);
         if ($u['blocked']) fail('blocked', 403);
         if ($ref !== '' && !$u['ref_by'] && Settings::on('referral') && !Db::val("SELECT 1 FROM rides WHERE client_id=? AND status='done' LIMIT 1", [$id])
@@ -54,6 +68,16 @@ final class Auth {
             if ($u['role'] === 'client') Db::update('users', ['role' => $role], 'id=?', [$id]);
         }
         return self::open($id);
+    }
+    /** Email tasdiqlangan, telefon esa yo'q: shuning uchun begona raqamli hisobga kiritilmaydi (unda kompaniya puli yoki safarlar bo'lishi mumkin) */
+    private static function byEmail(string $email, string $phone, string $name): int {
+        $u = Db::one('SELECT * FROM users WHERE email=? AND deleted_at IS NULL', [$email]); $own = Db::val('SELECT id FROM users WHERE phone=?', [$phone]);
+        if ($u && $u['role'] === 'staff') fail('no_access', 403); // xodimlar faqat parol bilan
+        if ($own && (!$u || (int)$own !== (int)$u['id'])) fail('phone_taken');
+        if (!$u) return Db::insert('users', ['phone' => $phone, 'email' => $email, 'name' => $name, 'ref_code' => short_code()]);
+        if ($u['phone'] !== $phone) Db::update('users', ['phone' => $phone], 'id=?', [$u['id']]);
+        if ($name !== '') Db::run("UPDATE users SET name=? WHERE id=? AND name=''", [$name, $u['id']]);
+        return (int)$u['id'];
     }
     public static function byPhone(string $phone, string $name = ''): int {
         $id = Db::val('SELECT id FROM users WHERE phone=?', [$phone]);

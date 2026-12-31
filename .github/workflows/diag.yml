@@ -23,7 +23,7 @@ jobs:
           rm -f /tmp/k /tmp/k.pub
           { echo 'DEPLOY_KEY<<KEYEOF'; printf '%s\n' "$FIXED"; echo 'KEYEOF'; } >> "$GITHUB_ENV"
 
-      - name: Server resurslari (faqat o'qish)
+      - name: Sayt tekshiruvi (faqat o'qish)
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
@@ -31,12 +31,11 @@ jobs:
           key: ${{ env.DEPLOY_KEY }}
           timeout: 60s
           script: |
-            echo "== OS"; . /etc/os-release; echo "$PRETTY_NAME"; uname -m
-            echo "== CPU"; nproc
-            echo "== RAM (MB)"; free -m
-            echo "== Disk"; df -h / | tail -1
-            echo "== Yuk"; cat /proc/loadavg
-            echo "== Ko'p xotira olayotgan jarayonlar (nom, RSS MB)"; ps -eo comm,rss --sort=-rss | head -12 | awk 'NR==1{print;next}{printf "%-20s %6.0f\n",$1,$2/1024}'
-            echo "== O'rnatilgan dasturlar"
-            for b in php php-fpm8.3 composer psql postgres redis-server nginx node pm2 docker go; do printf '%-14s ' "$b"; command -v $b >/dev/null && ($b --version 2>/dev/null || $b -v 2>/dev/null) | head -1 || echo "yo'q"; done
-            echo "== Swap"; swapon --show 2>/dev/null || true
+            c() { printf '%-55s %s\n' "$1" "$(curl -sk -o /dev/null -w '%{http_code} %{content_type} %{size_download}B' --max-time 15 "https://hemu.uz$1")"; }
+            c /; c /catalog; c /listing/1; c /css/app.css; c /js/app.js; c /sw.js; c /manifest.webmanifest; c /img/icon-512.png
+            IMG=$(curl -sk --max-time 15 https://hemu.uz/api/v1/home | grep -o '/uploads/listings/[^"]*' | head -1); c "$IMG"
+            c /api/v1/home; c "/api/v1/listings?limit=5"; c /api/v1/categories; c /robots.txt; c /nope-404-page
+            printf 'login xato parol: '; curl -sk -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' -d '{"login":"nobody_x","password":"wrongpass1"}' https://hemu.uz/api/v1/auth/login
+            echo "== PHP-FPM jurnali"; tail -5 /var/log/php8.3-fpm.log 2>/dev/null | cut -c1-200
+            echo "== Laravel jurnali"; tail -c 1500 /opt/hemu/laravel/storage/logs/laravel-$(date +%F).log 2>/dev/null | cut -c1-300 || echo yoq
+            echo "== Node holati: $(systemctl is-active hemu)"

@@ -27,14 +27,13 @@ jobs:
       - name: Tekshirish
         env:
           HOST: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
+          HAS_DB: ${{ secrets.YOGO_DB_PASSWORD != '' && 'bor' || 'yoq' }}
         run: |
+          echo "OS: tekshiruv"; echo "YOGO_DB_PASSWORD: $HAS_DB"
           ssh -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR root@"$HOST" 'bash -s' <<'REMOTE'
-          echo "OS: tekshiruv"; IPS=$(hostname -I | tr ' ' '\n')
-          st() { A=$(getent ahostsv4 "$1" | awk 'NR==1{print $1}'); [ -z "$A" ] && echo "DNS yoq" || { echo "$IPS" | grep -qxF "$A" && echo "DNS shu serverga" || echo "DNS boshqa joyga"; }; }
-          echo "== nginx domenlari"; for f in /etc/nginx/sites-available/* /etc/nginx/conf.d/*; do on=$(ls -l /etc/nginx/sites-enabled | grep -q "$(basename $f)" && echo yoqilgan || echo "yoqilmagan"); for d in $(grep -hE '^\s*server_name' $f 2>/dev/null | sed 's/server_name//; s/;//' | tr ' ' '\n' | grep '\.' | sort -u); do echo "$(basename $f) ($on): $d, $(st $d)"; done; done
-          echo "== dostava izlari"; ls -d /opt/*dostav* /var/www/*dostav* /srv/*dostav* /home/*dostav* /etc/nginx/*/*dostav* /etc/systemd/system/*dostav* /etc/letsencrypt/live/*dostav* 2>/dev/null
-          grep -rhoiE '[a-z0-9.-]*dostav[a-z0-9-]*\.[a-z]{2,6}' /etc/nginx /etc/letsencrypt/renewal /etc/systemd/system 2>/dev/null | sort | uniq -c
-          timeout 30 grep -rhoIiE '[a-z0-9.-]*dostav[a-z0-9-]*\.(uz|com|ru|app|net|org)\b' --include='*.env' --include='.env*' --include='*.conf' --include='*.json' --exclude-dir=node_modules --exclude-dir=.git /opt /var/www 2>/dev/null | sort | uniq -c | head
-          systemctl list-unit-files --no-legend | grep -i dostav | awk '{print $1,$2}'
-          for d in dostava.uz www.dostava.uz admin.dostava.uz dostava.movexgo.uz dostava.hemu.uz yogo.hemu.uz; do echo "$d: $(st $d)"; done
+          IPS=$(hostname -I | tr ' ' '\n')
+          for d in dostava.uz www.dostava.uz; do A=$(getent ahostsv4 $d | awk '{print $1}' | sort -u); [ -z "$A" ] && echo "$d: yoq" || for a in $A; do echo "$IPS" | grep -qxF "$a" && echo "$d: shu serverga" || echo "$d: boshqa joyga"; done; getent ahostsv6 $d | grep -vq '::ffff' && echo "$d: AAAA bor"; done
+          echo "dostava.uz javobi: $(curl -sk -o /tmp/dv -w '%{http_code} %{size_download}B' --max-time 10 https://dostava.uz/) sarlavha: $(grep -oiE '<title>[^<]*' /tmp/dv | head -1 | cut -c1-120)"; rm -f /tmp/dv
+          sed 's/#.*//' /etc/nginx/conf.d/dostava-limits.conf | cut -c1-160
+          (echo > /dev/tcp/aws-0-eu-central-1.pooler.supabase.com/5432) 2>/dev/null && echo "supabase pooler 5432: ochiq" || echo "supabase pooler 5432: yopiq"
           REMOTE

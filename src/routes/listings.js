@@ -410,11 +410,7 @@ function submit(req, l) {
   if (!db.get('SELECT 1 FROM listing_photos WHERE listing_id = ?', l.id)) missing.photos = 'required';
   if (req.body?.accept_rules === false) missing.accept_rules = 'required';
   if (Object.keys(missing).length) fail(422, 'err.validation', missing);
-  // Bepul tarif: faol + moderatsiyadagi e'lonlar chegarasi
-  if (pay.activePlan(l.user_id).plan === 'free') {
-    const n = db.get(`SELECT COUNT(*) AS n FROM listings WHERE user_id = ? AND id != ? AND status IN ('active', 'moderation')`, l.user_id, l.id).n;
-    if (n >= config.freeListingLimit) fail(402, 'err.plan_limit', { limit: config.freeListingLimit });
-  }
+  // E'lon joylash hamma uchun mutlaqo bepul va cheklovsiz (bepul tarifdagi e'lonlar soni chegarasi olib tashlandi)
   if (autoApproves(l)) activate(l.id);
   else db.run(`UPDATE listings SET status = 'moderation', reject_reason = NULL WHERE id = ?`, l.id);
 }

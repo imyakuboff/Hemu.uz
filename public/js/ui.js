@@ -83,13 +83,13 @@ export function bottomNav(path) {
   const on = (p) => (p === '/' ? path === '/' : path.startsWith(p) ? 'on' : '');
   const prof = ['/dashboard', '/profile', '/my/', '/create', '/notifications'].some((p) => path.startsWith(p)) ? 'on' : '';
   const dot = (n) => (n ? `<span class="dot">${n}</span>` : '');
+  // Avto e'lon saytlaridagi kabi 5 ta tugma: o'rtada ko'k "+ Sotish"
   return `<nav class="bottom-nav">
-    <a href="/" class="${path === '/' ? 'on' : ''}">${icon('home')}${esc(t('nav_home'))}</a>
-    <a href="/categories" class="${on('/categories') || on('/catalog') || on('/feed') || on('/filters')}">${icon('grid')}${esc(t('catalog'))}</a>
-    <a href="/create" class="plus">${icon('plus')}${esc(t('post_short'))}</a>
-    <a href="/favorites" class="${on('/favorites')}">${icon('heart')}${esc(t('nav_fav'))}</a>
-    <a href="/messages" class="${on('/messages')}">${icon('chat')}${esc(t('nav_msgs'))}${dot(state.badges.messages)}</a>
-    <a href="${state.user ? '/dashboard' : '/profile'}" class="${prof}">${icon('user')}${esc(t('nav_profile'))}</a>
+    <a href="/" class="${path === '/' ? 'on' : ''}">${icon('home')}<span>${esc(t('nav_home'))}</span></a>
+    <a href="/favorites" class="${on('/favorites')}">${icon('heart')}<span>${esc(t('bn_saved'))}</span></a>
+    <a href="/create" class="plus ${path.startsWith('/create') ? 'on' : ''}"><i>${icon('plus')}</i><span>${esc(t('ae_sell'))}</span></a>
+    <a href="/messages" class="${on('/messages')}">${icon('send')}<span>${esc(t('bn_chat'))}</span>${dot(state.badges.messages)}</a>
+    <a href="${state.user ? '/dashboard' : '/profile'}" class="${prof && !path.startsWith('/create') ? 'on' : ''}">${icon('user')}<span>${esc(t('bn_cabinet'))}</span></a>
   </nav>`;
 }
 

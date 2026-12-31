@@ -96,10 +96,10 @@ test("reklama: VIP/GOLD/PREMIUM, sinov to'lovi, VIP birinchi o'rinda, tarif kred
   assert.ok(n.body.items.some((x) => x.text.startsWith('Оплата получена: Продвижение объявления')));
 });
 
-test('tariflar: bepul chegara (1) va Biznes obunasi', async () => {
+test("tariflar: e'lon joylash bepul va cheklovsiz, Biznes obunasi", async () => {
   const plans = await api('GET', '/api/v1/plans', { token: S.kz.token });
   assert.equal(plans.body.current.plan, 'free');
-  assert.equal(plans.body.current.listings_limit, 1);
+  assert.equal(plans.body.current.listings_limit, null);
   const mk = async (title) => {
     const c = await api('POST', '/api/v1/listings', { token: S.kz.token, body: { deal_type: 'sale', category: 'special', subcategory: 'loaders', title, description: 'Погрузчик в хорошем состоянии, документы есть.', price: 10000, currency: 'USD', region: 'almaty-city', city: 'Алматы' } });
     const fd = new FormData();
@@ -111,15 +111,15 @@ test('tariflar: bepul chegara (1) va Biznes obunasi', async () => {
   assert.equal((await api('POST', `/api/v1/listings/${a}/publish`, { token: S.kz.token })).body.status, 'moderation');
   const b = await mk('Погрузчик XCMG 500');
   const lim = await api('POST', `/api/v1/listings/${b}/publish`, { token: S.kz.token });
-  assert.equal(lim.status, 402);
-  assert.equal(lim.body.error.code, 'plan_limit');
+  assert.equal(lim.status, 200, JSON.stringify(lim.body));
+  assert.equal(lim.body.status, 'moderation');
   const sub = await api('POST', '/api/v1/plans/subscribe', { token: S.kz.token, body: { plan: 'business', provider: 'dev', months: 2 }, currency: 'KZT' });
   assert.equal(sub.body.currency, 'KZT');
   await api('POST', `/api/v1/payments/${sub.body.id}/dev-confirm`, { token: S.kz.token });
   const me = await api('GET', '/api/v1/me', { token: S.kz.token });
   assert.equal(me.body.plan.plan, 'business');
   assert.equal(me.body.plan.top_credits, 6);
-  assert.equal((await api('POST', `/api/v1/listings/${b}/publish`, { token: S.kz.token })).body.status, 'moderation');
+  assert.equal(db.get('SELECT status FROM listings WHERE id = ?', b).status, 'moderation');
   S.kzListing = a;
 });
 

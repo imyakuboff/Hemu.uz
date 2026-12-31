@@ -1553,6 +1553,9 @@ copy_hint|O'xshash e'lon: barcha maydonlar va rasmlar bilan nusxa|Похожее
 copy_done|Nusxa tayyor — farqini o'zgartirib, e'lon qiling|Копия готова — измените отличия и опубликуйте|Copy ready — change what differs and publish|Көшірме дайын — айырмасын өзгертіп, жариялаңыз|Көчүрмө даяр — айырмасын өзгөртүп, жарыялаңыз|Нусха тайёр — фарқро иваз карда, нашр кунед|Göçürme taýýar — tapawudyny üýtgedip, çap ediň|Surət hazırdır — fərqi dəyişib dərc edin|کپی آماده است — تفاوت‌ها را تغییر دهید و منتشر کنید|کاپي چمتو ده — توپیر بدل کړئ او خپور یې کړئ
 wz_draft|Tugallanmagan e'lonni davom ettirish|Продолжить незаконченное объявление|Continue your unfinished listing|Аяқталмаған хабарландыруды жалғастыру|Бүтпөгөн жарнаманы улантуу|Идомаи эълони нотамом|Tamamlanmadyk bildirişi dowam etmek|Tamamlanmamış elanı davam et|ادامه آگهی ناتمام|نیمګړی اعلان دوام ورکړئ
 no_title|Nomsiz e'lon|Без названия|Untitled|Атауы жоқ|Аталышы жок|Бе ном|Atsyz|Adsız|بدون عنوان|بې نومه
+bn_saved|Saqlangan|Избранное|Saved|Сақталған|Сакталган|Нигоҳдошта|Saklanan|Saxlanılan|ذخیره‌ها|خوندي
+bn_chat|Chat|Чат|Chat|Чат|Чат|Чат|Çat|Çat|چت|چټ
+bn_cabinet|Kabinet|Кабинет|Account|Кабинет|Кабинет|Кабинет|Kabinet|Kabinet|حساب|حساب
 `;
 
 export const LANGS = ['uz', 'ru', 'en', 'kk', 'ky', 'tg', 'tk', 'az', 'prs', 'ps'];

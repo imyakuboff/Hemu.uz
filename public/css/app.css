@@ -1984,3 +1984,17 @@ html, body { overflow-x: clip; }
 .lead { min-width: 0; }
 .lead > div { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 400px) { .lead { grid-template-columns: minmax(0, 1fr) auto !important; gap: 8px; } .lead .btn { padding: 0 10px; font-size: 12px; } }
+
+/* ---------- Pastki menyu (avto e'lon kabi): 5 ta tugma, o'rtada ko'k "+ Sotish" ---------- */
+@media (max-width: 760px) {
+  .bottom-nav { grid-template-columns: repeat(5, 1fr); height: calc(62px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -2px 10px rgba(22, 36, 56, .05); }
+  .bottom-nav a { font-size: 11px; font-weight: 500; gap: 4px; color: #7d8793; }
+  .bottom-nav a svg.i { width: 24px; height: 24px; stroke-width: 1.9; }
+  .bottom-nav a.on { color: var(--ink); }
+  .bottom-nav a.on svg.i { stroke-width: 2.3; }
+  .bottom-nav a.plus { color: var(--blue); }
+  .bottom-nav a.plus i { width: 34px; height: 34px; border-radius: 50%; background: var(--blue); display: grid; place-items: center; font-style: normal; }
+  .bottom-nav a.plus svg.i { width: 20px; height: 20px; stroke-width: 2.8; color: #fff; background: none; padding: 0; margin: 0; box-shadow: none; }
+  .bottom-nav a .dot { left: 58%; top: 5px; }
+}
+@media (max-width: 760px) { .bottom-nav a.plus i { margin: -5px 0; } }

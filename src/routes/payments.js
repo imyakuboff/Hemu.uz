@@ -85,9 +85,9 @@ r.get('/plans', (req, res) => {
   const current = req.user ? pay.activePlan(req.user.id) : { plan: 'free' };
   const used = req.user ? db.get(`SELECT COUNT(*) AS n FROM listings WHERE user_id = ? AND status IN ('active', 'moderation')`, req.user.id).n : 0;
   res.json({
-    current: { ...current, name: t(req.lang, `plan.${current.plan}`), listings_used: used, listings_limit: current.plan === 'business' ? null : config.freeListingLimit },
+    current: { ...current, name: t(req.lang, `plan.${current.plan}`), listings_used: used, listings_limit: null },
     items: [
-      { id: 'free', name: t(req.lang, 'plan.free'), price: null, listings_limit: config.freeListingLimit, top_credits: 0 },
+      { id: 'free', name: t(req.lang, 'plan.free'), price: null, listings_limit: null, top_credits: 0 },
       { id: 'business', name: t(req.lang, 'plan.business'), price: priceView(config.prices.plan.business, req), listings_limit: null, top_credits: config.businessTopCredits },
     ],
     providers: pay.providers(),

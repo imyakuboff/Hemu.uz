@@ -134,7 +134,7 @@ export async function plans() {
       <p>${esc(cur.listings_limit ? `${t('active_listings')}: ${cur.listings_used} / ${cur.listings_limit}` : t('unlimited_listings'))}${cur.top_credits ? ` · TOP: ${cur.top_credits}` : ''}</p></div></div>` : ''}
     <div class="plans">
       <div class="plan"><h3>${esc(free.name)}</h3><div class="pp">0</div>
-        <ul>${li(t('listings_limit', { n: free.listings_limit }))}${li(t('send_request'))}${li(t('nav_msgs'))}</ul>
+        <ul>${li(free.listings_limit ? t('listings_limit', { n: free.listings_limit }) : t('unlimited_listings'))}${li(t('send_request'))}${li(t('nav_msgs'))}</ul>
         ${cur.plan === 'free' ? `<span class="tag green">${esc(t('current_plan'))}</span>` : ''}</div>
       <div class="plan pro"><h3>${esc(biz.name)}</h3><div class="pp">${esc(t('per_month_price', { p: biz.price.formatted }))}</div>
         <ul>${li(t('unlimited_listings'))}${li(t('top_credits', { n: biz.top_credits }))}${li(t('priority_mod'))}${li(t('analytics'))}${li(t('import'))}</ul>

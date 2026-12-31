@@ -1,0 +1,6 @@
+# Windows da ham skriptlar LF bilan qolsin (Docker va Gradle uchun)
+*.sh text eol=lf
+*.Dockerfile text eol=lf
+gradlew text eol=lf
+*.sql text eol=lf
+*.bat text eol=crlf

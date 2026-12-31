@@ -1,0 +1,10 @@
+.env
+web/storage/*
+!web/storage/.gitkeep
+android/**/build/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/key.properties
+*.jks
+realtime/yogo-realtime

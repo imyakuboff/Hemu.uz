@@ -150,6 +150,13 @@ export async function listing({ params }) {
       if (g) { Object.assign(e, g); sessionStorage.removeItem(GUEST_KEY); resume = true; }
     } catch { /* saqlanmagan */ }
   }
+  // Shahar: oxirgi e'londagi yoki profildagi (har safar qayta tanlamaslik uchun)
+  if (!id && !e.region) {
+    let last = null;
+    try { last = JSON.parse(localStorage.getItem('mx_last_place') || 'null'); } catch { /* */ }
+    if (last?.country === e.country) e.region = last.region;
+    else if (u.region && (u.country || e.country) === e.country) e.region = u.region;
+  }
   const root = findRoot(e.category) || state.cats[0];
   rentRegs = await regionsOf(e.country).catch(() => []);
   const company = u.company;
@@ -163,11 +170,11 @@ export async function listing({ params }) {
   const html = (guest ? (x) => x : (x) => accountLayout('', x))(`
   ${crumbs([[t('home'), '/'], ...(guest ? [] : [[t('dashboard'), '/dashboard']]), [id ? t('edit_title') : t('create_title')]])}
   <div data-wz-intro>
-  <div class="page-head"><h1 class="page-title">${esc(id ? t('edit_title') : t('create_title'))}</h1><p class="page-sub">${esc(t('create_sub'))}</p></div>
+  <div class="page-head"><h1 class="page-title">${esc(id ? t('edit_title') : t('create_title'))}</h1>${wizard ? '' : `<p class="page-sub">${esc(t('create_sub'))}</p>`}</div>
   ${id ? '' : `<a class="imp-banner" href="/my/import">${icon('upload')}<span><b>${esc(t('imp_banner'))}</b><small>${esc(t('imp_banner_sub'))}</small></span>${icon('chevron')}</a>`}
-  <p class="small" style="margin:-8px 0 16px"><span class="saved-badge" data-saved ${id ? '' : 'hidden'}>${esc(t('draft_saved', { t: fmtTime(e.updated_at) }))}</span><span class="muted tiny">${esc(t('autosave_note'))}</span>${e.status && e.status !== 'draft' ? ` <span class="tag ${e.status === 'active' ? 'green' : e.status === 'rejected' ? 'red' : 'orange'}">${esc(state.meta.listing_statuses.find((s) => s.value === e.status)?.label)}</span>` : ''}</p>
+  <p class="small" style="margin:-8px 0 16px" ${wizard ? 'hidden' : ''}><span class="saved-badge" data-saved ${id ? '' : 'hidden'}>${esc(t('draft_saved', { t: fmtTime(e.updated_at) }))}</span><span class="muted tiny">${esc(t('autosave_note'))}</span>${e.status && e.status !== 'draft' ? ` <span class="tag ${e.status === 'active' ? 'green' : e.status === 'rejected' ? 'red' : 'orange'}">${esc(state.meta.listing_statuses.find((s) => s.value === e.status)?.label)}</span>` : ''}</p>
   ${e.reject_reason ? `<div class="note" style="margin:0 0 16px"><div><b>${esc(t('reject_reason', { r: e.reject_reason }))}</b></div></div>` : ''}
-  ${!id && !company ? `<div class="note" style="margin:0 0 16px">${icon('user')}<div><b>${esc(t('seller_private'))}</b><p>${esc(t('private_sell_hint'))}</p></div></div>` : ''}
+  ${!id && !company && !wizard ? `<div class="note" style="margin:0 0 16px">${icon('user')}<div><b>${esc(t('seller_private'))}</b><p>${esc(t('private_sell_hint'))}</p></div></div>` : ''}
   </div>
   <form data-lf novalidate class="${wizard ? 'wz' : ''}">
     ${wizard ? `<div class="wz-head"><button type="button" class="wz-back" data-wz-back aria-label="${esc(t('wz_back'))}">${icon('arrow-left')}</button><div><small data-wz-n></small><b data-wz-t></b></div></div><div class="wz-bar"><i data-wz-bar></i></div>` : ''}
@@ -418,6 +425,7 @@ export async function listing({ params }) {
             return;
           }
           await save();
+          try { localStorage.setItem('mx_last_place', JSON.stringify({ country: form.country.value, region: form.region.value })); } catch { /* */ }
           const tier = chosenTier();
           if (isActive) { toast(t('saved'), 'ok'); go(tier ? `/my/listings?promote=${id}&tier=${tier}` : `/listing/${id}`); return; }
           try {
@@ -441,7 +449,31 @@ export async function listing({ params }) {
         const d = await api(`/models/${encodeURIComponent(brandSlug(form.brand.value))}`, { silent: true }).catch(() => null);
         box.innerHTML = d?.models?.length ? `<small class="muted tiny">${esc(t('wz_models'))}</small>${chipRow('', d.models.slice(0, 12).map((m) => m.name))}` : '';
       }, 300);
+      // Tanlangan chip ko'k bo'lib turadi
+      const markChips = () => {
+        $$('.wz-chips [data-pick]', main).forEach((c) => {
+          const target = c.closest('[data-model-chips]') ? form.model : c.closest('[data-year-chips]') ? form.year : form.brand;
+          c.classList.toggle('on', Boolean(target) && target.value.trim().toLowerCase() === c.dataset.pick.toLowerCase());
+        });
+        $$('[data-cond-v]', main).forEach((c) => c.classList.toggle('on', form.condition?.value === c.dataset.condV));
+      };
+      // Holat — select o'rniga bosiladigan tugmalar; yil — oxirgi yillar
+      const enhanceExtra = () => {
+        if (!wizard) return;
+        if (form.condition && !form.condition.dataset.wz) {
+          form.condition.dataset.wz = '1';
+          form.condition.hidden = true;
+          form.condition.insertAdjacentHTML('afterend', `<div class="wz-chips">${[...form.condition.options].filter((o) => o.value).map((o) => `<button type="button" class="chip" data-cond-v="${esc(o.value)}">${esc(o.textContent)}</button>`).join('')}</div>`);
+        }
+        if (form.year && !form.year.dataset.wz) {
+          form.year.dataset.wz = '1';
+          const y = new Date().getFullYear();
+          form.year.insertAdjacentHTML('afterend', `<div class="wz-chips" data-year-chips>${Array.from({ length: 8 }, (_, i) => `<button type="button" class="chip" data-pick="${y - i}">${y - i}</button>`).join('')}</div>`);
+        }
+        markChips();
+      };
       const enhanceSpecs = () => {
+        enhanceExtra();
         if (!wizard || !form.brand || form.brand.dataset.wz) return;
         form.brand.dataset.wz = '1';
         const list = POP_BRANDS[kind] || (deal === 'rent' ? POP_BRANDS.equipment : null);
@@ -453,11 +485,33 @@ export async function listing({ params }) {
       $('[data-specs]', main).addEventListener('click', (ev) => {
         const c = ev.target.closest('[data-pick]');
         if (!c) return;
-        const target = c.closest('[data-model-chips]') ? form.model : form.brand;
+        const target = c.closest('[data-model-chips]') ? form.model : c.closest('[data-year-chips]') ? form.year : form.brand;
         setVal(target, c.dataset.pick);
         if (target === form.brand) loadModels();
+        markChips();
       });
-      form.addEventListener('input', (ev) => { if (ev.target.name === 'brand') loadModels(); });
+      $('[data-specs]', main).addEventListener('click', (ev) => {
+        const c = ev.target.closest('[data-cond-v]');
+        if (!c) return;
+        setVal(form.condition, c.dataset.condV);
+        c.parentElement.classList.remove('err');
+        markChips();
+      });
+      // Narxlar 1 000 000 ko'rinishida (saqlashda bo'shliqlar olib tashlanadi)
+      const MONEY = new Set(['price', 'r_hour', 'r_shift', 'r_day', 'r_month', 'r_delivery_price']);
+      const fmtMoney = (el) => {
+        const raw = el.value.replace(/[^\d.,]/g, '');
+        const [int, dec] = raw.split(/[.,]/);
+        const pretty = (int || '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        const next = dec !== undefined ? `${pretty},${dec.slice(0, 2)}` : pretty;
+        if (next !== el.value) el.value = next;
+      };
+      form.addEventListener('input', (ev) => {
+        if (ev.target.name === 'brand') loadModels();
+        if (MONEY.has(ev.target.name)) fmtMoney(ev.target);
+        if (['brand', 'model', 'year'].includes(ev.target.name)) markChips();
+      });
+      for (const nm of MONEY) if (form[nm]?.value) fmtMoney(form[nm]);
 
       // ---------- Qadamlar ----------
       if (!wizard) return;
@@ -465,6 +519,15 @@ export async function listing({ params }) {
       let step = 1;
       // Nom 5-qadamda (oxirida) ko'rsatiladi — marka/modeldan avtomatik to'ldiriladi
       $('[data-wz-last]', main).prepend($('[data-title-wrap]', main));
+      // Sotuv / Ijara — birinchi savol (toifadan oldin)
+      $('[data-wstep="1"] h3', main).after($('[data-deal-wrap]', main));
+      // Tugallanmagan qoralama bo'lsa — davom ettirish taklifi
+      if (state.user) {
+        api('/my/listings?status=draft&per_page=1', { silent: true }).then((r) => {
+          const d = r?.items?.[0];
+          if (d) $('[data-wz-intro]', main).insertAdjacentHTML('afterbegin', `<a class="wz-draft" href="/create/${d.id}">${icon('file')}<span><b>${esc(t('wz_draft'))}</b><small>${esc(d.title || t('no_title'))}</small></span>${icon('chevron')}</a>`);
+        }).catch(() => {});
+      }
       const showStep = (n) => {
         step = n;
         $$('[data-wstep]', main).forEach((b) => { b.hidden = Number(b.dataset.wstep) !== n; });
@@ -478,8 +541,8 @@ export async function listing({ params }) {
       showStep(resume ? 3 : 1);
       const need = (names) => {
         const bad = names.map((nm) => form[nm]).filter((el) => el && !String(el.value).trim());
-        bad.forEach((el) => el.classList.add('err'));
-        if (bad.length) { toast(t('wz_fill')); bad[0].focus(); }
+        bad.forEach((el) => (el.hidden ? el.nextElementSibling : el)?.classList.add('err'));
+        if (bad.length) { toast(t('wz_fill')); (bad[0].hidden ? bad[0].nextElementSibling : bad[0])?.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (!bad[0].hidden) bad[0].focus(); }
         return !bad.length;
       };
       const autoTitle = () => {

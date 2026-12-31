@@ -1951,3 +1951,12 @@ body.is-home { background: var(--card); }
 @media (max-width: 760px) { .wz-cat b { max-width: 70%; } .wz-cat img { width: 56%; max-height: 46%; } }
 @media (max-width: 760px) { .wz-cat { min-height: 112px; } }
 .wz-chips .chip.on, .wz-chips .chip:hover { border-color: var(--blue); color: var(--blue); }
+.rates-grid .rate { align-content: start; }
+.wz-chips .chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.wz-chips.err { outline: 2px solid var(--red); outline-offset: 4px; border-radius: 8px; }
+.wz-draft { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin: 0 0 14px; border-radius: 12px; background: #eaf2fb; border: 1px solid #d6e5f7; color: var(--ink); }
+.wz-draft > svg.i:first-child { color: var(--blue); width: 22px; height: 22px; flex: none; }
+.wz-draft b { display: block; font-size: 14px; }
+.wz-draft small { display: block; font-size: 12px; color: var(--muted); }
+.wz-draft > svg.i:last-child { margin-inline-start: auto; color: var(--blue); }
+.wz [data-deal-wrap] { margin: 0 0 16px; }

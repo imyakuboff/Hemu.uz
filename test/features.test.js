@@ -885,3 +885,28 @@ test("ustalar uchun bugungi buyurtmalar: hudud, mos yo'nalish, taklif soni", asy
   const own = await api('GET', '/api/v1/me/work?scope=all', { token: client });
   assert.ok(!own.body.items.some((x) => x.id === rq.body.id));
 });
+
+test("e'lon nusxasi: barcha maydonlar va rasmlar bilan yangi qoralama, begona e'lonni nusxalab bo'lmaydi", async () => {
+  const owner = await login('+998901117711');
+  const cr = await api('POST', '/api/v1/listings', { token: owner.token, body: { category: 'special', subcategory: 'excavators', deal_type: 'sale', title: 'JCB 3CX 2019', brand: 'JCB', model: '3CX', year: 2019, condition: 'used', price: 450000000, currency: 'UZS', country: 'UZ', region: 'tashkent' } });
+  assert.equal(cr.status, 201, JSON.stringify(cr.body));
+  const fd = new FormData();
+  fd.append('files', new Blob([PNG], { type: 'image/png' }), 'a.png');
+  const ph = await api('POST', `/api/v1/listings/${cr.body.id}/photos`, { token: owner.token, form: fd });
+  assert.equal(ph.status, 201, JSON.stringify(ph.body));
+  const cp = await api('POST', `/api/v1/listings/${cr.body.id}/copy`, { token: owner.token });
+  assert.equal(cp.status, 201, JSON.stringify(cp.body));
+  assert.notEqual(cp.body.id, cr.body.id);
+  const row = db.get('SELECT * FROM listings WHERE id = ?', cp.body.id);
+  assert.equal(row.status, 'draft');
+  assert.equal(row.brand, 'JCB');
+  assert.equal(row.model, '3CX');
+  assert.equal(row.price, 450000000);
+  const p1 = db.all('SELECT path FROM listing_photos WHERE listing_id = ?', cr.body.id).map((x) => x.path);
+  const p2 = db.all('SELECT path FROM listing_photos WHERE listing_id = ?', cp.body.id).map((x) => x.path);
+  assert.equal(p2.length, p1.length);
+  assert.ok(p2.every((x) => !p1.includes(x)), 'rasm fayllari alohida nusxalanishi kerak');
+  assert.ok(p2.every((x) => fs.existsSync(path.join(process.env.UPLOAD_DIR, x))));
+  const stranger = await login('+998901117722');
+  assert.equal((await api('POST', `/api/v1/listings/${cr.body.id}/copy`, { token: stranger.token })).status, 403);
+});

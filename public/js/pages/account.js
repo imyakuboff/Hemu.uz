@@ -63,6 +63,7 @@ export async function myListings({ query }) {
     if (l.status === 'active') acts.push(`<button class="btn btn-soft btn-sm promo-act" data-promo-join="${l.id}">${l.promo ? `${esc(l.promo.emoji || '')} −${l.promo.pct}%` : `% ${esc(t('promo_short'))}`}</button>`);
     if (['draft', 'rejected', 'archived'].includes(l.status)) acts.push(`<button class="btn btn-soft btn-sm" data-act="publish" data-id="${l.id}">${esc(t('publish_short'))}</button>`);
     acts.push(`<a class="btn btn-soft btn-sm" href="/listing/${l.id}">${esc(t('details'))}</a>`);
+    acts.push(`<button class="btn btn-soft btn-sm" data-act="copy" data-id="${l.id}" title="${esc(t('copy_hint'))}">${icon('layers')} ${esc(t('copy_listing'))}</button>`);
     if (l.status === 'active') acts.push(`<button class="btn btn-ghost btn-sm" data-act="sold" data-id="${l.id}">${esc(t('mark_sold'))}</button>`);
     if (['active', 'moderation', 'draft', 'rejected'].includes(l.status)) acts.push(`<button class="btn btn-ghost btn-sm" data-act="archive" data-id="${l.id}">${esc(t('archive'))}</button>`);
     if (['active', 'sold', 'archived'].includes(l.status)) acts.push(`<button class="btn btn-soft btn-sm" data-stats="${l.id}">${icon('chart')} ${esc(t('stats'))}</button>`);
@@ -126,6 +127,11 @@ export async function myListings({ query }) {
         } else if (act === 'delete') {
           if (!(await confirmBox(t('confirm_delete')))) return;
           await api(`/listings/${id}`, { method: 'DELETE' });
+        } else if (act === 'copy') {
+          const r = await api(`/listings/${id}/copy`, { method: 'POST' });
+          toast(t('copy_done'), 'ok');
+          go(`/create/${r.id}`);
+          return;
         } else if (act === 'publish') {
           try {
             const r = await api(`/listings/${id}/publish`, { method: 'POST', body: { accept_rules: true } });

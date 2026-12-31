@@ -508,6 +508,38 @@ r.delete('/listings/:id', requireAuth, (req, res) => {
   res.json({ ok: true, status: 'deleted' });
 });
 
+// O'xshash e'lon: nusxa olish — barcha maydonlar va rasmlar bilan yangi qoralama (sotuvchi faqat farqini o'zgartiradi)
+const COPY_SKIP = new Set(['id', 'status', 'reject_reason', 'views', 'search_text', 'published_at', 'bumped_at', 'expires_at', 'created_at', 'updated_at',
+  'promoted_until', 'tier', 'tier_until', 'share_count', 'share_until', 'external_id', 'feed_id', 'feed_archived', 'highlighted_until', 'deleted_at', 'demo', 'serial_number']);
+r.post('/listings/:id/copy', requireAuth, rateLimit({ name: 'create', windowMs: 3600000, max: 300, key: (req) => req.user.id, internalOk: true }), (req, res) => {
+  const l = loadListing(req.params.id);
+  if (!canManage(req, l)) forbidden();
+  const row = Object.fromEntries(Object.entries(l).filter(([k]) => !COPY_SKIP.has(k)));
+  const id = db.insert('listings', { ...row, user_id: l.user_id, status: 'draft' });
+  // Rasmlar diskda ham nusxalanadi: asl e'lon o'chirilsa, nusxadagi rasmlar qoladi
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const crypto = require('node:crypto');
+  const images = require('../lib/images');
+  const dup = (rel) => {
+    const src = path.join(config.uploadDir, rel);
+    if (!src.startsWith(config.uploadDir) || !fs.existsSync(src)) return null;
+    const ext = rel.match(/(-o\.webp|\.[a-z0-9]+)$/i)?.[1] || '.jpg';
+    const next = path.join(path.dirname(rel), `${crypto.randomBytes(12).toString('hex')}${ext}`);
+    fs.copyFileSync(src, path.join(config.uploadDir, next));
+    const t0 = images.thumbOf(rel);
+    const t1 = images.thumbOf(next);
+    if (t0 && t1 && fs.existsSync(path.join(config.uploadDir, t0))) fs.copyFileSync(path.join(config.uploadDir, t0), path.join(config.uploadDir, t1));
+    return next;
+  };
+  for (const ph of db.all('SELECT path, sort FROM listing_photos WHERE listing_id = ? ORDER BY sort, id', l.id)) {
+    const np = /^https?:/.test(ph.path) ? ph.path : dup(ph.path);
+    if (np) db.insert('listing_photos', { listing_id: id, path: np, sort: ph.sort });
+  }
+  db.run('UPDATE listings SET search_text = ? WHERE id = ?', L.buildSearchText(db.get('SELECT * FROM listings WHERE id = ?', id)), id);
+  res.status(201).json(L.detail(loadListing(id), ctx(req)));
+});
+
 // O'chirilgan e'lonni tiklash — arxivga qaytadi, keyin "Опубликовать"
 r.post('/listings/:id/restore', requireAuth, (req, res) => {
   const l = loadListing(req.params.id);

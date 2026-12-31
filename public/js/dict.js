@@ -1548,6 +1548,11 @@ wz_fill|Belgilangan maydonlarni to'ldiring|Заполните отмеченны
 wz_need_photo|Kamida bitta rasm qo'shing|Добавьте хотя бы одно фото|Add at least one photo|Кемінде бір фото қосыңыз|Жок дегенде бир сүрөт кошуңуз|Ақаллан як акс илова кунед|Iň azyndan bir surat goşuň|Ən azı bir şəkil əlavə edin|حداقل یک عکس اضافه کنید|لږ تر لږه یو انځور ور اضافه کړئ
 wz_popular|Ommabop markalar|Популярные марки|Popular brands|Танымал маркалар|Популярдуу маркалар|Маркаҳои маъмул|Meşhur markalar|Populyar markalar|برندهای محبوب|مشهورې مارکې
 wz_models|Modellar|Модели|Models|Модельдер|Моделдер|Моделҳо|Modeller|Modellər|مدل‌ها|ماډلونه
+copy_listing|Nusxa olish|Копировать|Copy|Көшіру|Көчүрүү|Нусха гирифтан|Göçürmek|Kopyala|کپی|کاپي
+copy_hint|O'xshash e'lon: barcha maydonlar va rasmlar bilan nusxa|Похожее объявление: копия со всеми полями и фото|Similar listing: a copy with all fields and photos|Ұқсас хабарландыру: барлық өріс пен фотосымен көшірме|Окшош жарнама: бардык талаалар жана сүрөттөр менен көчүрмө|Эълони монанд: нусха бо ҳамаи майдонҳо ва аксҳо|Meňzeş bildiriş: ähli meýdançalar we suratlar bilen göçürme|Oxşar elan: bütün sahələr və şəkillərlə surət|آگهی مشابه: کپی با همه فیلدها و عکس‌ها|ورته اعلان: د ټولو ساحو او انځورونو سره کاپي
+copy_done|Nusxa tayyor — farqini o'zgartirib, e'lon qiling|Копия готова — измените отличия и опубликуйте|Copy ready — change what differs and publish|Көшірме дайын — айырмасын өзгертіп, жариялаңыз|Көчүрмө даяр — айырмасын өзгөртүп, жарыялаңыз|Нусха тайёр — фарқро иваз карда, нашр кунед|Göçürme taýýar — tapawudyny üýtgedip, çap ediň|Surət hazırdır — fərqi dəyişib dərc edin|کپی آماده است — تفاوت‌ها را تغییر دهید و منتشر کنید|کاپي چمتو ده — توپیر بدل کړئ او خپور یې کړئ
+wz_draft|Tugallanmagan e'lonni davom ettirish|Продолжить незаконченное объявление|Continue your unfinished listing|Аяқталмаған хабарландыруды жалғастыру|Бүтпөгөн жарнаманы улантуу|Идомаи эълони нотамом|Tamamlanmadyk bildirişi dowam etmek|Tamamlanmamış elanı davam et|ادامه آگهی ناتمام|نیمګړی اعلان دوام ورکړئ
+no_title|Nomsiz e'lon|Без названия|Untitled|Атауы жоқ|Аталышы жок|Бе ном|Atsyz|Adsız|بدون عنوان|بې نومه
 `;
 
 export const LANGS = ['uz', 'ru', 'en', 'kk', 'ky', 'tg', 'tk', 'az', 'prs', 'ps'];

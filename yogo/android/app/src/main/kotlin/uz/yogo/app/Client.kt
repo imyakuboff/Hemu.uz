@@ -18,8 +18,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -68,73 +71,86 @@ private var again: Order? = null
 }
 
 /** Pastki oyna: xarita ustida turadi */
-@Composable fun Panel(m: Modifier = Modifier, footer: (@Composable ColumnScope.() -> Unit)? = null, header: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Surface(m.fillMaxWidth(), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), C.page, C.ink, shadowElevation = 12.dp) {
+@Composable fun Panel(m: Modifier = Modifier, footer: (@Composable ColumnScope.() -> Unit)? = null, header: (@Composable ColumnScope.() -> Unit)? = null, white: Boolean = false, content: @Composable ColumnScope.() -> Unit) = Surface(m.fillMaxWidth(), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), if (white) C.card else C.page, C.ink, shadowElevation = 12.dp) {
     Column(Modifier.imePadding()) {
         header?.invoke(this)
-        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).then(if (footer == null) Modifier.navigationBarsPadding() else Modifier).padding(10.dp), Arrangement.spacedBy(8.dp), content = content)
-        if (footer != null) Column(Modifier.background(C.card).navigationBarsPadding().padding(12.dp), Arrangement.spacedBy(10.dp), content = footer)
+        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).then(if (footer == null) Modifier.navigationBarsPadding() else Modifier).padding(vertical = if (white) 12.dp else 0.dp, horizontal = if (white) 14.dp else 0.dp), Arrangement.spacedBy(8.dp), content = content)
+        if (footer != null) Column(Modifier.padding(top = 8.dp).background(C.card, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp), content = footer)
     }
 }
 
 @Composable private fun ClientHome(nav: Nav, order: MutableState<Order>, extra: MutableState<Extra>) {
     var o by order; var x by extra; val scope = rememberCoroutineScope(); val simple = App.me?.b("simple_mode") == true
-    var search by remember { mutableStateOf<String?>(null) }; var onMap by remember { mutableStateOf<String?>(null) }; var menu by remember { mutableStateOf(false) }; var more by remember { mutableStateOf(false) }; var time by remember { mutableStateOf(false) }; var details by remember { mutableStateOf(false) }
+    var search by remember { mutableStateOf<String?>(null) }; var back2 by remember { mutableStateOf(false) }; var onMap by remember { mutableStateOf<String?>(null) }; var menu by remember { mutableStateOf(false) }; var more by remember { mutableStateOf(false) }; var time by remember { mutableStateOf(false) }; var details by remember { mutableStateOf(false) }
     var q by remember { mutableStateOf<JSONObject?>(null) }; var err by remember { mutableStateOf("") }; var cls by remember { mutableLongStateOf(0) }; var wish by remember { mutableStateOf("") }; var pay by remember { mutableStateOf("cash") }; var busy by remember { mutableStateOf(false) }
-    var cars by remember { mutableStateOf(emptyList<Pin>()) }; var active by remember { mutableStateOf(emptyList<JSONObject>()) }; var payOpen by remember { mutableStateOf(false) }; var near by remember { mutableStateOf(emptyList<P>()) }; var saved by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var cars by remember { mutableStateOf(emptyList<JSONObject>()) }; var active by remember { mutableStateOf(emptyList<JSONObject>()) }; var payOpen by remember { mutableStateOf(false) }; var near by remember { mutableStateOf(emptyList<P>()) }; var saved by remember { mutableStateOf(emptyList<JSONObject>()) }
     LaunchedEffect(App.logged) { quiet { near = App.get("/places/suggest?q=" + (o.from?.let { "&lat=${it.lat}&lng=${it.lng}" } ?: "")).rows().take(4).map { P(it.s("title"), it.optDouble("lat"), it.optDouble("lng")) }; if (App.logged) saved = App.get("/me/places").rows() } }
     LaunchedEffect(Unit) { again?.let { o = it; again = null }; if (o.from == null) hereIfAllowed { la, ln -> scope.act { val p = reverse(la, ln); if (o.from == null) o = o.copy(from = p) } } }
     LaunchedEffect(App.logged) { if (App.logged) while (true) { quiet { active = App.get("/rides/active").rows() }; delay(15000) } else active = emptyList() }
     LaunchedEffect(o, App.logged) { q = null; err = ""; if (!o.ready) return@LaunchedEffect; delay(150)
         try { val r = quote(o); q = r; val l = r.list("classes"); if (l.none { it.l("class_id") == cls }) cls = (l.firstOrNull { it.s("code") == wish } ?: l.first()).l("class_id") } catch (e: ApiException) { err = e.message ?: "" } }
+    /** Eng yaqin bo'sh mashina necha daqiqada keladi (taxminan); mashina bo'lmasa null */
+    fun eta(code: String? = null): Int? = o.from?.let { a -> cars.filter { !it.isNull("lat") && if (o.service == "delivery") it.s("kind") == "courier" else it.s("kind") != "courier" && (code == null || it.s("code") == code) }.minOfOrNull { mins(a, P("", it.optDouble("lat"), it.optDouble("lng"))) } }
     fun set(k: String, p: P) { o = when { k == "from" -> o.copy(from = p); k == "to" -> o.copy(to = p); k == "add" -> o.copy(stops = o.stops + p); else -> o.copy(stops = o.stops.mapIndexed { i, s -> if (i == k.toInt()) p else s }) } }
-    search?.let { k -> BackHandler { search = null }; return PlaceSearch(T(when (k) { "from" -> "Qayerdan"; "to" -> "Qayerga"; else -> "To‘xtash joyi" }), o.from, { search = null }, { onMap = k; search = null }) { set(k, it); search = null } }
+    search?.let { k -> BackHandler { search = null; back2 = false }; return PlaceSearch(T(when (k) { "from" -> "Qayerdan"; "to" -> "Qayerga"; else -> "To‘xtash joyi" }), o.from, { search = null }, { onMap = k; search = null }, if (k == "to") o.from else null, { back2 = true; search = "from" }) { set(k, it); search = if (k == "from" && o.to == null && back2) "to" else null; back2 = false } }
     if (onMap != null) BackHandler { onMap = null }
     val rent = o.service == "rental"; val sel = q?.list("classes")?.let { l -> l.firstOrNull { it.l("class_id") == cls } ?: l.first() }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
-            val pins = cars + listOfNotNull(o.from?.let { Pin(it.lat, it.lng, "a", label = it.title, sub = if (q == null) T("Shu yerdan olib ketamiz") else "") }, o.to?.takeIf { !rent }?.let { Pin(it.lat, it.lng, "b", label = q?.let { z -> "${z.i("min")} ${T("daqiqa")}" } ?: it.title, sub = q?.let { z -> "${z.optDouble("km")} ${T("km")}" } ?: "") }) + o.stops.map { Pin(it.lat, it.lng, "a") }
-            OsmMap(Modifier.fillMaxSize(), pins, q?.line("line").orEmpty(), listOf(o.from, o.to, q?.s("quote_id")).takeIf { o.from != null || o.to != null },
+            val near1 = eta(); val home = q == null; val bub = { m: Int? -> T("Shu yerdan olib ketamiz") + if (m != null) " • $m ${T("daqiqa")}" else "" }
+            val pins = cars.mapNotNull { carPin(it) } + o.stops.map { Pin(it.lat, it.lng, "a") } + listOfNotNull(
+                o.to?.takeIf { !rent }?.let { Pin(it.lat, it.lng, "b", label = q?.let { z -> T("{n} da yetib borasiz").replace("{n}", hm2(z.i("min") + (near1 ?: 0), o.at)) } ?: it.title) },
+                o.from?.let { if (home) Pin(it.lat, it.lng, "here", label = it.title, sub = bub(near1)) else if (near1 != null && o.at == null) Pin(it.lat, it.lng, "a", label = "$near1 ${T("daqiqa")}", sub = T("Yetib keladi")) else Pin(it.lat, it.lng, "a", label = it.title) })
+            OsmMap(Modifier.fillMaxSize(), pins, q?.line("line").orEmpty(), fit = listOf(o.from, o.to, q?.s("quote_id")).takeIf { o.from != null || o.to != null },
+                onPin = { p -> if (p.kind == "here" || p.kind == "a") search = "from" else if (p.kind == "b") search = "to" },
                 onTap = { la, ln -> val k = onMap ?: if (o.from == null) "from" else if (o.to == null && !rent) "to" else null; if (k != null) { onMap = null; scope.act { set(k, reverse(la, ln)) } } },
-                onCenter = { la, ln -> scope.act { quiet { cars = App.get("/cars?lat=$la&lng=$ln").rows().mapNotNull { carPin(it) } } } })
+                onCenter = { la, ln -> scope.act { quiet { cars = App.get("/cars?lat=$la&lng=$ln").rows() } } })
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                if (q == null) IcoBtn("list", T("Menyu"), dot = (App.me?.i("unread") ?: 0) > 0) { menu = true } else IcoBtn("back", T("Orqaga")) { o = o.copy(to = null, stops = emptyList(), service = "taxi") }
+                if (q == null) IcoBtn("menu", T("Menyu"), dot = (App.me?.i("unread") ?: 0) > 0) { menu = true } else Spacer(Modifier.size(48.dp))
                 if (onMap != null) Txt(T("Xaritadan tanlash"), Modifier.background(C.navy, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 12.dp), color = Color.White)
-                if (App.logged && App.on("cashback")) Column(Modifier.clip(RoundedCornerShape(12.dp)).background(C.hero).clickable { nav.go("wallet") }.padding(horizontal = 14.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) { Txt("${App.me!!.l("bonus")}", w = FontWeight.Bold, color = Color.White); Txt(T("Bonus"), size = 11.sp, color = Color.White) } }
+                if (App.logged && App.on("cashback") && q == null) Column(Modifier.clip(RoundedCornerShape(12.dp)).background(C.chip).clickable { nav.go("wallet") }.padding(horizontal = 11.dp, vertical = 6.dp), Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) { Row(verticalAlignment = Alignment.CenterVertically) { Txt("${App.me!!.l("bonus")}", w = FontWeight.SemiBold, color = Color.White); Spacer(Modifier.width(5.dp)); Box(Modifier.size(20.dp).background(Color.White, CircleShape), Alignment.Center) { Txt("Y", size = 13.sp, w = FontWeight.Bold, color = C.blue) } }; Txt(T("Bonuslar"), size = 12.sp, color = Color.White) }
+            }
+            if (q != null) IcoBtn("back", T("Orqaga"), Modifier.align(Alignment.BottomStart).padding(14.dp)) { o = o.copy(to = null, stops = emptyList(), service = "taxi") }
             val here = rememberHere(); IcoBtn("gps", T("Mening joyim"), Modifier.align(Alignment.BottomEnd).padding(14.dp)) { here { la, ln -> scope.act { set("from", reverse(la, ln)) } } }
         }
-        if (onMap == null) Panel(Modifier.heightIn(max = 540.dp), if (sel == null) null else ({ Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Square("wallet", T(PAY.getValue(pay))) { payOpen = true }
-            Btn("${T("Buyurtma berish")}  ${som(sel.l("total"))}", Modifier.weight(1f), enabled = !busy) { if (!App.logged) nav.go("login") else { busy = true; val c = sel; val it = q!!; scope.act({ busy = false }) {
+        if (onMap == null) Panel(Modifier.heightIn(max = if (q == null) 380.dp else 500.dp), white = o.to == null && !rent, footer = if (sel == null) null else ({ Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Bare(if (pay == "cash") "money" else "purse", T(PAY.getValue(pay)), if (pay == "cash") Color(0xFF35B46A) else C.blue) { payOpen = true }
+            Btn(T("Buyurtma berish"), Modifier.weight(1f).heightIn(min = 56.dp), enabled = !busy) { if (!App.logged) nav.go("login") else { busy = true; val c = sel; val it = q!!; scope.act({ busy = false }) {
                     val b = o.json(rentalOf(o, c)).put("quote_id", c.s("quote_id").ifEmpty { it.s("quote_id") }).put("class_id", c.l("class_id")).put("pay", pay).put("comment", x.comment).put("rider_name", x.riderName).put("rider_phone", x.riderPhone).put("receiver_name", x.recName).put("receiver_phone", x.recPhone).put("leave_door", x.leaveDoor).put("use_bonus", x.bonus).put("source", "app")
                     if (x.change > 0 && pay == "cash") b.put("change_from", x.change); val ride = App.post("/rides", b) as JSONObject; o = Order(from = o.from); x = Extra(); nav.go("ride/${ride.l("id")}") } } }
-            if (!simple) Square("gear", T("Qo‘shimcha"), o.options.size + listOf(x.comment, o.promo, x.riderPhone).count { s -> s.isNotEmpty() }) { more = true }
+            if (!simple) Bare("gear", T("Qo‘shimcha"), n = o.options.size + listOf(x.comment, o.promo, x.riderPhone).count { s -> s.isNotEmpty() }) { more = true }
         } })) {
             active.firstOrNull()?.let { r -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.hero).clickable { nav.go("ride/${r.l("id")}") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Txt(r.point("to")?.title ?: r.point("from")!!.title, Modifier.weight(1f), w = FontWeight.SemiBold, color = Color.White, max = 1); statusTag(r.s("status")) } }
-            if (!simple) Chips { listOf("taxi" to "Taksi", "delivery" to "Yetkazish", "intercity" to "Shaharlararo", "rental" to "Ijara").filter { it.first == "taxi" || App.on(it.first) }.forEach { (k, n) -> Chip(T(n), o.service == k) { o = o.copy(service = k, stops = if (k == "taxi" || k == "delivery") o.stops else emptyList()); cls = 0 } } }
-            if (o.to == null && !rent) WhereTo { search = "to" }
-            Card(pad = 4.dp, gap = 0.dp) {
-                AddrRow(o.from?.title, T("Qayerdan"), false) { search = "from" }
-                o.stops.forEachIndexed { i, s -> HorizontalDivider(Modifier.padding(start = 48.dp), color = C.line); AddrRow(s.title, "", false, "x", T("O‘chirish"), { o = o.copy(stops = o.stops.filterIndexed { j, _ -> j != i }) }) { search = "$i" } }
-                if (o.to != null && !rent) { HorizontalDivider(Modifier.padding(start = 48.dp), color = C.line); AddrRow(o.to?.title, T("Qayerga"), true, if (!simple && o.stops.size < 4 && o.service != "intercity") "plus" else null, T("To‘xtash joyi"), { search = "add" }) { search = "to" } }
+            val svc = listOf("delivery" to "Yetkazish", "intercity" to "Shaharlararo", "rental" to "Ijara").filter { App.on(it.first) }
+            if (o.service != "taxi" && q == null) Row(Modifier.fillMaxWidth().padding(horizontal = if (rent || o.to != null) 14.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) { H(T(svc.firstOrNull { it.first == o.service }?.second ?: "Taksi"), Modifier.weight(1f), 19.sp); IcoBtn("x", T("Taksi"), bg = C.soft) { o = o.copy(service = "taxi"); cls = 0 } }
+            val top = Modifier.clip(RoundedCornerShape(20.dp))
+            if (o.to == null && !rent) { WhereTo { search = "to" }; if (o.from == null) Column(top.background(C.soft)) { AddrRow(null, T("Qayerdan"), false) { search = "from" } } }
+            else Card(pad = 0.dp, gap = 0.dp) {
+                AddrRow(o.from?.title, T("Qayerdan"), false, { if (!simple && o.from != null) Soft(T("Izoh")) { more = true } }) { search = "from" }
+                o.stops.forEachIndexed { i, x -> Div(); AddrRow(x.title, "", false, { SoftIco("x", T("O‘chirish")) { o = o.copy(stops = o.stops.filterIndexed { j, _ -> j != i }) } }) { search = "$i" } }
+                if (o.to != null && !rent) { Div(); AddrRow(o.to?.title, T("Qayerga"), true, { val t = o.to!!; if (!simple) { val kept = saved.any { it.s("title") == t.title }
+                    SoftIco(if (kept) "check" else "star", T("Manzilni saqlash")) { if (!App.logged) nav.go("login") else if (!kept) scope.act { App.post("/me/places", t.json().put("kind", "other")); saved = App.get("/me/places").rows(); App.toast = T("Saqlandi") } }
+                    if (o.stops.size < 4 && o.service != "intercity") { Spacer(Modifier.width(6.dp)); SoftIco("plus", T("To‘xtash joyi")) { search = "add" } } } }, q?.let { "~${it.i("min")} ${T("daqiqa")}" }.orEmpty()) { search = "to" } }
             }
             if (rent) Chips { App.config!!.list("rentals").distinctBy { it.i("hours") }.forEach { r -> Chip("${r.i("hours")} ${T("soat")}, ${r.i("km")} ${T("km")}", o.hours == r.i("hours")) { o = o.copy(hours = r.i("hours")) } } }
             if (o.service == "delivery") Card { Segment(listOf("small" to "Kichik", "medium" to "O‘rta", "big" to "Katta"), o.size) { o = o.copy(size = it) }
                 if (o.ready) { Field(x.recName, T("Qabul qiluvchi")) { x = x.copy(recName = it.take(80)) }; Field(x.recPhone, T("Telefoni"), type = KeyboardType.Phone) { x = x.copy(recPhone = it) }; if (App.on("leave_door")) Toggle(T("Eshik oldiga qoldirish"), x.leaveDoor) { x = x.copy(leaveDoor = it) } } }
             if (err.isNotEmpty()) Card { Txt(err, color = C.red) }
             if (o.ready && q == null && err.isEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth(), C.blue, C.line)
-            if (!o.ready && !rent) { if (!simple) Chips { listOf("home" to "Uy", "work" to "Ish").forEach { (k, n) -> val p = saved.firstOrNull { it.s("kind") == k }; Chip((if (p == null) "+ " else "") + T(n)) { if (p != null) set("to", P(p.s("title"), p.optDouble("lat"), p.optDouble("lng"))) else nav.go("me") } }; Chip("+ " + T("Boshqa manzil")) { search = "to" } }
-                if (App.on("phrase") && !simple) Card(pad = 8.dp) { Phrase { r -> wish = r.s("class"); if (wish.isNotEmpty()) cls = 0
-                    o = o.copy(from = r.point("from") ?: o.from, to = r.point("to") ?: o.to, at = r.s("at").takeIf { it.isNotEmpty() }?.let(::parseTime), options = r.optJSONArray("options")?.let { a -> (0 until a.length()).map(a::getString).toSet() } ?: emptySet()) } }
-                if (near.isNotEmpty()) Card(gap = 2.dp) { near.forEach { p -> Place("pin", p.title) { set("to", p) } } } }
-            if (sel != null) { val z = q!!; if (App.on("scheduled") && !simple) Chips { Chip(T("Hozir"), o.at == null) { o = o.copy(at = null) }; Chip(o.at?.let(::local) ?: T("Vaqtni tanlash"), o.at != null) { time = true } }
-                Card(pad = 8.dp) { Chips { (if (simple) listOf(sel) else z.list("classes")).forEach { k -> ClassCard(if (k.s("kind") == "courier") o.size else k.s("code"), App.name(k.o("name")!!), som(k.l("total")), if (k.l("discount") > 0) k.l("price") else 0, k === sel) { cls = k.l("class_id") } } }
+            if (o.to == null && !rent) { if (!simple) Chips { listOf("home" to "Uy", "work" to "Ish").forEach { (k, n) -> val p = saved.firstOrNull { it.s("kind") == k }; Chip((if (p == null) "+  " else "") + T(n)) { if (p != null) set("to", P(p.s("title"), p.optDouble("lat"), p.optDouble("lng"))) else nav.go("me") } }; Chip("+  " + T("Boshqa manzil")) { search = "to" } }
+                (saved.filter { it.s("kind") == "other" }.map { P(it.s("title"), it.optDouble("lat"), it.optDouble("lng")) } + near).distinctBy { it.title }.take(5).forEach { p -> Row(Modifier.fillMaxWidth().clickable { set("to", p) }.padding(vertical = 7.dp, horizontal = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico("spot", 24.dp, if (C.dark) C.muted else Color(0xFFC9CCD2)); Txt(p.title, Modifier.weight(1f), 16.sp, max = 1); o.from?.let { a -> Muted("~${mins(a, p)} ${T("daqiqa")}", size = 14.sp) } } }
+                if (App.on("phrase") && !simple) Phrase { r -> wish = r.s("class"); if (wish.isNotEmpty()) cls = 0
+                    o = o.copy(from = r.point("from") ?: o.from, to = r.point("to") ?: o.to, at = r.s("at").takeIf { it.isNotEmpty() }?.let(::parseTime), options = r.optJSONArray("options")?.let { a -> (0 until a.length()).map(a::getString).toSet() } ?: emptySet()) }
+                if (!simple && o.service == "taxi" && svc.isNotEmpty()) Chips { svc.forEach { (k, n) -> Chip(T(n)) { o = o.copy(service = k, stops = emptyList()); cls = 0 } } } }
+            if (sel != null) { val z = q!!; if (App.on("scheduled") && !simple) Chips(Modifier.padding(horizontal = 10.dp)) { Chip(T("Hozir"), o.at == null) { o = o.copy(at = null) }; Chip(o.at?.let(::local) ?: T("Vaqtni tanlash"), o.at != null) { time = true } }
+                Card(pad = 10.dp) { Chips { (if (simple) listOf(sel) else z.list("classes")).forEach { k -> ClassCard(if (k.s("kind") == "courier") o.size else k.s("code"), App.name(k.o("name")!!), som(k.l("total")), if (k.l("discount") > 0) k.l("price") else 0, k === sel, if (o.at == null && !rent) eta(k.s("code").takeIf { o.service != "delivery" }) else null, z.optDouble("surge", 1.0)) { cls = k.l("class_id") } } }
                     if (!simple) { Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { details = !details }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) { Muted((if (sel.s("kind") == "courier") T("Narx") else "${sel.i("seats")} ${T("kishi")}") + if (z.b("exact") || rent) "" else " · " + T("Yo‘l bo‘ylab taxminiy masofa"), Modifier.weight(1f)); Txt(if (details) "−" else "+", size = 20.sp, color = C.muted) }
                         if (details) Column(Modifier.padding(horizontal = 8.dp)) { val a = sel.optJSONArray("lines"); for (i in 0 until (a?.length() ?: 0)) { val v = a!!.getJSONArray(i); KV(lineName(v.getString(0)), som(v.getLong(1))) }; if (sel.l("discount") > 0) KV(T("Chegirma"), "−" + som(sel.l("discount"))) } } } }
         }
     }
     if (payOpen) Sheet(T("To‘lov usuli"), { payOpen = false }) { val m = App.me?.l("money") ?: 0
-        MenuRow("wallet", T("Naqd"), if (pay == "cash") "✓" else "") { pay = "cash"; payOpen = false }
-        if (App.logged) MenuRow("wallet", T("Hamyon"), som(m) + if (pay == "wallet") " ✓" else "") { if (m >= (sel?.l("total") ?: 0)) { pay = "wallet"; payOpen = false } else App.toast = T("Hisob") + ": " + som(m) }
+        MenuRow("money", T("Naqd"), if (pay == "cash") "✓" else "") { pay = "cash"; payOpen = false }
+        if (App.logged) MenuRow("purse", T("Hamyon"), som(m) + if (pay == "wallet") " ✓" else "") { if (m >= (sel?.l("total") ?: 0)) { pay = "wallet"; payOpen = false } else App.toast = T("Hisob") + ": " + som(m) }
         if (App.logged && App.on("companies")) MenuRow("box", T("Kompaniya"), if (pay == "company") "✓" else "") { pay = "company"; payOpen = false } }
     if (menu) Menu(nav) { menu = false }
     if (more) MoreSheet(o, x, { more = false }) { a, b -> o = a; x = b; more = false }
@@ -151,16 +167,29 @@ private suspend fun quote(o: Order): JSONObject {
 private fun parseTime(s: String): Date? = runCatching { Date.from(java.time.OffsetDateTime.parse(s).toInstant()) }.getOrNull() ?: runCatching { Date.from(java.time.LocalDateTime.parse(s.replace(' ', 'T')).toInstant(java.time.ZoneOffset.UTC)) }.getOrNull()
 private fun lineName(k: String): String = if (k.startsWith("opt:")) App.config!!.list("options").firstOrNull { it.s("code") == k.drop(4) }?.let(App::name) ?: k else T(LINES[k] ?: k)
 
-@Composable private fun AddrRow(v: String?, hint: String, end: Boolean, icon: String? = null, label: String = "", act: () -> Unit = {}, on: () -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = on).padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-    Dot(end); Spacer(Modifier.width(14.dp)); Txt(v ?: hint, Modifier.weight(1f), 16.sp, if (v == null) FontWeight.Normal else FontWeight.Medium, if (v == null) C.muted else C.ink, 1); if (icon != null) IconButton(act, Modifier.semantics { contentDescription = label }) { Ico(icon, 20.dp, C.muted) }
+/** To'g'ri chiziq bo'yicha taxminiy yo'l vaqti: yo'l 1.3 barobar uzun, shaharda 26 km/soat */
+fun mins(a: P, b: P): Int { val y = (a.lat - b.lat) * 111.2; val x = (a.lng - b.lng) * 111.2 * Math.cos(Math.toRadians(a.lat)); return Math.ceil(Math.hypot(x, y) * 1.3 / 26 * 60).toInt().coerceAtLeast(1) }
+private fun hm2(min: Int, at: Date?): String = local(Date((at?.time ?: System.currentTimeMillis()) + min * 60000L)).takeLast(5)
+@Composable private fun Div() = HorizontalDivider(Modifier.padding(start = 52.dp, end = 14.dp), color = C.line)
+@Composable private fun Soft(s: String, on: () -> Unit) = Box(Modifier.height(38.dp).clip(RoundedCornerShape(10.dp)).background(C.soft).clickable(role = Role.Button, onClick = on).padding(horizontal = 12.dp), Alignment.Center) { Txt(s, size = 14.sp) }
+@Composable private fun SoftIco(n: String, label: String, on: () -> Unit) = Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(C.soft).clickable(role = Role.Button, onClick = on).semantics { contentDescription = label }, Alignment.Center) { Ico(n, 18.dp) }
+@Composable private fun AddrRow(v: String?, hint: String, end: Boolean, tail: @Composable () -> Unit = {}, sub: String = "", on: () -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(onClick = on).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Dot(end); Spacer(Modifier.width(18.dp)); Txt(v ?: hint, Modifier.weight(1f, false), 16.sp, color = if (v == null) C.muted else C.ink, max = 1); if (sub.isNotEmpty()) Txt(" $sub", size = 15.sp, color = C.muted, max = 1); Spacer(Modifier.width(8.dp)); if (sub.isEmpty()) Spacer(Modifier.weight(.01f)); tail()
 }
-@Composable private fun ClassCard(code: String, name: String, price: String, old: Long, sel: Boolean, on: () -> Unit) = Surface(on, Modifier.width(128.dp), shape = RoundedCornerShape(16.dp), color = if (sel) C.soft else Color.Transparent, contentColor = C.ink) {
-    Column(Modifier.padding(10.dp)) { Car(code, Modifier.fillMaxWidth().height(58.dp)); Txt(price, w = FontWeight.Bold, max = 1); if (old > 0) Text(som(old), color = C.muted, fontSize = 12.sp, textDecoration = TextDecoration.LineThrough); Txt(name, size = 14.sp, color = if (sel) C.ink else C.muted, max = 1) }
+@Composable private fun ClassCard(code: String, name: String, price: String, old: Long, sel: Boolean, eta: Int?, surge: Double, on: () -> Unit) = Surface(on, Modifier.width(150.dp), shape = RoundedCornerShape(16.dp), color = if (sel) C.soft else Color.Transparent, contentColor = C.ink) {
+    Box { Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Box { Car(code, Modifier.width(112.dp).height(56.dp).alpha(if (sel) 1f else .6f)); if (eta != null) Txt("$eta ${T("daq")}", Modifier.align(Alignment.BottomStart).background(C.card, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 1.dp), 12.sp, color = if (sel) C.ink else C.muted) }
+        Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) { Txt(price, size = 17.sp, w = FontWeight.Medium, max = 1); if (old > 0) Text(som(old).substringBeforeLast('\u00a0'), color = C.muted, fontSize = 13.sp, maxLines = 1, textDecoration = TextDecoration.LineThrough) }; Txt(name, size = 14.sp, color = if (sel) C.ink else C.muted, max = 1) }
+        if (surge > 1) Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { Bolt(surge) } }
 }
-/** Bosh sahifadagi katta qidiruv tugmasi */
-@Composable private fun WhereTo(on: () -> Unit) = Surface(on, Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = C.softOn, contentColor = C.ink, border = BorderStroke(2.dp, C.card), shadowElevation = 3.dp) { Row(Modifier.height(68.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { Car("comfort", Modifier.size(82.dp, 48.dp)); Txt(T("Qayerga boramiz?"), Modifier.weight(1f).padding(horizontal = 10.dp), 18.sp, FontWeight.SemiBold); Box(Modifier.size(38.dp).background(C.blue, CircleShape), Alignment.Center) { Ico("next", 20.dp, Color.White) } } }
+/** Bosh sahifadagi katta qidiruv tugmasi: chapda yarim ko'ringan mashina, o'ngda ko'k doira */
+@Composable private fun WhereTo(on: () -> Unit) = Surface(on, Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = C.card, contentColor = C.ink, border = BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(Color(0xFFC9B8F5), Color(0xFFB9E3F7)))), shadowElevation = 5.dp) { Box(Modifier.height(66.dp)) {
+    Box(Modifier.fillMaxWidth(.74f).fillMaxHeight().background(if (C.dark) C.softOn else Color(0xFFEAEFFD), RoundedCornerShape(topEnd = 33.dp, bottomEnd = 33.dp)))
+    Car("comfort", Modifier.align(Alignment.CenterStart).offset(x = (-44).dp, y = 3.dp).requiredSize(104.dp, 58.dp))
+    Row(Modifier.fillMaxSize().padding(start = 72.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) { Txt(T("Qayerga boramiz?"), Modifier.weight(1f), 19.sp, FontWeight.Medium); Box(Modifier.size(38.dp).background(C.blue, CircleShape), Alignment.Center) { Ico("next", 20.dp, Color.White) } } } }
 private val PAY = mapOf("cash" to "Naqd", "wallet" to "Hamyon", "company" to "Kompaniya")
-@Composable private fun Square(icon: String, s: String, n: Int = 0, on: () -> Unit) = Surface(on, Modifier.size(64.dp, 54.dp).semantics { contentDescription = s }, shape = RoundedCornerShape(14.dp), color = if (n > 0) C.softOn else C.soft, contentColor = C.ink) { Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { Ico(icon, 20.dp); Txt(if (n > 0) "+$n" else s, size = 10.sp, max = 1) } }
+/** Qutisiz belgi: to'lov usuli va qo'shimchalar */
+@Composable private fun Bare(icon: String, s: String, tint: Color = C.ink, n: Int = 0, on: () -> Unit) = Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = on).semantics { contentDescription = s }, Alignment.Center) { Ico(icon, 30.dp, tint); if (n > 0) Box(Modifier.align(Alignment.TopEnd).size(18.dp).background(C.blue, CircleShape), Alignment.Center) { Txt("$n", size = 11.sp, color = Color.White) } }
 
 /** Buyurtmani bir jumlada yozish yoki aytish */
 @Composable private fun Phrase(done: (JSONObject) -> Unit) {
@@ -192,7 +221,7 @@ private val PAY = mapOf("cash" to "Naqd", "wallet" to "Hamyon", "company" to "Ko
 @Composable private fun Menu(nav: Nav, close: () -> Unit) = Sheet(App.me?.s("name")?.ifEmpty { App.me!!.s("phone") } ?: "Yogo", close) {
     val go = { s: String -> close(); nav.go(s) }; val dark = C.dark
     if (!App.logged) Btn(T("Kirish"), Modifier.fillMaxWidth(), icon = "user") { go("login") } else {
-        MenuRow("list", T("Safarlar")) { go("rides") }; MenuRow("wallet", T("Hamyon"), som(App.me!!.l("money"))) { go("wallet") }; MenuRow("bell", T("Bildirishnomalar"), App.me!!.i("unread").takeIf { it > 0 }?.toString() ?: "") { go("notices") }; MenuRow("user", T("Profil")) { go("me") } }
+        MenuRow("list", T("Safarlar")) { go("rides") }; MenuRow("purse", T("Hamyon"), som(App.me!!.l("money"))) { go("wallet") }; MenuRow("bell", T("Bildirishnomalar"), App.me!!.i("unread").takeIf { it > 0 }?.toString() ?: "") { go("notices") }; MenuRow("user", T("Profil")) { go("me") } }
     if (App.on("returns")) MenuRow("swap", T("Qaytish reyslari")) { go("returns") }
     if (App.logged) MenuRow("chat", T("Yordam")) { go("help") }
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Langs(); IcoBtn("moon", T("Tungi ko‘rinish"), bg = C.soft) { App.setDarkMode(!dark) } }
@@ -210,34 +239,42 @@ private val PAY = mapOf("cash" to "Naqd", "wallet" to "Hamyon", "company" to "Ko
     val a = v.point("from")!!; val b = v.point("to"); val st = v.s("status"); val d = v.o("driver"); val live = st in listOf("accepted", "arrived", "started"); val can = st in listOf("scheduled", "searching", "accepted", "arrived")
     LaunchedEffect(id) { if (b != null) quiet { line = App.obj("/route?a=${a.lat},${a.lng}&b=${b.lat},${b.lng}").line("line") } }
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f)) { OsmMap(Modifier.fillMaxSize(), listOfNotNull(Pin(a.lat, a.lng, "a"), b?.let { Pin(it.lat, it.lng, "b", label = "${v.i("minutes")} ${T("daqiqa")}", sub = "${v.optDouble("km")} ${T("km")}") }, car.takeIf { live }), line, line.size to id); IcoBtn("back", T("Orqaga"), Modifier.statusBarsPadding().padding(14.dp)) { nav.home() } }
-        val title = if (st == "searching") T("Mashina qidiryapmiz") else if (st == "accepted" && v.s("promise_at").isNotEmpty()) "${T("Yetib keladi")} ~${hm(v.s("promise_at"))}" else T(mapOf("scheduled" to "Rejalashtirilgan", "accepted" to "Yo‘lda", "arrived" to "Yetib keldi", "started" to "Safarda", "done" to "Yakunlandi", "cancelled" to "Bekor qilingan")[st] ?: "Mashina topilmadi")
-        Panel(Modifier.heightIn(max = 560.dp), header = { Row(Modifier.fillMaxWidth().then(if (st == "cancelled" || st == "no_car") Modifier.background(C.navy) else if (st == "arrived") Modifier.background(C.go) else Modifier.background(C.hero)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) { H(title, Modifier.weight(1f), 20.sp, Color.White); if (st == "scheduled") Txt(whenAt(v.s("at")), color = Color.White) } }) {
+        Box(Modifier.weight(1f)) { OsmMap(Modifier.fillMaxSize(), listOfNotNull(Pin(a.lat, a.lng, "a"), b?.let { Pin(it.lat, it.lng, "b", label = "${v.i("minutes")} ${T("daqiqa")}", sub = "${km1(v.optDouble("km"))} ${T("km")}") }, car.takeIf { live }), line, fit = line.size to id); IcoBtn("back", T("Orqaga"), Modifier.statusBarsPadding().padding(14.dp)) { nav.home() } }
+        val left = if (st == "accepted") minsTo(v.s("promise_at")) else null
+        val title = if (st == "searching") T("Mashina qidiryapmiz") else if (left != null) T("{n} daqiqada yetib keladi").replace("{n}", "$left") else T(mapOf("scheduled" to "Rejalashtirilgan", "accepted" to "Yo‘lda", "arrived" to "Yetib keldi", "started" to "Safarda", "done" to "Yakunlandi", "cancelled" to "Bekor qilingan")[st] ?: "Mashina topilmadi")
+        Surface(Modifier.fillMaxWidth().heightIn(max = 600.dp), RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp), Color.Transparent, C.ink, shadowElevation = 12.dp) { Column(if (st == "cancelled" || st == "no_car") Modifier.background(C.navy) else if (st == "arrived") Modifier.background(C.go) else Modifier.background(C.ride)) {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) { H(title, Modifier.weight(1f), 21.sp, Color.White); if (st == "scheduled") Txt(whenAt(v.s("at")), color = Color.White) }
+            Column(Modifier.clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).background(C.page).verticalScroll(rememberScrollState()).navigationBarsPadding(), Arrangement.spacedBy(8.dp)) {
             if (st == "searching") LinearProgressIndicator(Modifier.fillMaxWidth(), C.blue, C.line)
-            if (d != null) Card {
-                Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { if (d.s("color").isNotEmpty()) Txt(d.s("color")); Txt(d.s("car").ifEmpty { App.name(v.o("class")!!) }, w = FontWeight.SemiBold) }; Car(if (d.s("transport") == "car") v.o("class")!!.s("code") else d.s("transport"), Modifier.size(92.dp, 52.dp)); if (d.s("plate").isNotEmpty()) { Spacer(Modifier.width(8.dp)); Plate(d.s("plate")) } }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(46.dp).background(C.blue, CircleShape), Alignment.Center) { Txt(d.s("name").take(1).ifEmpty { "?" }, size = 18.sp, color = Color.White, w = FontWeight.Bold) }
-                    Column(Modifier.weight(1f)) { Txt(d.s("name"), w = FontWeight.Medium); if (d.s("rating").isNotEmpty()) Tag("★ ${d.s("rating")}", C.yellow, C.navy) }
-                    if (live && App.on("chat")) IcoBtn("chat", T("Yozish"), bg = C.soft) { nav.go("chat/ride/$id") }; if (live) IcoBtn("phone", T("Qo‘ng‘iroq"), bg = C.soft) { openUri("tel:${d.s("phone")}") } }
-                if (live) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { if (App.on("share")) Btn(T("Ulashish"), Modifier.weight(1f), "s", "share") { share(v.s("share_url")) }; if (App.on("sos")) Btn("SOS", Modifier.weight(1f), "d", "shield") { sos = true } }
+            if (d != null) Card(pad = 10.dp) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.soft).padding(14.dp), Arrangement.spacedBy(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f).padding(end = 8.dp)) { if (d.s("color").isNotEmpty()) Txt(d.s("color"), size = 16.sp, max = 1); Txt(d.s("car").ifEmpty { App.name(v.o("class")!!) }, size = 16.sp, max = 2) }; if (d.s("plate").isNotEmpty()) Plate(d.s("plate")) else Car(d.s("transport"), Modifier.size(84.dp, 48.dp)) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(contentAlignment = Alignment.BottomCenter) { Box(Modifier.padding(bottom = 7.dp).size(48.dp).background(C.blue, CircleShape), Alignment.Center) { Txt(d.s("name").take(1).ifEmpty { "?" }, size = 19.sp, color = Color.White, w = FontWeight.SemiBold) }; if (d.s("rating").isNotEmpty()) Row(Modifier.background(C.card, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) { Txt("★", size = 11.sp, color = Color(0xFFF5B301)); Txt(d.s("rating"), size = 12.sp) } }
+                        Txt(d.s("name"), Modifier.weight(1f).padding(horizontal = 12.dp), 17.sp, max = 1)
+                        if (live && App.on("chat")) IcoBtn("talk", T("Yozish")) { nav.go("chat/ride/$id") }; if (live) { Spacer(Modifier.width(10.dp)); IcoBtn("call", T("Qo‘ng‘iroq")) { openUri("tel:${d.s("phone")}") } } }
+                }
+                if (live) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { if (App.on("share")) Btn(T("Ulashish"), Modifier.weight(1f), "s", "send") { share(v.s("share_url")) }; if (App.on("sos")) Btn("SOS", if (App.on("share")) Modifier else Modifier.weight(1f), "d", "guard") { sos = true } }
             }
             if (v.s("pin").isNotEmpty() && st in listOf("accepted", "arrived")) CodeTile(T("Safar kodi"), v.s("pin")); if (v.s("receiver_code").isNotEmpty() && (can || live)) CodeTile(T("Qabul qiluvchi kodi"), v.s("receiver_code"))
-            Card(gap = 0.dp) { Stop(a, false); v.optJSONArray("stops").objects().forEach { Stop(P(it.s("title"), 0.0, 0.0), false) }; if (b != null) Stop(b, true) }
-            Card(gap = 0.dp) { KV("${T("Jami")} · ${T(PAY[v.s("pay")] ?: "")}", som(v.l("total")), true); if (v.l("discount") > 0) KV(T("Chegirma"), "−" + som(v.l("discount"))); KV(T("Buyurtma"), "№$id") }
+            Card { Way(a.title, v.optJSONArray("stops").objects().map { it.s("title") }, b?.title) }
+            Card(gap = 4.dp) { Line2(if (v.s("pay") == "cash") "money" else "purse", T(PAY[v.s("pay")] ?: ""), App.name(v.o("class")!!) + if (v.l("discount") > 0) " · −${som(v.l("discount"))}" else "", som(v.l("total"))); if (live) Line2("plus", T("Yana buyurtma"), T("Yaqinlaringiz uchun")) { nav.home() }; if (!can) KV(T("Buyurtma"), "№$id") }
             if (st == "searching" && App.on("raise")) Card { Muted(T("Narxni oshirish")); Chips { listOf(2000, 5000, 10000).forEach { n -> Chip("+" + som(n)) { scope.act { App.post("/rides/$id/raise", json("sum" to n)); load() } } } } }
             if (st == "done" && !v.b("rated")) Card { H(T("Safar qanday o‘tdi?"), size = 19.sp); Row { (1..5).forEach { i -> Txt("★", Modifier.clip(CircleShape).clickable { stars = i }.semantics { contentDescription = "$i" }.padding(horizontal = 6.dp), 38.sp, color = if (i <= stars) Color(0xFFE5A900) else C.line) } }
                 if (stars in 1..3) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { listOf("late" to "Kechikdi", "dirty" to "Toza emas", "rude" to "Qo‘pol", "driving" to "Haydash", "route" to "Yo‘l", "traffic" to "Tirbandlik", "price" to "Narx", "app" to "Ilova", "weather" to "Ob-havo").forEach { (k, n) -> Chip(T(n), k in why) { why = if (k in why) why - k else why + k } } }
                 if (stars > 0) Btn(T("Yuborish"), Modifier.fillMaxWidth()) { scope.act { App.post("/rides/$id/rating", json("stars" to stars, "reasons" to JSONArray(why))); load() } } }
             val money = App.me?.l("money") ?: 0; if (st == "done" && App.on("tips") && v.l("tip") == 0L && money >= 5000) Card { Muted(T("Choychaqa")); Chips { listOf(5000, 10000, 20000).filter { it <= money }.forEach { n -> Chip(som(n)) { scope.act { App.post("/rides/$id/tip", json("sum" to n)); load(); App.refresh() } } } } }
-            if (can) Btn(T("Bekor qilish"), Modifier.fillMaxWidth(), "d") { cancel = true }
-            if (st in listOf("done", "cancelled", "no_car") && b != null && v.s("service") == "taxi") Btn(T("Qayta buyurtma"), Modifier.fillMaxWidth(), "s") { again = Order(from = a, to = b, stops = v.optJSONArray("stops").objects().map { P(it.s("title"), it.optDouble("lat"), it.optDouble("lng")) }); nav.home() }
-        }
+            if (can) Card { Line2("cog", T("Buyurtmani bekor qilish"), "№$id") { cancel = true } }
+            if (st in listOf("done", "cancelled", "no_car") && b != null && v.s("service") == "taxi") Card { Btn(T("Qayta buyurtma"), Modifier.fillMaxWidth(), "s") { again = Order(from = a, to = b, stops = v.optJSONArray("stops").objects().map { P(it.s("title"), it.optDouble("lat"), it.optDouble("lng")) }); nav.home() } }
+            }
+        } }
     }
     if (cancel) Ask(T("Bekor qilishni tasdiqlaysizmi?"), T("Bekor qilish"), { cancel = false }, true) { scope.act { App.post("/rides/$id/cancel"); load() } }
     if (sos) Ask(T("Yordam chaqirilsinmi? Xodimlarimiz va joylashuvingiz ko‘radi."), "SOS", { sos = false }, true) { scope.act { val at = car; val x = App.post("/rides/$id/sos", json("lat" to at?.lat, "lng" to at?.lng)) as JSONObject; openUri("tel:${x.s("call")}") } }
 }
 @Composable fun RowScope.Act(icon: String, s: String, bg: Color = C.soft, fg: Color = C.ink, on: () -> Unit) = Surface(on, Modifier.weight(1f), shape = RoundedCornerShape(14.dp), color = bg, contentColor = fg) { Column(Modifier.padding(vertical = 10.dp, horizontal = 2.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) { Ico(icon); Txt(s, size = 12.sp, w = FontWeight.Medium, max = 1) } }
+/** Va'da qilingan vaqtgacha qolgan daqiqa */
+private fun minsTo(s: String): Int? = utc(s)?.let { Math.ceil((it.time - System.currentTimeMillis()) / 60000.0).toInt() }?.takeIf { it > 0 }
 @Composable private fun CodeTile(k: String, v: String) = Tile(Modifier.fillMaxWidth(), C.sand) { Row(verticalAlignment = Alignment.CenterVertically) { Txt(k, Modifier.weight(1f)); Text(v, fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = 6.sp) } }
 
 @Composable private fun Rides(nav: Nav) {
@@ -250,7 +287,8 @@ private val PAY = mapOf("cash" to "Naqd", "wallet" to "Hamyon", "company" to "Ko
 }
 
 @Composable private fun Wallet(nav: Nav) { var w by remember { mutableStateOf<JSONObject?>(null) }; var top by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope(); LaunchedEffect(Unit) { scope.act { w = App.obj("/me/wallet") } }
-    Page(T("Hamyon"), nav::back, plain = true, hero = { Txt(T("Hisob")); H(som(w?.l("money") ?: 0), size = 36.sp); Txt("${T("Bonus")}: ${som(w?.l("bonus") ?: 0)}") }) { Btn(T("To‘ldirish"), Modifier.fillMaxWidth()) { top = true }; w?.let { Card { H(T("Harakatlar"), size = 18.sp); History(it.list("history")) } } }
+    Page(T("Hamyon"), nav::back, plain = true, hero = { H(som(w?.l("money") ?: 0), size = 38.sp); Spacer(Modifier.height(18.dp))
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0x2EFFFFFF)).clickable(role = Role.Button) { top = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt(T("To‘ldirish"), size = 17.sp, w = FontWeight.SemiBold); Txt("Payme, Click", size = 13.sp) }; Ico("next", 18.dp) } }) { Card { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt(T("Bonuslar"), size = 17.sp, w = FontWeight.Medium); Muted(T("Bonus bilan to‘lash")) }; Txt(som(w?.l("bonus") ?: 0), size = 17.sp, w = FontWeight.SemiBold) } }; w?.let { Card { H(T("Harakatlar"), size = 18.sp); History(it.list("history")) } } }
     if (top) TopUp { top = false } }
 
 @Composable private fun Returns(nav: Nav) { var l by remember { mutableStateOf<List<JSONObject>?>(null) }; val scope = rememberCoroutineScope(); LaunchedEffect(Unit) { scope.act { l = App.get("/returns").rows() } }

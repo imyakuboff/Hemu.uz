@@ -88,7 +88,7 @@ class ScreensTest {
     }
     /** Taklif kelguncha joylashuvni yuborib turadi */
     private fun offer(a: Api, rt: String, id: Long) { val end = System.currentTimeMillis() + 25000; while (System.currentTimeMillis() < end) { a.position(rt, 41.3270, 69.2355, 90, false); if (a.g("/driver").o("offer")?.o("ride")?.l("id") == id) return; Thread.sleep(1000) }; throw AssertionError("Taklif kelmadi") }
-    private fun order(a: Api, service: String): Long { val b = json("service" to service, "from" to chorsu.json(), "to" to station.json(), "parcel_size" to "small", "receiver_name" to "Aziz", "receiver_phone" to "+998901234567"); val q = a.p("/quote", b) as JSONObject; val c = q.list("classes").let { l -> l.firstOrNull { it.s("kind") == "courier" } ?: l.first() }; return (a.p("/rides", b.put("quote_id", q.s("quote_id")).put("class_id", c.l("class_id")).put("pay", "cash")) as JSONObject).l("id") }
+    private fun order(a: Api, service: String, at: P = chorsu): Long { val b = json("service" to service, "from" to at.json(), "to" to station.json(), "parcel_size" to "small", "receiver_name" to "Aziz", "receiver_phone" to "+998901234567"); val q = a.p("/quote", b) as JSONObject; val c = q.list("classes").let { l -> l.firstOrNull { it.s("kind") == "courier" } ?: l.first() }; return (a.p("/rides", b.put("quote_id", q.s("quote_id")).put("class_id", c.l("class_id")).put("pay", "cash")) as JSONObject).l("id") }
 
     @Test fun offlineShowsRetry() { App.base = "http://127.0.0.1:9"; App.init(ApplicationProvider.getApplicationContext()); ui.setContent { YogoTheme { Root() } }; see("Qayta urinish") }
 
@@ -114,9 +114,15 @@ class ScreensTest {
         ui.setContent { YogoTheme { Root() } }; type("Telefon raqamingiz", phone); type("Ismi", "Bobur"); shot("1-kirish"); tap("Kod olish"); tap("Tasdiqlash"); see("Hujjatlar"); shot("2-ariza")
         if (App.role == "driver") { type("Marka va model", "Chevrolet Cobalt"); type("Rangi", "Oq"); type("Yili", "2023"); type("Davlat raqami", "01A${n.takeLast(3)}BC") }
         tap("Saqlash"); see("Saqlandi"); apply(App.api, App.role); see("Yuklandi"); tap("Tekshiruvga yuborish"); see("Ariza tekshirilmoqda"); approve(App.api); see("Liniyaga chiqish"); shot("3-liniya")
-        tap("Liniyaga chiqish"); see("Buyurtma qidirilmoqda"); shot("3-navbatda"); val rt = App.rt; val c = api("+99897$n", "client"); val id = order(c, if (App.role == "driver") "taxi" else "delivery")
+        tap("Liniyaga chiqish"); see("Buyurtma qidirilmoqda"); shot("3-navbatda"); val rt = App.rt
+        if (App.role == "driver") { // javobsiz 6 ta posilka: talab zonasi paydo bo'ladi
+            App.api.p("/driver/profile", json("take_delivery" to false)); App.api.position(rt, 41.3270, 69.2355, 90, false); uz.yogo.core.LineService.last = android.location.Location("t").apply { latitude = 41.3270; longitude = 69.2355; bearing = 40f }
+            val o = listOf(41.327 to 69.235, 41.335 to 69.27, 41.30 to 69.24, 41.285 to 69.21, 41.29 to 69.30, 41.31 to 69.33, 41.35 to 69.32, 41.28 to 69.22).chunked(3).flatMapIndexed { i, l -> val c = api("+9989$i${n.takeLast(7)}", "client"); l.map { (la, ln) -> c to order(c, "delivery", P("Sinov joyi", la, ln)) } }
+            try { settle(32000); see("Yuqori talab"); shot("3-talab"); tap("Yuqori talab"); see("Yo‘l chizish"); settle(1500); shot("3-zona"); tap("Yo‘l chizish"); see("Navigator"); shot("3-yol"); desc("Yopish"); see("Kunlik maqsad") } finally { o.forEach { (c, i) -> c.p("/rides/$i/cancel") } }
+        }
+        val c = api("+99897$n", "client"); val id = order(c, if (App.role == "driver") "taxi" else "delivery")
         try {
-            offer(App.api, rt, id); see("Olaman"); shot("4-taklif"); tap("Olaman", true); see("Yetib keldim"); shot("5-safar"); tap("Yetib keldim"); tap("Safarni boshlash")
+            offer(App.api, rt, id); see("olaman"); shot("4-taklif"); tap("olaman", true); see("Yetib keldim"); shot("5-safar"); tap("Yetib keldim"); tap("Safarni boshlash")
             c.g("/rides/$id").s("pin").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }; see("Yakunlash"); shot("6-yolda"); tap("Yakunlash")
             c.g("/rides/$id").s("receiver_code").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }; see("ta safar"); assertEquals("done", c.g("/rides/$id").s("status"))
             desc("Menyu"); shot("7-menyu"); tap("Daromad"); see("Komissiya"); shot("7-daromad"); desc("Orqaga"); if (App.on("board")) { desc("Menyu"); tap("Oldindan"); see("Meniki"); desc("Orqaga") }; desc("Menyu"); tap("Sozlama"); see("Kunlik maqsad"); shot("9-sozlama")

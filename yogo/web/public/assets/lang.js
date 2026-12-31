@@ -266,6 +266,46 @@ Shu yerdan olib ketamiz|Заберём отсюда|We pick you up here
 Boshqa manzil|Другой адрес|Other address
 To‘lov usuli|Способ оплаты|Payment method
 Buyurtma qidirilmoqda|Ищем заказы|Looking for orders
+{n} da yetib borasiz|Прибытие в {n}|Arrive at {n}
+{n} daqiqada yetib keladi|Приедет через {n} мин|Arrives in {n} min
+{s}ga olaman|Принять за {s}|Accept for {s}
+Bonuslar|Бонусы|Bonuses
+daq|мин|min
+Yana buyurtma|Заказать ещё|Order another
+Yaqinlaringiz uchun|Для близких и знакомых|For family and friends
+Buyurtmani bekor qilish|Отменить заказ|Cancel order
+Manzilni saqlash|Сохранить адрес|Save address
+Talab xaritasi|Карта спроса|Demand map
+Yaqinlashtirish|Приблизить|Zoom in
+Uzoqlashtirish|Отдалить|Zoom out
+Avval liniyaga chiqing|Сначала выйдите на линию|Go online first
+Yuqori narx|Высокая цена|High price
+Dushanba|Понедельник|Monday
+Seshanba|Вторник|Tuesday
+Chorshanba|Среда|Wednesday
+Payshanba|Четверг|Thursday
+Juma|Пятница|Friday
+Shanba|Суббота|Saturday
+Yakshanba|Воскресенье|Sunday
+har buyurtmaga o‘rtacha|в среднем к заказу|average per order
+yo‘lda|в пути|on the way
+Yo‘l chizish|Построить маршрут|Build route
+Tanlanmagan|Не выбрана|Not set
+Tanlash|Выбрать|Choose
+Kun|День|Day
+Kartadan|Безналично|Cashless
+yanvar|января|January
+fevral|февраля|February
+mart|марта|March
+aprel|апреля|April
+may|мая|May
+iyun|июня|June
+iyul|июля|July
+avgust|августа|August
+sentabr|сентября|September
+oktabr|октября|October
+noyabr|ноября|November
+dekabr|декабря|December
 Avtopark badali|Плата автопарка|Fleet fee`;
 const M = Object.fromEntries(D.split('\n').map(l => { const [k, ...v] = l.split('|'); return [k, v]; }));
 export const t = s => S.lang === 'uz' ? s : M[s]?.[S.lang === 'ru' ? 0 : 1] ?? s;

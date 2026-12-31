@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -52,18 +53,19 @@ val LINES = mapOf("base" to "Chaqirish", "km" to "Masofa", "min" to "Vaqt", "sto
 @Composable fun Chips(m: Modifier = Modifier, content: @Composable RowScope.() -> Unit) = Row(m.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp), Alignment.CenterVertically, content)
 
 /** Manzil qidirish: ro'yxat, saqlangan joylar, joriy joy yoki xaritadan tanlash */
-@Composable fun PlaceSearch(title: String, near: P?, back: () -> Unit, onMap: (() -> Unit)? = null, pick: (P) -> Unit) {
+@Composable fun PlaceSearch(title: String, near: P?, back: () -> Unit, onMap: (() -> Unit)? = null, from: P? = null, editFrom: () -> Unit = {}, pick: (P) -> Unit) {
     var q by remember { mutableStateOf("") }; var list by remember { mutableStateOf(emptyList<P>()) }; var saved by remember { mutableStateOf(emptyList<JSONObject>()) }; val here = rememberHere(); val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { if (App.logged) quiet { saved = App.get("/me/places").rows() } }
     LaunchedEffect(q) { delay(300); if (q.isNotEmpty() && q.length < 2) return@LaunchedEffect; quiet { list = App.get("/places/suggest?q=${URLEncoder.encode(q, "UTF-8")}" + (near?.let { "&lat=${it.lat}&lng=${it.lng}" } ?: "")).rows().map { P(it.s("title"), it.optDouble("lat"), it.optDouble("lng")) } } }
     Page(title, back) {
+        if (from != null) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.soft).clickable(onClick = editFrom).padding(horizontal = 14.dp, vertical = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Dot(false); Txt(from.title, max = 1) }
         Field(q, T("Manzilni yozing")) { q = it }
         Chips { Chip(T("Mening joyim")) { here { la, ln -> scope.act { pick(reverse(la, ln)) } } }; if (onMap != null) Chip(T("Xaritadan tanlash")) { onMap() } }
         if (q.isEmpty()) saved.forEach { p -> Place(if (p.s("kind") == "home") "home" else "pin", T(mapOf("home" to "Uy", "work" to "Ish")[p.s("kind")] ?: p.s("title")), p.s("title")) { pick(P(p.s("title"), p.optDouble("lat"), p.optDouble("lng"))) } }
         list.forEach { p -> Place("pin", p.title) { pick(p) } }
     }
 }
-@Composable fun Place(icon: String, a: String, b: String = "", on: () -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = on), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico(icon, tint = C.blue); Column { Txt(a, w = FontWeight.Medium, max = 2); if (b.isNotEmpty() && b != a) Muted(b, max = 1) } }
+@Composable fun Place(icon: String, a: String, b: String = "", on: () -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = on), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Ico(if (icon == "pin") "spot" else icon, 24.dp, if (C.dark) C.muted else Color(0xFFC9CCD2)); Column { Txt(a, size = 16.sp, max = 2); if (b.isNotEmpty() && b != a) Muted(b, max = 1) } }
 suspend fun reverse(la: Double, ln: Double): P { val r = App.obj("/places/reverse?lat=$la&lng=$ln"); return P(r.s("title"), la, ln) }
 
 /** Hisob harakatlari ro'yxati */

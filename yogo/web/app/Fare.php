@@ -7,13 +7,47 @@ final class Fare {
         foreach ($zones as $z) if ($z['kind'] === 'special' && ($t = Db::one('SELECT * FROM tariffs WHERE class_id=? AND zone_id=?', [$class, $z['id']]))) return $t;
         return Db::one('SELECT * FROM tariffs WHERE class_id=? AND zone_id IS NULL', [$class]) ?? fail('no_tariff');
     }
+    /** Talab hisoblanadigan doira, km */
+    private const REACH = 5.0;
+    private static function gap(float $a, float $b, float $c, float $d): float { return hypot(($a - $c) * 111.2, ($b - $d) * 111.2 * cos(deg2rad($a))); }
+    /** To'rtburchakdagi javobsiz buyurtmalar va bo'sh haydovchilar joyi */
+    private static function demand(float $lat, float $lng, float $km): array {
+        $x = $km / 111.2; $y = $x / cos(deg2rad($lat)); $b = [$lat - $x, $lat + $x, $lng - $y, $lng + $y];
+        return [Db::all("SELECT from_lat a,from_lng b FROM rides WHERE status='searching' AND from_lat BETWEEN ? AND ? AND from_lng BETWEEN ? AND ? LIMIT 2000", $b),
+            Db::all("SELECT lat a,lng b FROM drivers d WHERE online=1 AND status='approved' AND pos_at>? AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? AND NOT EXISTS (SELECT 1 FROM rides r WHERE r.driver_id=d.user_id AND r.status IN ('accepted','arrived','started')) LIMIT 2000", [now(-90), ...$b])];
+    }
+    private static function rate(float $lat, float $lng, array $need, array $free): float {
+        $n = fn(array $l) => count(array_filter($l, fn($p) => self::gap($lat, $lng, (float)$p['a'], (float)$p['b']) <= self::REACH)); $k = $n($need);
+        return $k < 3 ? 1.0 : round(min(max(1.0, Settings::num('surge_max')), 1 + max(0, $k - $n($free)) * .1), 1);
+    }
     public static function surge(array $from): float {
         if (!Settings::on('surge')) return 1.0;
-        $near = 'lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?'; $b = [$from['lat'] - .045, $from['lat'] + .045, $from['lng'] - .06, $from['lng'] + .06];
-        $need = (int)Db::val("SELECT COUNT(*) FROM rides WHERE status='searching' AND from_lat BETWEEN ? AND ? AND from_lng BETWEEN ? AND ?", $b);
-        $free = (int)Db::val("SELECT COUNT(*) FROM drivers d WHERE online=1 AND status='approved' AND pos_at>? AND $near AND NOT EXISTS (SELECT 1 FROM rides r WHERE r.driver_id=d.user_id AND r.status IN ('accepted','arrived','started'))", [now(-90), ...$b]);
-        if ($need < 3) return 1.0;
-        return round(min(max(1.0, Settings::num('surge_max')), 1 + max(0, $need - $free) * .1), 1);
+        return self::rate((float)$from['lat'], (float)$from['lng'], ...self::demand((float)$from['lat'], (float)$from['lng'], self::REACH));
+    }
+    /**
+     * Haydovchi xaritasidagi talab zonalari: narx oshgan oltiburchaklar, mijoz narxi bilan bitta formulada.
+     * cells: [lat, lng, koeffitsiyent, zona raqami]; zones: belgi turadigan joy va o'rtacha qo'shimcha haq.
+     */
+    public static function heat(float $lat, float $lng): array {
+        $r = .75; $dy = $r / 111.2; $k = cos(deg2rad(round($lat))); $dx = $r * sqrt(3) / 2 / 111.2 / $k; $out = ['dy' => $dy, 'dx' => $dx, 'cells' => [], 'zones' => []];
+        if (!Settings::on('surge')) return $out;
+        [$need, $free] = self::demand($lat, $lng, 22.0); if (count($need) < 3) return $out;
+        $la = array_column($need, 'a'); $lo = array_column($need, 'b'); $pad = self::REACH / 111.2; $c = [];
+        for ($i = (int)floor((min($la) - $pad) / $dy / 1.5), $n = (int)ceil((max($la) + $pad) / $dy / 1.5); $i <= $n; $i++)
+            for ($j = (int)floor((min($lo) - $pad / $k) / $dx / 2), $m = (int)ceil((max($lo) + $pad / $k) / $dx / 2); $j <= $m; $j++) {
+                $y = $i * $dy * 1.5; $x = ($j * 2 + ($i & 1)) * $dx; $s = self::rate($y, $x, $need, $free); if ($s > 1) $c["$i:$j"] = [round($y, 5), round($x, 5), $s, -1];
+            }
+        $avg = (float)Db::val("SELECT AVG(price) FROM (SELECT price FROM rides WHERE status='done' AND service='taxi' ORDER BY id DESC LIMIT 500) q");
+        // Yonma-yon va bir xil koeffitsiyentli oltiburchaklar bitta zona
+        foreach (array_keys($c) as $key) {
+            if ($c[$key][3] !== -1) continue; $z = count($out['zones']); $todo = [$key]; $c[$key][3] = $z; $in = [];
+            while ($todo) { $t = array_pop($todo); $in[$t] = $c[$t]; [$i, $j] = array_map('intval', explode(':', $t)); $o = $i & 1;
+                foreach ([[$i, $j - 1], [$i, $j + 1], [$i - 1, $j - 1 + $o], [$i - 1, $j + $o], [$i + 1, $j - 1 + $o], [$i + 1, $j + $o]] as $p) { $p = implode(':', $p); if (isset($c[$p]) && $c[$p][3] === -1 && $c[$p][2] === $c[$t][2]) { $c[$p][3] = $z; $todo[] = $p; } } }
+            if (count($in) < 3) { foreach ($in as $p => $_) $c[$p][3] = -2; continue; } // mayda bo'lakka belgi qo'yilmaydi
+            $y = array_sum(array_column($in, 0)) / count($in); $x = array_sum(array_column($in, 1)) / count($in); usort($in, fn($p, $q) => self::gap($y, $x, $p[0], $p[1]) <=> self::gap($y, $x, $q[0], $q[1]));
+            $out['zones'][] = ['lat' => $in[0][0], 'lng' => $in[0][1], 'x' => $in[0][2], 'n' => count($in), 'plus' => (int)(round($avg * ($in[0][2] - 1) / 100) * 100)];
+        }
+        $out['cells'] = array_values($c); return $out;
     }
     /** @return array{price:int, lines:array, surge:float} */
     public static function calc(array $t, float $km, int $min, float $surge = 1.0, array $options = [], int $stops = 0, ?int $at = null, ?int $fixed = null): array {

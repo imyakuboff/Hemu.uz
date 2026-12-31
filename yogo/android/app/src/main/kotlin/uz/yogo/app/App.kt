@@ -47,7 +47,7 @@ fun som(n: Long): String = Money.som(n)
 fun som(n: Int): String = Money.som(n.toLong())
 
 private fun fmt(p: String, utc: Boolean) = SimpleDateFormat(p, Locale.US).apply { if (utc) timeZone = TimeZone.getTimeZone("UTC") }
-private fun utc(s: String): Date? = runCatching { fmt("yyyy-MM-dd HH:mm:ss", true).parse(s) }.getOrNull()
+fun utc(s: String): Date? = runCatching { fmt("yyyy-MM-dd HH:mm:ss", true).parse(s) }.getOrNull()
 fun whenAt(s: String): String = utc(s)?.let { fmt("dd.MM, HH:mm", false).format(it) } ?: ""
 fun hm(s: String): String = utc(s)?.let { fmt("HH:mm", false).format(it) } ?: ""
 fun iso(d: Date): String = fmt("yyyy-MM-dd'T'HH:mm:ss'Z'", true).format(d)

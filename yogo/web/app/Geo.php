@@ -41,6 +41,12 @@ final class Geo {
         }
         return array_slice($out, 0, 8);
     }
+    /** Bo'sh qidiruv: o'zi oxirgi borgan joylar, keyin mashhur joylar */
+    public static function popular(?array $u): array {
+        $o = $u ? Db::all("SELECT to_title title,to_lat lat,to_lng lng FROM rides WHERE client_id=? AND to_title IS NOT NULL AND status='done' ORDER BY id DESC LIMIT 20", [$u['id']]) : [];
+        $r = []; foreach ([...$o, ...Db::all('SELECT title,lat,lng FROM landmarks ORDER BY id LIMIT 8')] as $x) $r[$x['title']] ??= ['title' => $x['title'], 'lat' => (float)$x['lat'], 'lng' => (float)$x['lng']];
+        return array_slice(array_values($r), 0, 8);
+    }
     public static function reverse(float $lat, float $lng): array {
         if ($u = Settings::get('geocoder_url')) {
             $a = sprintf('%.4F', $lat); $o = sprintf('%.4F', $lng);

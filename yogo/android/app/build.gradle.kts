@@ -9,11 +9,12 @@ val url = property("yogoUrl").toString().trimEnd('/')
 // Mashina suratlari va tarjimalar sayt bilan bitta manbadan olinadi
 val shared = tasks.register("sharedAssets") {
     val web = rootProject.file("../web/public/assets"); val out = layout.buildDirectory.dir("shared")
-    inputs.dir(web.resolve("cars")); inputs.file(web.resolve("lang.js")); outputs.dir(out)
+    inputs.dir(web.resolve("cars")); inputs.files(web.resolve("lang.js"), web.resolve("mapcolors.js")); outputs.dir(out)
     doLast {
         val d = out.get().asFile
         web.resolve("cars").copyRecursively(d.resolve("cars"), true)
         d.resolve("lang.txt").writeText(web.resolve("lang.js").readText().substringAfter("const D = `").substringBefore("`;").trim())
+        d.resolve("map.txt").writeText(web.resolve("mapcolors.js").readText().substringAfter("const D = `").substringBefore("`;").trim())
     }
 }
 

@@ -23,13 +23,19 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -40,15 +46,19 @@ import androidx.compose.ui.unit.sp
 
 /** Ranglar: kulrang fon, oq kartalar, yorqin ko'k va yashil tugmalar */
 class Colors(val dark: Boolean) {
-    val blue = Color(0xFF406FE5); val navy = Color(0xFF14172B); val yellow = Color(0xFFFEC50C); val cyan = Color(0xFF32BBFF); val go = Color(0xFF2E8B1C)
+    val blue = Color(0xFF406FE5); val navy = Color(0xFF14172B); val yellow = Color(0xFFFEC50C); val cyan = Color(0xFF38C8EA); val go = Color(0xFF3F9A22)
     val hero = Brush.linearGradient(listOf(Color(0xFF7440AE), Color(0xFF3F63D8), Color(0xFF137FA6)))
+    /** Safar sarlavhasi: havo rangdan binafshaga; hamyon: ko'k */
+    val ride = Brush.linearGradient(listOf(Color(0xFF1C7E9A), Color(0xFF4A5AA0), Color(0xFF6A3F9C)))
+    val purse = Brush.verticalGradient(listOf(Color(0xFF5B93F2), Color(0xFF5A6BEB), Color(0xFF6A5BE8)))
+    val chip = Brush.linearGradient(listOf(Color(0xFF9A5CF0), Color(0xFF5B7CF0), Color(0xFF38C0EA)))
     val page = if (dark) Color(0xFF0E1017) else Color(0xFFF0F1F2)
     val card = if (dark) Color(0xFF1B1E29) else Color.White
     val soft = if (dark) Color(0xFF2A2E3C) else Color(0xFFF0F1F2)
     val softOn = if (dark) Color(0xFF2B3A66) else Color(0xFFE4EBFC)
     val field = soft
     val ink = if (dark) Color(0xFFF2F3F7) else Color(0xFF16181D)
-    val muted = if (dark) Color(0xFFA0A6B5) else Color(0xFF696F7B)
+    val muted = if (dark) Color(0xFFA0A6B5) else Color(0xFF70757F)
     val line = if (dark) Color(0xFF333848) else Color(0xFFE3E5E9)
     val sand = if (dark) Color(0xFF3A3118) else Color(0xFFFFF3CF)
     val green = if (dark) Color(0xFF6BD255) else Color(0xFF2E8B1C)
@@ -59,21 +69,26 @@ class Colors(val dark: Boolean) {
 val LocalC = staticCompositionLocalOf { Colors(false) }
 val C: Colors @Composable get() = LocalC.current
 
+/** Inter (SIL Open Font License) */
+val INTER = FontFamily(Font(R.font.inter_regular), Font(R.font.inter_medium, FontWeight.Medium), Font(R.font.inter_semibold, FontWeight.SemiBold), Font(R.font.inter_bold, FontWeight.Bold))
+private val TYPE = Typography().run { val f = { t: TextStyle -> t.copy(fontFamily = INTER, letterSpacing = 0.sp) }
+    Typography(f(displayLarge), f(displayMedium), f(displaySmall), f(headlineLarge), f(headlineMedium), f(headlineSmall), f(titleLarge), f(titleMedium), f(titleSmall), f(bodyLarge), f(bodyMedium), f(bodySmall), f(labelLarge), f(labelMedium), f(labelSmall)) }
+
 @Composable fun YogoTheme(content: @Composable () -> Unit) {
     val dark = App.dark ?: isSystemInDarkTheme(); val c = remember(dark) { Colors(dark) }
     val s = (if (dark) darkColorScheme() else lightColorScheme()).copy(primary = c.blue, onPrimary = Color.White, background = c.page, surface = c.card, onSurface = c.ink, onBackground = c.ink, surfaceContainerLow = c.card, surfaceContainerHigh = c.card)
     val den = LocalDensity.current; val big = App.me?.b("simple_mode") == true // oddiy rejim: yirik harflar
-    CompositionLocalProvider(LocalC provides c, LocalDensity provides Density(den.density, den.fontScale * if (big) 1.2f else 1f)) { MaterialTheme(colorScheme = s) { CompositionLocalProvider(LocalContentColor provides c.ink, content = content) } }
+    CompositionLocalProvider(LocalC provides c, LocalDensity provides Density(den.density, den.fontScale * if (big) 1.2f else 1f)) { MaterialTheme(colorScheme = s, typography = TYPE) { CompositionLocalProvider(LocalContentColor provides c.ink, content = content) } }
 }
 
-@Composable fun Txt(s: String, m: Modifier = Modifier, size: TextUnit = 15.sp, w: FontWeight = FontWeight.Normal, color: Color = Color.Unspecified, max: Int = Int.MAX_VALUE) =
-    Text(s, m, color = color, fontSize = size, fontWeight = w, lineHeight = size * 1.32f, letterSpacing = 0.sp, maxLines = max, overflow = TextOverflow.Ellipsis)
-@Composable fun H(s: String, m: Modifier = Modifier, size: TextUnit = 24.sp, color: Color = Color.Unspecified) = Txt(s, m, size, FontWeight.Bold, color)
+@Composable fun Txt(s: String, m: Modifier = Modifier, size: TextUnit = 15.sp, w: FontWeight = FontWeight.Normal, color: Color = Color.Unspecified, max: Int = Int.MAX_VALUE, align: TextAlign? = null) =
+    Text(s, m, color = color, textAlign = align, fontSize = size, fontWeight = w, lineHeight = size * 1.32f, letterSpacing = 0.sp, maxLines = max, overflow = TextOverflow.Ellipsis)
+@Composable fun H(s: String, m: Modifier = Modifier, size: TextUnit = 24.sp, color: Color = Color.Unspecified) = Txt(s, m, size, FontWeight.SemiBold, color)
 @Composable fun Muted(s: String, m: Modifier = Modifier, size: TextUnit = 13.sp, max: Int = Int.MAX_VALUE) = Txt(s, m, size, color = C.muted, max = max)
 
 private val vectors = HashMap<String, ImageVector>()
 @Composable fun Ico(n: String, size: Dp = 22.dp, tint: Color = LocalContentColor.current, label: String? = null) {
-    val v = vectors.getOrPut(n) { ImageVector.Builder(n, 24.dp, 24.dp, 24f, 24f).addPath(addPathNodes(ICONS.getValue(n)), stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round).build() }
+    val v = vectors.getOrPut(n) { val b = ImageVector.Builder(n, 24.dp, 24.dp, 24f, 24f); SOLID[n]?.let { b.addPath(addPathNodes(it), PathFillType.EvenOdd, fill = SolidColor(Color.Black)).build() } ?: b.addPath(addPathNodes(ICONS.getValue(n)), stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round).build() }
     Icon(v, label, Modifier.size(size), tint)
 }
 
@@ -100,33 +115,64 @@ private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "m
     Surface(on, m.heightIn(min = 44.dp), shape = RoundedCornerShape(12.dp), color = if (sel) C.softOn else C.card, contentColor = C.ink, border = BorderStroke(if (sel) 2.dp else 1.dp, if (sel) C.blue else C.line)) { Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) { Txt(s, size = 14.sp, w = FontWeight.Medium) } }
 @Composable fun Tag(s: String, bg: Color = C.soft, fg: Color = C.ink) = Txt(s, Modifier.background(bg, RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 3.dp), 12.sp, FontWeight.SemiBold, fg)
 @Composable fun Field(v: String, label: String, m: Modifier = Modifier, type: KeyboardType = KeyboardType.Text, lines: Int = 1, on: (String) -> Unit) =
-    OutlinedTextField(v, on, m.fillMaxWidth(), label = { Text(label, letterSpacing = 0.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = lines == 1, minLines = lines, keyboardOptions = KeyboardOptions(keyboardType = type), shape = RoundedCornerShape(14.dp), textStyle = TextStyle(fontSize = 16.sp, color = C.ink),
+    OutlinedTextField(v, on, m.fillMaxWidth(), label = { Text(label, letterSpacing = 0.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = lines == 1, minLines = lines, keyboardOptions = KeyboardOptions(keyboardType = type), shape = RoundedCornerShape(14.dp), textStyle = TextStyle(fontSize = 16.sp, color = C.ink, fontFamily = INTER),
         colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = C.card, unfocusedContainerColor = C.field, focusedBorderColor = C.blue, unfocusedBorderColor = Color.Transparent, focusedLabelColor = C.blue, unfocusedLabelColor = C.muted))
 @Composable fun Toggle(s: String, v: Boolean, sub: String = "", on: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) { Txt(s, w = FontWeight.Medium); if (sub.isNotEmpty()) Muted(sub) }; Switch(v, on, Modifier.semantics { contentDescription = s }, colors = SwitchDefaults.colors(checkedTrackColor = C.blue, uncheckedTrackColor = C.field, uncheckedBorderColor = C.muted, uncheckedThumbColor = C.muted))
 }
 @Composable fun KV(k: String, v: String, strong: Boolean = false) = Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { Txt(k, Modifier.weight(1f), color = C.muted); Txt(v, w = if (strong) FontWeight.Bold else FontWeight.Normal) }
-@Composable fun Dot(end: Boolean) = Ico(if (end) "flag" else "user", 20.dp, C.ink)
+@Composable fun Dot(end: Boolean) = Ico(if (end) "end" else "hail", 20.dp, C.ink)
 /** Oq karta */
 @Composable fun Card(m: Modifier = Modifier, pad: Dp = 16.dp, gap: Dp = 10.dp, content: @Composable ColumnScope.() -> Unit) = Column(m.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.card).padding(pad), Arrangement.spacedBy(gap), content = content)
 /** Bo'lakli tanlagich */
 @Composable fun Segment(items: List<Pair<String, String>>, sel: String, on: (String) -> Unit) = Row(Modifier.fillMaxWidth().background(C.soft, RoundedCornerShape(14.dp)).padding(4.dp)) { items.forEach { (k, n) -> Box(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(11.dp)).background(if (k == sel) (if (C.dark) C.softOn else C.card) else Color.Transparent).clickable(role = Role.Tab) { on(k) }, Alignment.Center) { Txt(T(n), size = 14.sp, w = FontWeight.Medium, color = if (k == sel) C.ink else C.muted, max = 1) } } }
 @Composable fun Stop(p: P, end: Boolean) = Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) { Dot(end); Spacer(Modifier.width(12.dp)); Txt(p.title, max = 2) }
 @Composable fun Kpi(k: String, v: String, m: Modifier = Modifier, bg: Color = C.soft) = Tile(m, bg, 14.dp) { Muted(k); H(v, size = 20.sp) }
-@Composable fun Plate(s: String) = Txt(s, Modifier.background(C.card, RoundedCornerShape(8.dp)).border(1.dp, C.muted, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 3.dp), 18.sp, FontWeight.Bold)
+/** O'zbekiston raqami: hudud | raqam | bayroq. Tanib bo'lmasa bitta qutida */
+@Composable fun Plate(s: String) {
+    val m = Regex("^(\\d{2})\\s*([A-Z]?)\\s*(\\d{3})\\s*([A-Z]{2,3})$").find(s.uppercase().trim()); val box = Modifier.background(if (C.dark) C.page else C.card, RoundedCornerShape(8.dp)).height(36.dp)
+    if (m == null) return Box(box.padding(horizontal = 10.dp), Alignment.Center) { Txt(s, size = 17.sp, w = FontWeight.SemiBold, max = 1) }
+    val (reg, a, n, z) = m.destructured
+    Row(box.semantics(true) { contentDescription = s }, verticalAlignment = Alignment.CenterVertically) {
+        Txt(reg, Modifier.padding(horizontal = 7.dp), 14.sp, FontWeight.Medium); Box(Modifier.width(1.dp).fillMaxHeight().background(C.line))
+        Row(Modifier.padding(horizontal = 7.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) { if (a.isNotEmpty()) Txt(a, size = 14.sp, w = FontWeight.Medium); Txt(n, size = 21.sp, w = FontWeight.SemiBold); Txt(z, size = 14.sp, w = FontWeight.Medium) }
+        Column(Modifier.padding(end = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) { Column(Modifier.size(15.dp, 9.dp).clip(RoundedCornerShape(1.dp))) { listOf(0xFF1EB5E5, 0xFFF4F4F4, 0xFF2FAE4E).forEach { Box(Modifier.fillMaxWidth().weight(1f).background(Color(it))) } }; Txt("UZ", size = 8.sp, w = FontWeight.Medium) }
+    }
+}
+/** Ikki manzil: kulrang doiradagi belgilar, orasida punktir */
+@Composable fun Way(from: String, stops: List<String>, to: String?, small: Boolean = false, more: (@Composable () -> Unit)? = null) = Column { val all = listOf(from) + stops + listOfNotNull(to); val ink = C.muted; val at = if (small) 10.dp else 19.dp
+    all.forEachIndexed { i, x -> val last = i == all.lastIndex && to != null; val go = i < all.lastIndex
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            Box(Modifier.width(if (small) 20.dp else 38.dp).fillMaxHeight().drawBehind { if (go) drawLine(ink.copy(alpha = .55f), Offset(at.toPx(), (if (small) 30.dp else 44.dp).toPx()), Offset(at.toPx(), size.height - 2.dp.toPx()), 1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))) }) {
+                if (small) Box(Modifier.padding(top = 8.dp)) { Dot(last) } else Box(Modifier.size(38.dp).background(C.soft, CircleShape), Alignment.Center) { Dot(last) } }
+            Column(Modifier.padding(start = 14.dp, bottom = if (go) 14.dp else 0.dp)) { Txt(T(if (last) "Qayerga" else if (i == 0) "Qayerdan" else "To‘xtash joyi"), size = 13.sp, color = C.muted); Txt(x, size = 16.sp, max = 2); if (i == 0) more?.invoke() } } }
+}
+/** Kulrang doirada belgi, ikki qator matn, o'ngda qiymat yoki strelka */
+@Composable fun Line2(icon: String, a: String, b: String = "", v: String = "", tint: Color = C.ink, on: (() -> Unit)? = null) = Row(Modifier.fillMaxWidth().then(if (on != null) Modifier.clickable(role = Role.Button, onClick = on) else Modifier).padding(vertical = 5.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+    Box(Modifier.size(38.dp).background(C.soft, CircleShape), Alignment.Center) { Ico(icon, 20.dp, tint) }; Column(Modifier.weight(1f)) { Txt(a, size = 16.sp); if (b.isNotEmpty()) Muted(b) }; if (v.isNotEmpty()) Txt(v, size = 16.sp, w = FontWeight.SemiBold) else if (on != null) Ico("next", 18.dp)
+}
+/** Aylana ko'rsatkichli kichik karta */
+@Composable fun Ring(icon: String, tint: Color, part: Float, mid: String, a: String, b: String, tag: String, on: () -> Unit) = Column(Modifier.width(124.dp).clip(RoundedCornerShape(16.dp)).background(C.soft).clickable(role = Role.Button, onClick = on).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(Modifier.size(78.dp), Alignment.Center) { val bg = if (C.dark) Color(0xFF454B5E) else Color(0xFFD5D7DC)
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize().padding(top = 8.dp, start = 4.dp, end = 4.dp)) { val st = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx(), cap = StrokeCap.Round); drawArc(bg, -60f, 300f, false, style = st); if (part > 0) drawArc(tint, -60f, 300f * part.coerceIn(0f, 1f), false, style = st) }
+        Box(Modifier.align(Alignment.TopCenter).size(24.dp).background(tint, CircleShape), Alignment.Center) { Ico(icon, 15.dp, Color.White) }; Txt(mid, Modifier.padding(top = 8.dp), 15.sp, FontWeight.Medium, max = 1) }
+    Txt(a, Modifier.padding(top = 4.dp), 12.sp, color = C.muted, max = 1); Txt(b, size = 13.sp, w = FontWeight.Medium, max = 1); Txt(tag, Modifier.padding(top = 5.dp).fillMaxWidth().background(C.card, RoundedCornerShape(8.dp)).padding(vertical = 3.dp), 12.sp, FontWeight.Medium, max = 1, align = TextAlign.Center)
+}
+/** Narx oshgan belgisi */
+@Composable fun Bolt(x: Double, big: Boolean = false) = Row(Modifier.background(C.blue, RoundedCornerShape(20.dp)).padding(horizontal = if (big) 11.dp else 7.dp, vertical = if (big) 5.dp else 2.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) { Ico("bolt", if (big) 18.dp else 12.dp, Color.White); Txt("${x}x", size = if (big) 18.sp else 12.sp, w = FontWeight.SemiBold, color = Color.White) }
 
 /** Sarlavhali, aylanadigan sahifa. plain: bo'limlar o'z kartalarida; hero: gradientli yuqori qism */
 @Composable fun Page(title: String, back: (() -> Unit)? = null, tools: @Composable RowScope.() -> Unit = {}, plain: Boolean = false, hero: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxSize().background(C.page).imePadding()) {
         CompositionLocalProvider(LocalContentColor provides if (hero != null) Color.White else C.ink) {
-            Column(if (hero != null) Modifier.background(C.hero) else Modifier.background(C.card)) {
-                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (back != null) IcoBtn("back", T("Orqaga"), bg = Color.Transparent, tint = LocalContentColor.current, on = back) else Spacer(Modifier.width(10.dp)); Txt(title, Modifier.weight(1f).padding(horizontal = 4.dp), 19.sp, FontWeight.SemiBold, max = 1); tools()
+            Column(if (hero != null) Modifier.background(C.purse) else Modifier.background(C.card)) {
+                Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp).heightIn(min = 48.dp), Alignment.Center) {
+                    if (back != null) IcoBtn("back", T("Orqaga"), Modifier.align(Alignment.CenterStart), Color.Transparent, LocalContentColor.current, on = back); Txt(title, Modifier.padding(horizontal = 52.dp), 18.sp, FontWeight.Medium, max = 1); Row(Modifier.align(Alignment.CenterEnd), content = tools)
                 }
-                if (hero != null) Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 26.dp), horizontalAlignment = Alignment.CenterHorizontally, content = hero)
+                if (hero != null) Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, content = hero)
             }
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = if (plain) 10.dp else 0.dp, vertical = 10.dp)) {
+        Column(Modifier.fillMaxSize().then(if (hero != null) Modifier.layout { m, c -> val up = 22.dp.roundToPx(); val p = m.measure(c.copy(maxHeight = c.maxHeight + up)); layout(p.width, p.height - up) { p.place(0, -up) } }.clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(C.page) else Modifier).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = if (plain) 10.dp else 0.dp, vertical = 10.dp)) {
             if (plain) Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content) else Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.card).padding(18.dp), Arrangement.spacedBy(14.dp), content = content)
         }
     }
@@ -139,14 +185,15 @@ private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "m
     }
 @Composable fun Ask(title: String, yes: String, close: () -> Unit, danger: Boolean = false, on: () -> Unit) = AlertDialog(close, { Btn(yes, kind = if (danger) "d" else "p") { close(); on() } }, dismissButton = { Btn(T("Yo‘q"), kind = "s", on = close) }, title = { Txt(title, size = 18.sp, w = FontWeight.SemiBold) }, containerColor = C.card)
 
-/** Bitta seriyali ustunli grafik: qiymati ustida, tanlangani rangli. Yonga suriladi */
-@Composable fun Bars(rows: List<Pair<String, Long>>) {
-    if (rows.isEmpty()) return Muted(T("Hali yo‘q")); var sel by remember(rows) { mutableIntStateOf(rows.lastIndex) }; val max = rows.maxOf { it.second }.coerceAtLeast(1); val st = rememberScrollState(); LaunchedEffect(rows) { st.scrollTo(st.maxValue) }
+/** Bitta seriyali ustunli grafik: qiymati ustida, tanlangani rangli. Yonga suriladi. on berilsa tanlashni ekran boshqaradi */
+class Bar(val a: String, val b: String, val v: Long, val off: Boolean = false)
+@Composable fun Bars(rows: List<Bar>, at: Int = rows.lastIndex, on: ((Int) -> Unit)? = null) {
+    if (rows.isEmpty()) return Muted(T("Hali yo‘q")); var own by remember(rows.size) { mutableIntStateOf(rows.lastIndex) }; val sel = if (on != null) at else own; val max = rows.maxOf { it.v }.coerceAtLeast(1); val st = rememberScrollState(); LaunchedEffect(rows.size) { st.scrollTo(st.maxValue) }
     Row(Modifier.fillMaxWidth().horizontalScroll(st), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.Bottom) { rows.forEachIndexed { i, r ->
-        Column(Modifier.width(78.dp).clip(RoundedCornerShape(8.dp)).clickable { sel = i }.semantics(true) { contentDescription = "${r.first}: ${som(r.second)}" }, horizontalAlignment = Alignment.CenterHorizontally) {
-            Txt(som(r.second).substringBeforeLast('\u00a0'), size = 12.sp, color = if (i == sel) C.ink else C.muted, max = 1); Spacer(Modifier.height(5.dp))
-            Box(Modifier.fillMaxWidth().height((110f * r.second.coerceAtLeast(0) / max).dp.coerceAtLeast(4.dp)).background(if (i == sel) C.cyan else if (C.dark) Color(0xFF4A5062) else Color(0xFFCBCED4), RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp)))
-            Txt(r.first, Modifier.padding(top = 6.dp), 12.sp, if (i == sel) FontWeight.SemiBold else FontWeight.Normal, if (i == sel) C.ink else C.muted) } } }
+        Column(Modifier.width(80.dp).clip(RoundedCornerShape(10.dp)).clickable { if (on != null) on(i) else own = i }.semantics(true) { contentDescription = "${r.a} ${r.b}: ${som(r.v)}" }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Txt(som(r.v).substringBeforeLast('\u00a0'), size = 13.sp, color = if (i == sel) C.ink else C.muted, max = 1); Spacer(Modifier.height(7.dp))
+            Box(Modifier.fillMaxWidth().height((100f * r.v.coerceAtLeast(0) / max).dp.coerceAtLeast(6.dp)).background(if (i == sel) C.cyan else if (C.dark) Color(0xFF4A5062) else Color(0xFFD0D1D6), RoundedCornerShape(if (r.v * 6 < max) 3.dp else 10.dp)))
+            Txt(r.a, Modifier.padding(top = 10.dp), 14.sp, FontWeight.Normal, if (i == sel) C.ink else C.muted, 1); if (r.b.isNotEmpty()) Txt(r.b, size = 13.sp, color = if (r.off) C.red.copy(alpha = if (i == sel) 1f else .65f) else if (i == sel) C.ink else C.muted) } } }
 }
 
 @Composable fun statusTag(s: String) = when (s) {

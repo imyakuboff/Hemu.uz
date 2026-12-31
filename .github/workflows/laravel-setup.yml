@@ -1,8 +1,10 @@
 # Yangi backend (Laravel + PostgreSQL)ni serverga TAYYORLASH. Sayt hali eski Node'da qoladi:
-# nginx, cron va boshqa loyihalar (movexgo, tg-voice) o'zgarmaydi. Faqat qo'lda ishga tushadi.
+# nginx, cron va boshqa loyihalar (movexgo, tg-voice) o'zgarmaydi. Ishga tushirish: laravel-setup branchiga push.
 name: Laravel tayyorlash
 
 on:
+  push:
+    branches: [laravel-setup]
   workflow_dispatch:
 
 concurrency:

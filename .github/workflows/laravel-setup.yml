@@ -122,7 +122,10 @@ jobs:
           case "$DBF" in /*) ;; *) DBF="/opt/hemu/$DBF";; esac
           SNAP=/tmp/hemu-snap-$$.db
           sudo -u "$U" node --disable-warning=ExperimentalWarning -e "const {DatabaseSync}=require('node:sqlite'); new DatabaseSync(process.argv[1]).exec(\"VACUUM INTO '\"+process.argv[2]+\"'\")" "$DBF" "$SNAP"
-          sudo -u "$U" php -d memory_limit=512M artisan hemu:import-sqlite "$SNAP" --fresh 2>&1 | tail -1 | sed 's/^/::notice::Ko'"'"'chirildi: /'
+          ls -la "$SNAP" | awk '{print "::notice::Nusxa: "$5" bayt"}'
+          sudo -u "$U" php -d memory_limit=512M artisan hemu:import-sqlite "$SNAP" --fresh > /tmp/hemu-import.log 2>&1 || true
+          grep -E "Jami|SQLSTATE|Error|error" /tmp/hemu-import.log | head -5 | cut -c1-300 | sed 's/^/::notice::Import: /'
+          sudo -u postgres psql -tA hemu -c "SELECT 'e''lonlar: ' || COUNT(*) FROM listings" | sed 's/^/::notice::/'
           rm -f "$SNAP"
 
           # 6) PHP-FPM: alohida pul (faqat kerak bo'lganda ishga tushadi — bo'sh turganda xotira olmaydi)

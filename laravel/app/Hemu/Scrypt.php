@@ -19,15 +19,16 @@ class Scrypt
     {
         $words = 32 * $r; // 32-bit so'zlar soni
         $X = array_values(unpack('V*', $B));
+        // V — ixcham ikkilik satrlar (16 MB); PHP massivi bo'lsa ~100 MB xotira olardi
         $V = [];
         for ($i = 0; $i < $N; $i++) {
-            $V[$i] = $X;
+            $V[$i] = pack('V*', ...$X);
             $X = self::blockMix($X, $r);
         }
         for ($i = 0; $i < $N; $i++) {
             $j = $X[$words - 16] & ($N - 1);
-            $Vj = $V[$j];
-            for ($k = 0; $k < $words; $k++) $X[$k] ^= $Vj[$k];
+            $Vj = unpack('V*', $V[$j]);
+            for ($k = 0; $k < $words; $k++) $X[$k] ^= $Vj[$k + 1];
             $X = self::blockMix($X, $r);
         }
         return pack('V*', ...$X);

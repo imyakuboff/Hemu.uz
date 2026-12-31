@@ -1539,6 +1539,15 @@ of_verified|Tekshirilgan sotuvchilar|Проверенные продавцы|Ver
 of_today|Bugun qo'shilgan|Добавлено сегодня|Added today|Бүгін қосылған|Бүгүн кошулган|Имрӯз илова шуд|Şu gün goşulan|Bu gün əlavə edilən|امروز اضافه شده|نن اضافه شوي
 ae_all_cats|Barchasi|Все|All|Барлығы|Баары|Ҳама|Hemmesi|Hamısı|همه|ټول
 ae_all|Barchasi|Все|All|Барлығы|Баары|Ҳама|Hemmesi|Hamısı|همه|ټول
+wz_step|{n}-qadam / {m}|Шаг {n} из {m}|Step {n} of {m}|{n}-қадам / {m}|{n}-кадам / {m}|Қадами {n} / {m}|{n}-ädim / {m}|{n}-addım / {m}|مرحله {n} از {m}|{n} ګام له {m}
+wz_next|Davom etish|Продолжить|Continue|Жалғастыру|Улантуу|Идома|Dowam etmek|Davam et|ادامه|دوام
+wz_back|Orqaga|Назад|Back|Артқа|Артка|Ба қафо|Yza|Geri|بازگشت|شاته
+wz_finish|Aloqa va e'lon qilish|Контакты и публикация|Contacts and publish|Байланыс және жариялау|Байланыш жана жарыялоо|Тамос ва нашр|Habarlaşma we çap etmek|Əlaqə və dərc|تماس و انتشار|اړیکه او خپرول
+wz_type|Turini tanlang|Выберите тип|Choose the type|Түрін таңдаңыз|Түрүн тандаңыз|Навъро интихоб кунед|Görnüşini saýlaň|Növünü seçin|نوع را انتخاب کنید|ډول وټاکئ
+wz_fill|Belgilangan maydonlarni to'ldiring|Заполните отмеченные поля|Fill in the highlighted fields|Белгіленген өрістерді толтырыңыз|Белгиленген талааларды толтуруңуз|Майдонҳои ишорашударо пур кунед|Bellenen meýdançalary dolduryň|Qeyd olunan sahələri doldurun|فیلدهای مشخص‌شده را پر کنید|نښه شوي ساحې ډکې کړئ
+wz_need_photo|Kamida bitta rasm qo'shing|Добавьте хотя бы одно фото|Add at least one photo|Кемінде бір фото қосыңыз|Жок дегенде бир сүрөт кошуңуз|Ақаллан як акс илова кунед|Iň azyndan bir surat goşuň|Ən azı bir şəkil əlavə edin|حداقل یک عکس اضافه کنید|لږ تر لږه یو انځور ور اضافه کړئ
+wz_popular|Ommabop markalar|Популярные марки|Popular brands|Танымал маркалар|Популярдуу маркалар|Маркаҳои маъмул|Meşhur markalar|Populyar markalar|برندهای محبوب|مشهورې مارکې
+wz_models|Modellar|Модели|Models|Модельдер|Моделдер|Моделҳо|Modeller|Modellər|مدل‌ها|ماډلونه
 `;
 
 export const LANGS = ['uz', 'ru', 'en', 'kk', 'ky', 'tg', 'tk', 'az', 'prs', 'ps'];

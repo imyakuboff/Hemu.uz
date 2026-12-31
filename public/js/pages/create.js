@@ -106,6 +106,23 @@ function specsHtml(kind, e, deal) {
     filled(e.power_hp, e.weight_kg, e.drive, e.docs, e.serial_number))}`;
 }
 
+// ---------- Qadamli e'lon berish (avto e'lon saytlaridagi kabi) ----------
+// Kategoriya va tur rasmlari — MoveXGo dizayn tizimidagi ko'k-oq texnika
+const CAT_IMG = { special: 'mx/ekskavator', parts: 'sec/parts', trucks: 'mx/samosval', construction: 'mx/beton_mikser' };
+const SUB_IMG = {
+  excavators: 'mx/ekskavator', 'backhoe-loaders': 'mx/frontal', loaders: 'mx/frontal', 'truck-cranes': 'mx/avtokran', manipulators: 'mx/manipulyator',
+  'special-dump-trucks': 'mx/samosval', bulldozers: 'mx/buldozer', rollers: 'mx/katok', 'aerial-platforms': 'mx/avtovishka',
+  'dump-trucks': 'mx/samosval', 'flatbed-trucks': 'mx/manipulyator', vans: 'mx/tentli', 'concrete-mixers': 'mx/beton_mikser', 'road-machinery': 'mx/katok',
+};
+const POP_BRANDS = {
+  equipment: ['JCB', 'CAT', 'Komatsu', 'Hyundai', 'Hitachi', 'Volvo', 'Doosan', 'XCMG', 'SANY', 'Shantui', 'LiuGong', 'SDLG', 'Liebherr', 'Case', 'KAMAZ', 'MAZ', 'Shacman', 'HOWO', 'FAW', 'Isuzu', 'MTZ'],
+  part: ['JCB', 'CAT', 'Komatsu', 'Hyundai', 'Bosch', 'Donaldson', 'Fleetguard', 'Mann', 'KAMAZ', 'Cummins', 'Perkins', 'Deutz'],
+};
+const WZ_STEPS = 5;
+const wzCats = (rootSlug) => `<div class="wz-cats">${state.cats.map((c) => `<button type="button" class="wz-cat ${c.slug === rootSlug ? 'on' : ''}" data-wz-cat="${esc(c.slug)}"><b>${esc(shortCat(c))}</b>${CAT_IMG[c.slug] ? `<img src="/img/${CAT_IMG[c.slug]}.webp" alt="">` : ''}</button>`).join('')}</div>`;
+const wzSubs = (root, sub) => root.children.map((c) => `<button type="button" class="wz-sub ${c.slug === sub ? 'on' : ''}" data-wz-sub="${esc(c.slug)}">${SUB_IMG[c.slug] ? `<img src="/img/${SUB_IMG[c.slug]}.webp" alt="">` : `<span class="wz-sub-ic">${icon(root.kind === 'part' ? 'gear' : 'truck')}</span>`}<span>${esc(c.name)}</span></button>`).join('');
+const brandSlug = (b) => String(b || '').toLowerCase().replace(/[^a-z0-9а-яё]+/gi, '-').replace(/^-+|-+$/g, '');
+
 // ---------- E'lon yaratish / tahrirlash ----------
 // Mehmon formani kirishsiz to'ldiradi; rasm qo'shish yoki joylashda raqam so'raladi, kiritilganlari saqlanib qoladi
 const GUEST_KEY = 'mx_guest_listing';
@@ -116,6 +133,7 @@ export async function listing({ params }) {
   let id = params[0] ? Number(params[0]) : null;
   let e = {};
   let photos = [];
+  let resume = false; // mehmon kirgandan keyin — rasm qadamidan davom etadi
   if (id) {
     const l = await api(`/listings/${id}`);
     if (!l.edit) return { redirect: `/listing/${id}` };
@@ -129,7 +147,7 @@ export async function listing({ params }) {
   if (!id && !guest) {
     try {
       const g = JSON.parse(sessionStorage.getItem(GUEST_KEY) || 'null');
-      if (g) { Object.assign(e, g); sessionStorage.removeItem(GUEST_KEY); }
+      if (g) { Object.assign(e, g); sessionStorage.removeItem(GUEST_KEY); resume = true; }
     } catch { /* saqlanmagan */ }
   }
   const root = findRoot(e.category) || state.cats[0];
@@ -138,29 +156,38 @@ export async function listing({ params }) {
   const cur = state.meta.currencies.map((c) => [c.code, c.code]);
   const vats = [['', t('vat_none')], ...[12, 15, 18, 20].map((n) => [n, t('vat_incl', { n })])];
   const isActive = e.status === 'active';
+  // Yangi e'lon — qadamma-qadam; tahrirlash — oldingidek bitta sahifada
+  const wizard = !id;
+  const st = (n) => (wizard ? ` data-wstep="${n}" ${n > 1 ? 'hidden' : ''}` : '');
 
   const html = (guest ? (x) => x : (x) => accountLayout('', x))(`
   ${crumbs([[t('home'), '/'], ...(guest ? [] : [[t('dashboard'), '/dashboard']]), [id ? t('edit_title') : t('create_title')]])}
+  <div data-wz-intro>
   <div class="page-head"><h1 class="page-title">${esc(id ? t('edit_title') : t('create_title'))}</h1><p class="page-sub">${esc(t('create_sub'))}</p></div>
   ${id ? '' : `<a class="imp-banner" href="/my/import">${icon('upload')}<span><b>${esc(t('imp_banner'))}</b><small>${esc(t('imp_banner_sub'))}</small></span>${icon('chevron')}</a>`}
   <p class="small" style="margin:-8px 0 16px"><span class="saved-badge" data-saved ${id ? '' : 'hidden'}>${esc(t('draft_saved', { t: fmtTime(e.updated_at) }))}</span><span class="muted tiny">${esc(t('autosave_note'))}</span>${e.status && e.status !== 'draft' ? ` <span class="tag ${e.status === 'active' ? 'green' : e.status === 'rejected' ? 'red' : 'orange'}">${esc(state.meta.listing_statuses.find((s) => s.value === e.status)?.label)}</span>` : ''}</p>
   ${e.reject_reason ? `<div class="note" style="margin:0 0 16px"><div><b>${esc(t('reject_reason', { r: e.reject_reason }))}</b></div></div>` : ''}
   ${!id && !company ? `<div class="note" style="margin:0 0 16px">${icon('user')}<div><b>${esc(t('seller_private'))}</b><p>${esc(t('private_sell_hint'))}</p></div></div>` : ''}
-  <form data-lf novalidate>
-    <div class="box"><h3>${esc(t('what_post'))}</h3>
+  </div>
+  <form data-lf novalidate class="${wizard ? 'wz' : ''}">
+    ${wizard ? `<div class="wz-head"><button type="button" class="wz-back" data-wz-back aria-label="${esc(t('wz_back'))}">${icon('arrow-left')}</button><div><small data-wz-n></small><b data-wz-t></b></div></div><div class="wz-bar"><i data-wz-bar></i></div>` : ''}
+    <div class="box"${st(1)}><h3>${esc(t('what_post'))}</h3>
+      ${wizard ? `${wzCats(root.slug)}<h4 class="wz-h">${esc(t('wz_type'))}</h4><div class="wz-subs" data-wz-subs>${wzSubs(root, e.subcategory || root.children[0]?.slug)}</div>` : ''}
       <div class="form-grid">
+        <div ${wizard ? 'hidden' : 'style="display:contents"'}>
         ${field(t('category'), sel('category', state.cats.map((c) => [c.slug, shortCat(c)]), root.slug), { req: true })}
         ${field(t('subcategory'), `<select class="input" name="subcategory">${root.children.map((s) => `<option value="${s.slug}" ${s.slug === e.subcategory ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`, { req: true })}
+        </div>
         <div class="full" data-deal-wrap ${root.kind === 'part' ? 'hidden' : ''}><div class="seg" data-deal style="margin:0">${state.meta.deal_types.map((d) => `<button type="button" data-v="${d.value}" class="${(root.kind === 'part' ? 'sale' : e.deal_type) === d.value ? 'on' : ''}">${esc(d.label)}</button>`).join('')}</div></div>
-        ${field(t('listing_title'), input('title', e.title, 'maxlength="80"'), { req: true, full: true, hint: `${esc(t('title_hint'))} <span data-tcount>${(e.title || '').length}</span> / 80` })}
+        <div class="full" data-title-wrap>${field(t('listing_title'), input('title', e.title, 'maxlength="80"'), { req: true, full: true, hint: `${esc(t('title_hint'))} <span data-tcount>${(e.title || '').length}</span> / 80` })}</div>
       </div>
     </div>
-    <div class="box" data-photos-box><h3>${esc(t('photos'))} *</h3><p class="tiny muted" style="margin:-6px 0 12px">${esc(t('photos_hint'))}</p>
+    <div class="box" data-photos-box${st(3)}><h3>${esc(t('photos'))} *</h3><p class="tiny muted" style="margin:-6px 0 12px">${esc(t('photos_hint'))}</p>
       <div class="photos-grid" data-photos></div><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden data-file>
     </div>
-    <div class="box"><h3>${esc(t('specs'))}</h3><div data-specs>${specsHtml(root.kind, e, e.deal_type)}</div></div>
+    <div class="box"${st(2)}><h3>${esc(t('specs'))}</h3><div data-specs>${specsHtml(root.kind, e, e.deal_type)}</div></div>
     <!-- Tavsif kerak emas: e'lon xarakteristikalar bilan to'ldiriladi -->
-    <div class="box"><h3>${esc(t('price_location'))}</h3>
+    <div class="box"${st(4)}><h3>${esc(t('price_location'))}</h3>
       <div class="form-grid">
         <div class="row2i"><div data-main-price ${e.deal_type === 'rent' && root.kind !== 'service' ? 'hidden' : ''}>${field(t('price'), numIn('price', e.price), { req: true })}</div>${field(t('currency'), sel('currency', cur, e.currency))}</div>
         <div data-unit style="display:contents" ${e.deal_type === 'rent' && root.kind !== 'service' ? 'hidden' : ''}>${unitField(root.kind, e.deal_type, e.price_unit)}</div>
@@ -178,7 +205,7 @@ export async function listing({ params }) {
         <label class="check"><input type="checkbox" name="price_from" ${e.price_from ? 'checked' : ''}> ${esc(t('price_from_lbl'))}</label>
       </details>
     </div>
-    <div class="box"><h3>${esc(t('seller_contacts'))}</h3>
+    <div class="box"${st(5)} data-wz-last><h3>${esc(t('seller_contacts'))}</h3>
       <div class="form-grid">
         ${company ? field(t('company'), `<input class="input" value="${esc(company.name)}" disabled>`, { full: true }) : ''}
         ${field(t('contact_person'), input('contact_name', e.contact_name), { req: true })}
@@ -187,10 +214,10 @@ export async function listing({ params }) {
       </div>
       <label class="check" style="margin-top:12px"><input type="checkbox" name="accept_messages" ${e.accept_messages ? 'checked' : ''}> ${esc(t('accept_msgs'))}</label>
     </div>
-    <div class="box" data-tier-box><h3>${esc(t('promote_opt'))}</h3><p class="tiny muted" style="margin-top:-6px">${esc(t('promote_opt_sub'))}</p>
+    <div class="box" data-tier-box${st(5)}><h3>${esc(t('promote_opt'))}</h3><p class="tiny muted" style="margin-top:-6px">${esc(t('promote_opt_sub'))}</p>
       <div data-tiers></div>
     </div>
-    <div class="box"><h3>${esc(t('ready'))}</h3><p class="tiny muted" style="margin-top:-6px">${esc(t(state.meta.listing_moderation ? 'ready_sub' : 'ready_sub_now'))}</p>
+    <div class="box"${st(5)}><h3>${esc(t('ready'))}</h3><p class="tiny muted" style="margin-top:-6px">${esc(t(state.meta.listing_moderation ? 'ready_sub' : 'ready_sub_now'))}</p>
       <label class="check"><input type="checkbox" name="accept_rules" ${id ? 'checked' : ''}> ${esc(t('accept_rules'))}</label>
       <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
         <button class="btn btn-primary" data-publish>${esc(isActive ? t('save_changes') : t('publish'))}</button>
@@ -198,6 +225,7 @@ export async function listing({ params }) {
         ${isActive ? '' : `<button type="button" class="btn btn-soft" data-draft>${esc(t('save_draft'))}</button>`}
       </div>
     </div>
+    ${wizard ? `<div class="wz-foot" data-wz-foot><button type="button" class="btn btn-primary btn-block" data-wz-next>${esc(t('wz_next'))}</button></div>` : ''}
   </form>`);
 
   return {
@@ -398,10 +426,115 @@ export async function listing({ params }) {
             // Daraja tanlangan bo'lsa — e'lonlar sahifasida to'lov oynasi ochiladi
             go(tier ? `/my/listings?promote=${id}&tier=${tier}` : '/my/listings');
           } catch (err) {
-            if (err.details?.photos) $('[data-photos-box]', main).scrollIntoView({ behavior: 'smooth' });
+            if (err.details?.photos) { if (wizard) showStep(3); $('[data-photos-box]', main).scrollIntoView({ behavior: 'smooth' }); }
             throw err;
           }
         });
+      });
+
+      // ---------- Markalar va modellar: bosib tanlash ----------
+      const chipRow = (cls, items) => `<div class="wz-chips ${cls}">${items.map((x) => `<button type="button" class="chip" data-pick="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+      const setVal = (el, v) => { el.value = v; el.classList.remove('err'); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+      const loadModels = debounce(async () => {
+        const box = $('[data-model-chips]', main);
+        if (!box || !form.brand?.value.trim()) { if (box) box.innerHTML = ''; return; }
+        const d = await api(`/models/${encodeURIComponent(brandSlug(form.brand.value))}`, { silent: true }).catch(() => null);
+        box.innerHTML = d?.models?.length ? `<small class="muted tiny">${esc(t('wz_models'))}</small>${chipRow('', d.models.slice(0, 12).map((m) => m.name))}` : '';
+      }, 300);
+      const enhanceSpecs = () => {
+        if (!wizard || !form.brand || form.brand.dataset.wz) return;
+        form.brand.dataset.wz = '1';
+        const list = POP_BRANDS[kind] || (deal === 'rent' ? POP_BRANDS.equipment : null);
+        if (list) form.brand.insertAdjacentHTML('afterend', `<small class="muted tiny wz-sub-l">${esc(t('wz_popular'))}</small>${chipRow('', list)}`);
+        if (form.model) { form.model.insertAdjacentHTML('afterend', '<div data-model-chips></div>'); loadModels(); }
+      };
+      enhanceSpecs();
+      new MutationObserver(enhanceSpecs).observe($('[data-specs]', main), { childList: true });
+      $('[data-specs]', main).addEventListener('click', (ev) => {
+        const c = ev.target.closest('[data-pick]');
+        if (!c) return;
+        const target = c.closest('[data-model-chips]') ? form.model : form.brand;
+        setVal(target, c.dataset.pick);
+        if (target === form.brand) loadModels();
+      });
+      form.addEventListener('input', (ev) => { if (ev.target.name === 'brand') loadModels(); });
+
+      // ---------- Qadamlar ----------
+      if (!wizard) return;
+      const STEP_T = ['what_post', 'specs', 'photos', 'price_location', 'wz_finish'];
+      let step = 1;
+      // Nom 5-qadamda (oxirida) ko'rsatiladi — marka/modeldan avtomatik to'ldiriladi
+      $('[data-wz-last]', main).prepend($('[data-title-wrap]', main));
+      const showStep = (n) => {
+        step = n;
+        $$('[data-wstep]', main).forEach((b) => { b.hidden = Number(b.dataset.wstep) !== n; });
+        $('[data-wz-n]', main).textContent = t('wz_step', { n, m: WZ_STEPS });
+        $('[data-wz-t]', main).textContent = t(STEP_T[n - 1]);
+        $('[data-wz-bar]', main).style.width = `${(n / WZ_STEPS) * 100}%`;
+        $('[data-wz-foot]', main).hidden = n === WZ_STEPS;
+        $('[data-wz-intro]', main).hidden = n > 1;
+        window.scrollTo({ top: 0 });
+      };
+      showStep(resume ? 3 : 1);
+      const need = (names) => {
+        const bad = names.map((nm) => form[nm]).filter((el) => el && !String(el.value).trim());
+        bad.forEach((el) => el.classList.add('err'));
+        if (bad.length) { toast(t('wz_fill')); bad[0].focus(); }
+        return !bad.length;
+      };
+      const autoTitle = () => {
+        if (titleTouched && form.title.value.trim()) return;
+        const sub = findRoot(form.category.value)?.children.find((c) => c.slug === form.subcategory.value)?.name || '';
+        const b = form.brand?.value.trim() || '';
+        const m = form.model?.value.trim() || '';
+        const y = form.year?.value.trim() || '';
+        let tt;
+        if (kind === 'part') tt = [sub, b, form.part_number?.value.trim()].filter(Boolean).join(' ');
+        else if (deal === 'rent' && (b || m)) tt = `${t('rent_title_tpl', { name: [b, m].filter(Boolean).join(' ') })}${form.with_operator?.checked ? t('rent_title_op') : ''}`;
+        else tt = [[sub && !b ? sub : '', b, m].filter(Boolean).join(' '), y].filter(Boolean).join(', ');
+        if (tt) { form.title.value = tt.slice(0, 80); $('[data-tcount]', main).textContent = form.title.value.length; }
+      };
+      const valid = (n) => {
+        if (n === 2) {
+          if (deal === 'rent' && kind !== 'service' && form.r_hour) {
+            if (!['hour', 'shift', 'day', 'month'].some((k) => Number(String(form[`r_${k}`].value).replace(/[\s ]/g, '')) > 0)) { toast(t('rent_need_rate')); form.r_shift.classList.add('err'); return false; }
+            return true;
+          }
+          if (kind === 'part') return need(['brand', 'condition']);
+          if (kind === 'equipment' && deal === 'sale') return need(['brand', 'model', 'year', 'condition']);
+          return true;
+        }
+        if (n === 3 && !photos.length) {
+          toast(t('wz_need_photo'));
+          $('[data-add]', main)?.classList.add('err');
+          return false;
+        }
+        if (n === 4) return need([...(deal === 'rent' && kind !== 'service' ? [] : ['price']), 'region']);
+        return true;
+      };
+      $('[data-wz-next]', main).addEventListener('click', () => {
+        if (!valid(step)) return;
+        if (step === 2) autoTitle();
+        showStep(step + 1);
+        if (state.user && step >= 3) save({ silent: true }).catch(() => {});
+      });
+      $('[data-wz-back]', main).addEventListener('click', () => (step > 1 ? showStep(step - 1) : history.back()));
+      // 1-qadam: kategoriya va tur plitkalari (yashirin select'larga yoziladi)
+      main.addEventListener('click', (ev) => {
+        const c = ev.target.closest('[data-wz-cat]');
+        if (c) {
+          setVal(form.category, c.dataset.wzCat);
+          $$('[data-wz-cat]', main).forEach((x) => x.classList.toggle('on', x === c));
+          const r = findRoot(c.dataset.wzCat);
+          $('[data-wz-subs]', main).innerHTML = wzSubs(r, form.subcategory.value);
+          return;
+        }
+        const sb = ev.target.closest('[data-wz-sub]');
+        if (sb) {
+          form.subcategory.value = sb.dataset.wzSub;
+          $$('[data-wz-sub]', main).forEach((x) => x.classList.toggle('on', x === sb));
+          autosave();
+        }
       });
     },
   };

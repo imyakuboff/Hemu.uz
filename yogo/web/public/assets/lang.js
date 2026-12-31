@@ -208,6 +208,37 @@ Avval liniyadan chiqing|Сначала уйдите с линии|Go offline fir
 Buyurtma kutilmoqda|Ждём заказ|Waiting for an order
 Bugun|Сегодня|Today
 ta safar|поездок|rides
+Mening maqsadlarim|Мои цели|My goals
+Maqsadlar|Цели|Goals
+Buyurtma bajaring, Yogo Go yig‘ing|Выполняйте заказы – собирайте Yogo Go|Complete orders, collect Yogo Go
+Qanday ishlaydi|Как всё устроено|How it works
+{n} ta buyurtma|Заказов: {n}|{n} orders
+/ {n} ta buyurtma|из {n} заказов|of {n} orders
+bugun {t} gacha|сегодня до {t}|today until {t}
+Hozircha maqsad yo‘q|Целей пока нет|No goals yet
+Ko‘rsatilgan soatlarda buyurtmalarni yakunlang. Har bosqichga yetganda Go darhol beriladi.|Завершайте заказы в указанные часы. За каждую ступень сразу начисляются Go.|Complete orders during the listed hours. Each level gives Go right away.
+{n} Go = 24 soat komissiyasiz ish. Go pulga almashtirilmaydi.|{n} Go = 24 часа работы без комиссии. Go не обмениваются на деньги.|{n} Go = 24 hours with no commission. Go can’t be exchanged for money.
+Komissiyasiz kunga almashtirish|Обменять на день без комиссии|Swap for a commission-free day
+{n} Go evaziga 24 soat komissiyasiz ishlaysizmi?|Обменять {n} Go на 24 часа без комиссии?|Swap {n} Go for 24 hours with no commission?
+Almashtirish|Обменять|Swap
+Yana {n} Go kerak|Нужно ещё {n} Go|{n} more Go needed
+Komissiyasiz: {t} gacha|Без комиссии до {t}|No commission until {t}
+Go yig‘ish|Как собрать Go|Collect Go
+Telegram kanalga a’zo bo‘ling|Подпишитесь на Telegram-канал|Join the Telegram channel
+Instagram sahifaga a’zo bo‘ling|Подпишитесь на Instagram|Follow on Instagram
+Do‘stlarga SMS orqali|Друзьям по SMS|To friends by SMS
+Do‘stlarga Telegram orqali|Друзьям в Telegram|To friends on Telegram
+Haydovchilarga SMS orqali|Водителям по SMS|To drivers by SMS
+Haydovchilarga Telegram orqali|Водителям в Telegram|To drivers on Telegram
+kuniga bir marta|раз в день|once a day
+bir marta|один раз|once
+Ochish|Открыть|Open
+Tekshirish|Проверить|Check
+Obuna va ulashish|Подписка и репост|Follow and share
+Komissiyasiz kun|День без комиссии|Commission-free day
+Bitta mijoz bilan kuniga ko‘pi bilan 2 ta safar hisoblanadi.|С одним клиентом засчитывается не более 2 поездок в день.|At most 2 rides a day with the same client count.
+Maqsad uchun|За цель|For a goal
+Bajarildi|Выполнено|Done
 Kunlik maqsad|Цель на день|Daily goal
 Kunlik maqsad, so‘m|Цель на день, сум|Daily goal, so‘m
 Sizga|Вам|You get

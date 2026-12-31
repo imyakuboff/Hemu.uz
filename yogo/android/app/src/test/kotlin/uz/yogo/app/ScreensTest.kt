@@ -54,6 +54,8 @@ class ScreensTest {
     /** Tarmoq haqiqiy vaqtda ishlaydi, Compose soati esa sinovniki: ikkalasini birga yurgizamiz */
     private fun settle(ms: Long) { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { Thread.sleep(40); shadowOf(android.os.Looper.getMainLooper()).idleFor(40, TimeUnit.MILLISECONDS); ui.mainClock.advanceTimeBy(40) } }
     private fun see(s: String, sub: Boolean = true) { val end = System.currentTimeMillis() + 15000; while (ui.onAllNodesWithText(s, sub).fetchSemanticsNodes().isEmpty()) { if (System.currentTimeMillis() > end) throw AssertionError("Ko'rinmadi: $s; xabar: ${App.toast}"); settle(100) } }
+    /** Birinchi ulashish vazifasi: bajarilgach soni bittaga kamayadi */
+    private fun tapTask() { val q = { ui.onAllNodesWithText("Ulashish").fetchSemanticsNodes().size }; val n = q(); if (n == 0) return; ui.onAllNodes(hasText("Ulashish") and hasClick()).onFirst().performScrollTo().performClick(); val end = System.currentTimeMillis() + 15000; while (q() >= n) { if (System.currentTimeMillis() > end) throw AssertionError("Go berilmadi: ${App.toast}"); settle(100) } }
     private fun tap(s: String, sub: Boolean = false) {
         val m = hasText(s, sub) and !hasSetTextAction() and hasClick(); val end = System.currentTimeMillis() + 15000
         while (ui.onAllNodes(m).fetchSemanticsNodes().isEmpty()) { if (System.currentTimeMillis() > end) throw AssertionError("Tugma yo'q: $s; xabar: ${App.toast}"); settle(100) }
@@ -125,7 +127,7 @@ class ScreensTest {
             offer(App.api, rt, id); see("olaman"); shot("4-taklif"); tap("olaman", true); see("Yetib keldim"); shot("5-safar"); tap("Yetib keldim"); tap("Safarni boshlash")
             c.g("/rides/$id").s("pin").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }; see("Yakunlash"); shot("6-yolda"); tap("Yakunlash")
             c.g("/rides/$id").s("receiver_code").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }; see("ta safar"); assertEquals("done", c.g("/rides/$id").s("status"))
-            desc("Menyu"); shot("7-menyu"); tap("Daromad"); see("Komissiya"); shot("7-daromad"); desc("Orqaga"); if (App.on("board")) { desc("Menyu"); tap("Oldindan"); see("Meniki"); desc("Orqaga") }; desc("Menyu"); tap("Sozlama"); see("Kunlik maqsad"); shot("9-sozlama")
+            desc("Menyu"); shot("7-menyu"); tap("Daromad"); see("Komissiya"); shot("7-daromad"); desc("Orqaga"); if ((App.api.call("GET", "/driver/goals", null) as JSONArray).length() > 0) { desc("Menyu"); tap("Maqsadlar"); see("Mening maqsadlarim"); see("/ 5 ta buyurtma"); shot("8-maqsad"); see("Go yig‘ish"); tapTask(); shot("8-go"); tap("Qanday ishlaydi"); see("Bitta mijoz"); shot("8-qoida"); ui.onAllNodesWithContentDescription("Orqaga").onFirst().performClick(); settle(500); see("Kunlik maqsad") }; if (App.on("board")) { desc("Menyu"); tap("Oldindan"); see("Meniki"); desc("Orqaga") }; desc("Menyu"); tap("Sozlama"); see("Kunlik maqsad"); shot("9-sozlama")
         } finally { App.api.p("/driver/online", json("on" to false)) }
     }
 }

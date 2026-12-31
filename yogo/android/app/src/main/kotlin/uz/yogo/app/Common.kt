@@ -26,7 +26,7 @@ import java.util.TimeZone
 import kotlinx.coroutines.delay
 import org.json.JSONObject
 
-val KINDS = mapOf("topup" to "To‘ldirish", "hold" to "Safar uchun band", "unhold" to "Bandlik qaytdi", "ride" to "Safar", "ride_fix" to "Safar farqi", "commission" to "Komissiya", "cancel_fee" to "Bekor qilish haqi", "payout" to "Pul yechish", "payout_back" to "Yechish qaytdi", "tip" to "Choychaqa", "cashback" to "Safar bonusi", "bonus_pay" to "Bonus bilan to‘lov", "bonus_back" to "Bonus qaytdi", "referral" to "Do‘st uchun", "promise" to "Kechikkanimiz uchun", "refund" to "Pul qaytarish", "manual" to "Qo‘lda", "subscription" to "Obuna", "pass" to "Doimiy narx", "fleet_fee" to "Avtopark badali")
+val KINDS = mapOf("topup" to "To‘ldirish", "hold" to "Safar uchun band", "unhold" to "Bandlik qaytdi", "ride" to "Safar", "ride_fix" to "Safar farqi", "commission" to "Komissiya", "cancel_fee" to "Bekor qilish haqi", "payout" to "Pul yechish", "payout_back" to "Yechish qaytdi", "tip" to "Choychaqa", "cashback" to "Safar bonusi", "bonus_pay" to "Bonus bilan to‘lov", "bonus_back" to "Bonus qaytdi", "referral" to "Do‘st uchun", "promise" to "Kechikkanimiz uchun", "refund" to "Pul qaytarish", "manual" to "Qo‘lda", "subscription" to "Obuna", "pass" to "Doimiy narx", "fleet_fee" to "Avtopark badali", "goal" to "Maqsad uchun", "go_task" to "Obuna va ulashish", "go_day" to "Komissiyasiz kun")
 /** Narx tarkibi */
 val LINES = mapOf("base" to "Chaqirish", "km" to "Masofa", "min" to "Vaqt", "stops" to "To‘xtashlar", "min_price" to "Minimal narxgacha", "night" to "Tungi vaqt", "surge" to "Yuqori talab", "round" to "Yaxlitlash", "fixed" to "Qat’iy narx")
 
@@ -70,7 +70,7 @@ suspend fun reverse(la: Double, ln: Double): P { val r = App.obj("/places/revers
 
 /** Hisob harakatlari ro'yxati */
 @Composable fun History(rows: List<JSONObject>) { if (rows.isEmpty()) Muted(T("Hali yo‘q")); rows.forEach { x -> val a = x.l("amount")
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt(T(KINDS[x.s("kind")] ?: x.s("kind")) + if (x.l("ride_id") > 0) " №${x.l("ride_id")}" else ""); Muted(whenAt(x.s("at")) + if (x.s("account") == "bonus") " · " + T("Bonus") else "") }; Txt((if (a > 0) "+" else "") + som(a), w = FontWeight.SemiBold, color = if (a > 0) C.green else C.ink) } } }
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt(T(KINDS[x.s("kind")] ?: x.s("kind")) + if (x.l("ride_id") > 0) " №${x.l("ride_id")}" else ""); Muted(whenAt(x.s("at")) + if (x.s("account") == "bonus") " · " + T("Bonus") else "") }; Txt((if (a > 0) "+" else "") + (if (x.s("account") == "go") "$a Go" else som(a)), w = FontWeight.SemiBold, color = if (a > 0) C.green else C.ink) } } }
 
 @Composable fun TopUp(close: () -> Unit) { var sum by remember { mutableStateOf("50000") }; val scope = rememberCoroutineScope(); val pay = App.config?.optJSONArray("pay"); val n = pay?.length() ?: 0
     Sheet(T("To‘ldirish"), close) { if (n == 0) Txt(T("To‘lov tizimi hali ulanmagan")) else { Field(sum, T("Summa"), type = KeyboardType.Number) { sum = it.filter(Char::isDigit).take(9) }; for (i in 0 until n) { val g = pay!!.getString(i); Btn(if (g == "payme") "Payme" else "Click", Modifier.fillMaxWidth(), enabled = (sum.toLongOrNull() ?: 0) >= 1000) { scope.act { openUri((App.post("/me/wallet", json("gateway" to g, "amount" to sum.toLong())) as JSONObject).s("url")); close() } } } } }

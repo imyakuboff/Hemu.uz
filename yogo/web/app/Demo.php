@@ -3,6 +3,8 @@ declare(strict_types=1);
 /** Boshlang'ich sozlamalar (seed) va o'chirib bo'ladigan demo ma'lumot */
 final class Demo {
     public static function seed(): void {
+        // Namuna maqsadlar o'chiq: sonini egasi belgilab, o'zi yoqadi
+        if (!Db::val('SELECT 1 FROM goals LIMIT 1')) foreach ([['Ertalabki', 'Утренняя', 'Morning', '07:00', '09:30', 3, 1, 5, 2, 0, 0], ['Kechki', 'Вечерняя', 'Evening', '17:00', '20:00', 3, 1, 5, 2, 0, 0], ['Kunlik', 'Дневная', 'Daily', '00:00', '23:59', 8, 2, 12, 3, 16, 5]] as $i => $g) Db::insert('goals', array_combine(['name_uz', 'name_ru', 'name_en', 'hm_from', 'hm_to', 'n1', 'sum1', 'n2', 'sum2', 'n3', 'sum3'], $g) + ['sort' => $i + 1]);
         if (Db::val('SELECT 1 FROM classes LIMIT 1')) return;
         Db::tx(function () {
             $i = 0;

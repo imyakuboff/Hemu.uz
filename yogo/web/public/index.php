@@ -33,5 +33,7 @@ try {
 } catch (Fail $x) {
     if (str_starts_with($path, '/api/')) Http::json(['ok' => false, 'error' => $x->err, 'message' => Lang::err($x->err, Lang::current(), $x->vars)], $x->status); else { http_response_code($x->status); echo htmlspecialchars(Lang::err($x->err, 'uz', $x->vars)); }
 } catch (Throwable $x) {
+    // Postgres: raqam o'rniga matn yoki juda katta raqam kelgan manzil
+    if (str_starts_with($path, '/api/') && $x instanceof PDOException && in_array($x->errorInfo[0] ?? '', ['22P02', '22003'], true)) { Http::json(['ok' => false, 'error' => 'not_found', 'message' => Lang::err('not_found', Lang::current())], 404); exit; }
     error_log((string)$x); if (str_starts_with($path, '/api/')) Http::json(['ok' => false, 'error' => 'server', 'message' => Lang::err('server', Lang::current())], 500); else { http_response_code(500); echo 'Serverda xato'; }
 }

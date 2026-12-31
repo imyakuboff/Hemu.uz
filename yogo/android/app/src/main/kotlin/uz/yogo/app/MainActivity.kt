@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
 /** Sahifalar to'plami: "home", "ride/12", "wallet"... */
 class Nav { val stack = mutableStateListOf("home"); val top get() = stack.last(); fun go(p: String) { if (top != p) stack.add(p) }; fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }; fun home() { stack.clear(); stack.add("home") } }
 
-fun openUri(s: String) { try { App.ctx.startActivity(Intent(if (s.startsWith("tel:")) Intent.ACTION_DIAL else Intent.ACTION_VIEW, Uri.parse(s)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: android.content.ActivityNotFoundException) { App.toast = s } }
+fun openUri(s: String): Boolean = try { App.ctx.startActivity(Intent(if (s.startsWith("tel:")) Intent.ACTION_DIAL else Intent.ACTION_VIEW, Uri.parse(s)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: android.content.ActivityNotFoundException) { App.toast = s; false }
 fun share(s: String) = App.ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, s), null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
 @Composable fun Root(nav: Nav = remember { Nav() }) {

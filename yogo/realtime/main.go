@@ -21,10 +21,12 @@ import (
 	"time"
 
 	_ "github.com/go-sql-driver/mysql"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 type server struct {
 	db     *sql.DB
+	pg     bool // baza Postgres (Supabase)
 	hub    *hub
 	secret string
 	php    string
@@ -36,6 +38,24 @@ type server struct {
 const ts = "2006-01-02 15:04:05"
 
 func now(d time.Duration) string { return time.Now().UTC().Add(d).Format(ts) }
+
+// q: ? belgilarini Postgres uchun $1, $2 ga aylantiradi
+func (s *server) q(sql string) string {
+	if !s.pg {
+		return sql
+	}
+	var b strings.Builder
+	n := 0
+	for _, c := range sql {
+		if c == '?' {
+			n++
+			b.WriteString("$" + strconv.Itoa(n))
+		} else {
+			b.WriteRune(c)
+		}
+	}
+	return b.String()
+}
 
 func loadEnv() {
 	f := os.Getenv("YOGO_ENV")
@@ -61,7 +81,11 @@ func main() {
 	if len(s.secret) < 32 {
 		log.Fatal("INTERNAL_SECRET kamida 32 belgi bo'lsin")
 	}
-	db, err := sql.Open("mysql", os.Getenv("GO_DB_DSN"))
+	dsn, driver := os.Getenv("GO_DB_DSN"), "mysql"
+	if s.pg = strings.HasPrefix(dsn, "postgres"); s.pg {
+		driver = "pgx"
+	}
+	db, err := sql.Open(driver, dsn)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -141,7 +165,7 @@ func (s *server) auth(r *http.Request) (session, bool) {
 	}
 	h := sha256.Sum256([]byte(t))
 	var u session
-	err := s.db.QueryRowContext(r.Context(), `SELECT u.id, u.role='staff' FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.blocked=0 AND u.deleted_at IS NULL`, hex.EncodeToString(h[:]), now(0)).Scan(&u.id, &u.staff)
+	err := s.db.QueryRowContext(r.Context(), s.q(`SELECT u.id, u.role='staff' FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.blocked=0 AND u.deleted_at IS NULL`), hex.EncodeToString(h[:]), now(0)).Scan(&u.id, &u.staff)
 	return u, err == nil
 }
 
@@ -237,7 +261,7 @@ func (s *server) position(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var la, ln sql.NullFloat64
 	var at sql.NullTime
-	if s.db.QueryRowContext(ctx, "SELECT lat,lng,pos_at FROM drivers WHERE user_id=? AND status='approved' AND online=1", u.id).Scan(&la, &ln, &at) != nil {
+	if s.db.QueryRowContext(ctx, s.q("SELECT lat,lng,pos_at FROM drivers WHERE user_id=? AND status='approved' AND online=1"), u.id).Scan(&la, &ln, &at) != nil {
 		http.Error(w, "offline", 409)
 		return
 	}
@@ -246,12 +270,12 @@ func (s *server) position(w http.ResponseWriter, r *http.Request) {
 		bad = true
 	}
 	if bad && s.feature(ctx, "fake_gps", true) {
-		s.db.ExecContext(ctx, "UPDATE drivers SET gps_bad_until=?, lat=?, lng=?, pos_at=? WHERE user_id=?", now(2*time.Minute), p.Lat, p.Lng, now(0), u.id)
+		s.db.ExecContext(ctx, s.q("UPDATE drivers SET gps_bad_until=?, lat=?, lng=?, pos_at=? WHERE user_id=?"), now(2*time.Minute), p.Lat, p.Lng, now(0), u.id)
 		w.Header().Set("Content-Type", "application/json")
 		io.WriteString(w, `{"ok":false,"error":"fake_gps"}`)
 		return
 	}
-	if _, err := s.db.ExecContext(ctx, "UPDATE drivers SET lat=?,lng=?,heading=?,pos_at=? WHERE user_id=?", p.Lat, p.Lng, ((p.Heading%360)+360)%360, now(0), u.id); err != nil {
+	if _, err := s.db.ExecContext(ctx, s.q("UPDATE drivers SET lat=?,lng=?,heading=?,pos_at=? WHERE user_id=?"), p.Lat, p.Lng, ((p.Heading%360)+360)%360, now(0), u.id); err != nil {
 		http.Error(w, "db", 500)
 		return
 	}
@@ -259,7 +283,7 @@ func (s *server) position(w http.ResponseWriter, r *http.Request) {
 	s.hub.pub("staff", "car", d)
 	var client int64
 	var share string
-	if s.db.QueryRowContext(ctx, "SELECT client_id,share_token FROM rides WHERE driver_id=? AND status IN ('accepted','arrived','started') LIMIT 1", u.id).Scan(&client, &share) == nil {
+	if s.db.QueryRowContext(ctx, s.q("SELECT client_id,share_token FROM rides WHERE driver_id=? AND status IN ('accepted','arrived','started') LIMIT 1"), u.id).Scan(&client, &share) == nil {
 		s.hub.pub("user:"+strconv.FormatInt(client, 10), "car", d)
 		s.hub.pub("share:"+share, "car", d)
 	}
@@ -269,7 +293,7 @@ func (s *server) position(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) setting(ctx context.Context, k, def string) string {
 	v := def
-	s.db.QueryRowContext(ctx, "SELECT v FROM settings WHERE k=?", k).Scan(&v)
+	s.db.QueryRowContext(ctx, s.q("SELECT v FROM settings WHERE k=?"), k).Scan(&v)
 	return v
 }
 func (s *server) num(ctx context.Context, k string, def float64) float64 {

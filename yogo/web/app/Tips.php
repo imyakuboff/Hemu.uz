@@ -6,7 +6,7 @@ final class Tips {
         if (!Settings::on('tips')) return [];
         $o = []; $from = now(-14 * 86400); $tz = (int)Settings::get('tz_offset');
         $wd = ['', 'Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
-        foreach (Db::all("SELECT DAYOFWEEK(created_at + INTERVAL $tz HOUR) d, FLOOR(HOUR(created_at + INTERVAL $tz HOUR)/2)*2 h, COUNT(*) n FROM rides WHERE status='no_car' AND created_at>? GROUP BY d,h HAVING n>=3 ORDER BY n DESC LIMIT 2", [$from]) as $r)
+        foreach (Db::all("SELECT DAYOFWEEK(created_at + INTERVAL $tz HOUR) d, FLOOR(HOUR(created_at + INTERVAL $tz HOUR)/2)*2 h, COUNT(*) n FROM rides WHERE status='no_car' AND created_at>? GROUP BY d,h HAVING COUNT(*)>=3 ORDER BY n DESC LIMIT 2", [$from]) as $r)
             $o[] = ['code' => "nocar:{$r['d']}:{$r['h']}", 'title' => "{$wd[$r['d']]} {$r['h']}:00–" . ($r['h'] + 2) . ":00 da {$r['n']} ta buyurtma yo'qolgan", 'text' => 'Bu soatlarda mashina yetmayapti. Qidiruv radiusini oshiring yoki talab narxini yoqing.', 'fix' => Settings::on('surge') ? 'radius' : 'surge'];
         $r = Db::one("SELECT COUNT(*) n, SUM(status='declined') x FROM offers WHERE at>?", [$from]);
         if ($r['n'] >= 20 && $r['x'] / $r['n'] > .4) $o[] = ['code' => 'declines', 'title' => 'Haydovchilar takliflarning ' . round($r['x'] / $r['n'] * 100) . '% ini rad etyapti', 'text' => 'Kim ko\'proq rad etayotganini va qisqa safar narxini ko\'ring.', 'link' => 'drivers'];

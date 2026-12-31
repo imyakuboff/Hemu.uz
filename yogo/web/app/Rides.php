@@ -118,7 +118,7 @@ final class Rides {
         if ($r['rental_id'] && ($n = Db::one('SELECT * FROM rentals WHERE id=?', [$r['rental_id']]))) $extra = max(0, (int)ceil((time() - strtotime($r['started_at'] . ' UTC')) / 60) - $n['hours'] * 60) * $n['extra_min'];
         $price = $r['price'] + $r['raised'] + $r['wait_fee'] + $extra; $due = $price - $r['discount'] - $r['bonus_used'];
         $d = Db::one('SELECT d.*, f.share_pct FROM drivers d LEFT JOIN fleets f ON f.id=d.fleet_id AND f.status=\'active\' WHERE d.user_id=?', [$driver]);
-        $pct = Settings::on('driver_subs') && $d['sub_until'] && $d['sub_until'] > now() ? 0 : (float)Db::val('SELECT commission_pct FROM tariffs WHERE id=?', [$r['tariff_id']]);
+        $pct = (Settings::on('driver_subs') || Settings::on('goals')) && $d['sub_until'] && $d['sub_until'] > now() ? 0 : (float)Db::val('SELECT commission_pct FROM tariffs WHERE id=?', [$r['tariff_id']]);
         $com = (int)round($price * $pct / 100);
         if ($r['pay'] === 'wallet') {
             // Bandlangan summadan farqi (kutish, narx oshirish) hisobdan olinadi; yetmasa qarz bo'lib yoziladi
@@ -128,7 +128,7 @@ final class Rides {
         if ($d['share_pct'] !== null) {
             Ledger::add('fleet', (int)$d['fleet_id'], $net, 'ride', "drv:$id", $id, 'money', '#' . $driver);
         } else Ledger::add('user', $driver, $net, $r['pay'] === 'cash' ? 'commission' : 'ride', "drv:$id", $id);
-        Db::update('rides', ['status' => 'done', 'done_at' => now(), 'price' => $price, 'commission' => $com, 'held' => 0], 'id=?', [$id]);
+        Db::update('rides', ['status' => 'done', 'done_at' => now(), 'price' => $price, 'commission' => $com, 'held' => 0], 'id=?', [$id]); Goals::pay($driver);
         if (Settings::on('cashback') && $r['pay'] !== 'company' && ($b = intdiv(max(0, $due) * (int)Settings::get('cashback_pct'), 100))) Ledger::add('user', $client, $b, 'cashback', "cb:$id", $id, 'bonus');
         $u = Db::one('SELECT ref_by, ref_paid FROM users WHERE id=? FOR UPDATE', [$client]);
         if (Settings::on('referral') && $u['ref_by'] && !$u['ref_paid']) {

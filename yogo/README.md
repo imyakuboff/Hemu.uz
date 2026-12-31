@@ -6,7 +6,7 @@ Sayt, haydovchi/kuryer, kompaniya va avtopark kabinetlari, dispetcherlik va bosh
 |---|---|---|
 | API va sahifalar | PHP 8.3 | `web/` |
 | Jonli xarita, buyurtma tarqatish | Go | `realtime/` |
-| Baza | MySQL 8 | `sql/schema.sql` |
+| Baza | MySQL 8 yoki PostgreSQL 15+ (Supabase) | `sql/schema.sql`, `sql/schema.pg.sql` |
 | Android: mijoz, haydovchi, kuryer | Kotlin, Java | `android/` |
 
 ## Lokal ishga tushirish (bitta buyruq)
@@ -47,6 +47,7 @@ imzo `android/key.properties` dan olinadi (repoga kirmaydi). Tarjima va mashina 
 ## Testlar
 - `DB_USER=... DB_PASS=... php web/tests/run.php` — faqat `yogo_test` bazasida ishlaydi va uni tozalaydi.
 - `cd realtime && go test -race ./...`
+- Postgres'da: `TEST_DSN='pgsql:host=127.0.0.1;port=5432;dbname=yogo_test' DB_USER=postgres php web/tests/run.php`
 - `node tests/e2e.js` — brauzerda to'liq yo'l (demo ma'lumotli lokal server kerak). Docker bilan: `DOCKER=1 ADMIN_PASS=... node tests/e2e.js`
 - `cd android && ./gradlew :core:testDebugUnitTest lintDebug`; `YOGO_LIVE=http://127.0.0.1:8080 ADMIN_PASS=... ./gradlew testClientDebugUnitTest testDriverDebugUnitTest testCourierDebugUnitTest` — ilova ekranlari lokal server bilan.
 
@@ -60,6 +61,25 @@ location /assets/ { expires 1h; }
 location / { include fastcgi_params; fastcgi_param SCRIPT_FILENAME $document_root/index.php; fastcgi_pass unix:/run/php/php8.3-fpm.sock; }
 ```
 Bunda `RT_PUBLIC=https://DOMEN/rt`.
+
+## Supabase bazasi
+Baza Supabase'da turishi mumkin; PHP va Go baribir serverda ishlaydi (Supabase ularni ishga tushirmaydi). Jadvallar `yogo` sxemasida,
+ochiq API ularni ko'rmaydi. Supabase → Connect → **Session pooler** (5432-port) manzili va parolini serverdagi `.env` ga yozing.
+Transaction pooler (6543) mos emas. Serverda `php8.3-pgsql` kerak.
+
+```
+DB_DSN=pgsql:host=POOLER_HOST;port=5432;dbname=postgres;sslmode=require
+DB_USER=postgres.LOYIHA_ID
+DB_PASS=PAROL
+GO_DB_DSN=postgres://postgres.LOYIHA_ID:PAROL@POOLER_HOST:5432/postgres?sslmode=require&search_path=yogo
+```
+So'ng `php web/cli.php install` (yetishmagan jadvallarni qo'shadi) va `php web/cli.php owner ...`. Parolda maxsus belgi bo'lsa GO_DB_DSN da URL-kodlang.
+Kod MySQL tilida yoziladi, `web/app/Db.php` uni Postgres'ga o'giradi; sxema o'zgarsa ikkala faylni yangilang.
+
+## Yogo Go
+Haydovchi maqsad, obuna va ulashish uchun Go yig'adi, Go ni 24 soatlik komissiyasiz ishga almashtiradi (`web/app/Go.php`). Maqsadlar o'chiq
+holda keladi: **Maqsadlar va Go** bo'limida yoqiladi. Narx, Telegram kanal va Instagram **Sozlamalar → Yogo Go** da. Bot tokeni kiritilsa va bot
+kanalda admin bo'lsa, Telegram a'zoligi tekshiriladi. Instagram va ulashishni tekshirib bo'lmaydi: obuna bir marta, ulashish kuniga bir marta hisoblanadi.
 
 ## Xarita
 Xarita, yo'l va manzil qidiruvi OpenStreetMap ma'lumotida: `tile.openstreetmap.org`, `router.project-osrm.org`, `photon.komoot.io`.

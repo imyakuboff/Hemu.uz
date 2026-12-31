@@ -27,14 +27,25 @@ jobs:
       - name: Tekshirish
         env:
           HOST: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
-          HAS_DB: ${{ (secrets.YOGO_DB_URL || secrets.YOGO_DB_PASSWORD) != '' && 'bor' || 'yoq' }}
-          NAMES: "YOGO_DB_URL=${{ secrets.YOGO_DB_URL != '' && 'bor' || 'yoq' }}/${{ vars.YOGO_DB_URL != '' && 'variables' || '-' }} YOGO_DB_PASSWORD=${{ secrets.YOGO_DB_PASSWORD != '' && 'bor' || 'yoq' }}/${{ vars.YOGO_DB_PASSWORD != '' && 'variables' || '-' }} YOGO_DB=${{ secrets.YOGO_DB != '' && 'bor' || 'yoq' }}/${{ vars.YOGO_DB != '' && 'variables' || '-' }} DB_URL=${{ secrets.DB_URL != '' && 'bor' || 'yoq' }}/${{ vars.DB_URL != '' && 'variables' || '-' }} YOGO_URL=${{ secrets.YOGO_URL != '' && 'bor' || 'yoq' }}/${{ vars.YOGO_URL != '' && 'variables' || '-' }} YOGO_DATABASE_URL=${{ secrets.YOGO_DATABASE_URL != '' && 'bor' || 'yoq' }}/${{ vars.YOGO_DATABASE_URL != '' && 'variables' || '-' }} YOGO_DB_URI=${{ secrets.YOGO_DB_URI != '' && 'bor' || 'yoq' }}/${{ vars.YOGO_DB_URI != '' && 'variables' || '-' }}"
-          HAS_AD: ${{ secrets.ADMIN_PASSWORD != '' && 'bor' || 'yoq' }}
+          ADMIN: ${{ secrets.ADMIN_PASSWORD }}
         run: |
-          echo "OS: tekshiruv"; echo "$NAMES" | tr " " "\n"; echo "Resend DNS: dkim $(dig +short TXT resend._domainkey.gethelp.uz | grep -c 'p='), spf $(dig +short TXT send.gethelp.uz | grep -c spf1), mx $(dig +short MX send.gethelp.uz | grep -c .), dmarc $(dig +short TXT _dmarc.gethelp.uz | grep -c DMARC1)"
-          echo "YOGO_DB_URL: $HAS_DB, ADMIN_PASSWORD: $HAS_AD"; for u in https://gethelp.uz https://www.gethelp.uz http://gethelp.uz; do echo "tashqaridan $u: $(curl -s -o /tmp/r -w "%{http_code} %{ssl_verify_result}" --max-time 15 $u) $(head -c 90 /tmp/r)"; done
+          echo "OS: tekshiruv"; U=https://gethelp.uz; J='Content-Type: application/json'
+          t() { echo "$1: $(curl -s -o /tmp/r -w '%{http_code} %{time_total}s' --max-time 20 "${@:2}")"; }
+          t config $U/api/v1/config; python3 -c "import json;d=json.load(open('/tmp/r'))['data'];print('  login:',d['login'],'shahar:',len(d['cities']),'tarif:',len(d.get('classes',[])),'rt:',d['rt'])"
+          t config2 $U/api/v1/config
+          # Resend'ning rasmiy sinov manzili: hech kimning qutisiga bormaydi
+          t "email kodi" -H "$J" -d '{"email":"delivered@resend.dev"}' $U/api/v1/auth/code; cat /tmp/r; echo
+          python3 -c "import json,os;print(json.dumps({'email':'admin@gethelp.uz','password':os.environ['ADMIN']}))" > /tmp/b; t "admin kirish" -c /tmp/c -H "$J" -d @/tmp/b $U/api/v1/auth/login
+          python3 -c "import json;d=json.load(open('/tmp/r'));print('  ',d['ok'],d.get('message',''),(d.get('data')or{}).get('user',{}).get('staff_role'))"; rm -f /tmp/b
+          t "admin ma'lumot" -b /tmp/c $U/api/v1/admin/overview; head -c 60 /tmp/r; echo; t "admin sozlama" -b /tmp/c $U/api/v1/admin/clients
+          t chiqish -b /tmp/c -H 'X-Yogo: 1' -H "$J" -d '{}' $U/api/v1/auth/logout; rm -f /tmp/c /tmp/r
+          t "ichki manzil yopiq" -X POST $U/rt/internal/publish
           ssh -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR root@"$HOST" 'bash -s' <<'REMOTE'
-          ls /etc/nginx/sites-enabled; nginx -t 2>&1 | tail -1
-          for u in https://gethelp.uz https://movexgo.uz https://hemu.uz; do echo "$u: $(curl -s -o /dev/null -w '%{http_code} %{size_download}B' --max-time 10 $u)"; done
-          systemctl is-enabled certbot.timer; ls /opt/yogo; ls /root | grep -i '^yogo'; df -h / | awk 'NR==2{print "disk bosh: "$4}'
+          cat > /tmp/yb.php <<'P'
+          <?php require '/opt/yogo/web/app/boot.php'; $t=microtime(true); $m=function($l) use(&$t){ echo "  $l: ",round((microtime(true)-$t)*1000)," ms\n"; $t=microtime(true); };
+          Db::pdo(); $m('ulanish'); for($i=0;$i<10;$i++) Db::pdo()->query('SELECT 1')->fetch(); $m("10 ta oddiy so'rov"); for($i=0;$i<5;$i++) Db::val('SELECT 1 FROM users WHERE id=?',[0]); $m("5 ta prepare+execute");
+          P
+          sudo -u yogo YOGO_ENV=/opt/yogo/.env php8.3 /tmp/yb.php; rm -f /tmp/yb.php
+          journalctl -u yogo-realtime -n 6 --no-pager -o cat | sed -E 's/postgres[^ ]*/BAZA/g' | cut -c1-200; tail -n 4 /var/lib/yogo/files/php-error.log 2>/dev/null | sed -E 's/postgres\.[a-z0-9]+/BAZA/g; s/[^ ]+@[^ ]+/EMAIL/g' | cut -c1-250
+          echo "movexgo.uz $(curl -s -o /dev/null -w '%{http_code} %{size_download}B' https://movexgo.uz)"; free -m | awk 'NR==2{print "xotira bosh MB: "$7}'
           REMOTE

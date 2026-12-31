@@ -32,8 +32,10 @@ jobs:
           echo "OS: tekshiruv"; echo "YOGO_DB_PASSWORD: $HAS_DB"
           ssh -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR root@"$HOST" 'bash -s' <<'REMOTE'
           IPS=$(hostname -I | tr ' ' '\n')
-          for d in dostava.uz www.dostava.uz; do A=$(getent ahostsv4 $d | awk '{print $1}' | sort -u); [ -z "$A" ] && echo "$d: yoq" || for a in $A; do echo "$IPS" | grep -qxF "$a" && echo "$d: shu serverga" || echo "$d: boshqa joyga"; done; getent ahostsv6 $d | grep -vq '::ffff' && echo "$d: AAAA bor"; done
-          echo "dostava.uz javobi: $(curl -sk -o /tmp/dv -w '%{http_code} %{size_download}B' --max-time 10 https://dostava.uz/) sarlavha: $(grep -oiE '<title>[^<]*' /tmp/dv | head -1 | cut -c1-120)"; rm -f /tmp/dv
-          sed 's/#.*//' /etc/nginx/conf.d/dostava-limits.conf | cut -c1-160
-          (echo > /dev/tcp/aws-0-eu-central-1.pooler.supabase.com/5432) 2>/dev/null && echo "supabase pooler 5432: ochiq" || echo "supabase pooler 5432: yopiq"
+          F=/etc/nginx/sites-available/gethelp-blocked.conf
+          echo "== gethelp fayli"; sed -E 's/([0-9]{1,3}\.){3}[0-9]{1,3}/IP/g' $F | cut -c1-200 | head -40; ls /etc/nginx/sites-enabled
+          D=$( { grep -hE 'server_name' $F | sed 's/.*server_name//; s/;.*//' | tr ' ' '\n'; ls /etc/letsencrypt/live /etc/letsencrypt/renewal | sed 's/\.conf$//' | grep -i gethelp; echo gethelp.uz; echo www.gethelp.uz; } | grep -E '^[a-z0-9.-]+\.[a-z]+$' | sort -u)
+          for d in $D; do A=$(getent ahostsv4 $d | awk '{print $1}' | sort -u); [ -z "$A" ] && echo "$d: DNS yoq" || for a in $A; do echo "$IPS" | grep -qxF "$a" && echo "$d: shu serverga" || echo "$d: boshqa joyga"; done; getent ahostsv6 $d | grep -vq '::ffff' && echo "$d: AAAA bor"
+          curl -sk -o /tmp/dv -w "$d javobi: %{http_code} %{size_download}B" --max-time 8 http://$d/; echo " $(grep -oiE '<title>[^<]*' /tmp/dv 2>/dev/null | head -1 | cut -c1-100)"; rm -f /tmp/dv; done
+          echo "gethelp qoldiqlari:"; ls -d /opt/*gethelp* /var/www/*gethelp* /etc/systemd/system/*gethelp* /root/*gethelp* 2>/dev/null; true
           REMOTE

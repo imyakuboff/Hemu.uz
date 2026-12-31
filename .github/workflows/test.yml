@@ -66,7 +66,19 @@ jobs:
           HEMU_PHP=1 npm test 2>&1 | tee /tmp/test.log && exit 0
           grep -nE "^\s*not ok|error:|expected:|actual:|\[php\]" /tmp/test.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done
           exit 1
+      - name: Xato bo'lsa — tashxis (kirish so'rovi va Laravel jurnali)
+        if: failure()
+        working-directory: laravel
+        run: |
+          NODE_ENV=test node -e "require('../seed').seed('/tmp/diag.db')"
+          NODE_ENV=test DB_CONNECTION=sqlite DB_DATABASE=/tmp/diag.db CACHE_STORE=file php -S 127.0.0.1:4799 -t /tmp public/index.php > /tmp/php.log 2>&1 &
+          sleep 2
+          curl -s -i -H 'Content-Type: application/json' -d '{"phone":"+998901234567","password":"Hemu2026"}' 127.0.0.1:4799/api/v1/auth/login | head -c 1500; echo
+          php -i | grep -E "memory_limit|variables_order|opcache.enable_cli"
+          tail -c 3000 storage/logs/laravel.log 2>/dev/null || true
+          tail -20 /tmp/php.log
       - name: PostgreSQL — migratsiya va SQLite'dan ko'chirish
+        if: success()
         working-directory: laravel
         env:
           DB_CONNECTION: pgsql

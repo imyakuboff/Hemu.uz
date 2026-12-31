@@ -551,7 +551,7 @@ r.post('/listings/:id/photos', requireAuth, (req, res, next) => {
   if (!canManage(req, l)) forbidden();
   req.listing = l;
   next();
-}, upload.photos.array('files', 15), async (req, res) => {
+}, upload.photos.multi('files', 15), async (req, res) => {
   const l = req.listing;
   const files = upload.verifyFiles(req.files);
   const have = db.get('SELECT COUNT(*) AS n, COALESCE(MAX(sort), -1) AS mx FROM listing_photos WHERE listing_id = ?', l.id);

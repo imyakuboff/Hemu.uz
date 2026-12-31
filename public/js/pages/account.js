@@ -686,7 +686,7 @@ export async function admin({ query }, embed = false) {
         if (bl) { await api('/admin/blacklist', { method: 'POST', body: { serial: bl.serial.value.trim(), note: bl.note.value.trim() || undefined } }); return refresh(); }
         const fd = new FormData();
         for (const k of ['status', 'inspector', 'scheduled_at', 'verdict', 'report']) if (ins[k].value) fd.append(k, ins[k].value);
-        for (const f of ins.files.files) fd.append('files', f);
+        for (const f of ins.files.files) fd.append('files[]', f);
         await api(`/admin/inspections/${ins.dataset.insp}`, { method: 'POST', form: fd });
         toast(t('saved'), 'ok');
         refresh();

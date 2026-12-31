@@ -45,6 +45,7 @@ class Notify
         if (!$u) return;
         $id = Db::insert('notifications', ['user_id' => $userId, 'type' => $type, 'params' => $params ?: (object) [], 'link' => $link]);
         if (isset(self::PREF[$type]) && !$u[self::PREF[$type]]) return;
+        Stream::push($userId, 'notification', ['id' => $id, 'type' => $type, 'params' => $params ?: (object) [], 'link' => $link]);
         $lang = $u['lang'] ?: 'ru';
         $text = self::render(Db::get('SELECT * FROM notifications WHERE id = ?', $id), $lang)['text'];
         Telegram::sendToUser($userId, $text, $link);

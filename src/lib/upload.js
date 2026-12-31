@@ -17,6 +17,19 @@ const MAGIC = {
   '.pdf': (b) => b.subarray(0, 5).toString() === '%PDF-',
 };
 
+// 'files' va 'files[]' (PHP uslubi) — ikkalasi ham qabul qilinadi, natija req.files massivi
+function withMulti(m) {
+  m.multi = (name, max) => {
+    const f = m.fields([{ name, maxCount: max }, { name: `${name}[]`, maxCount: max }]);
+    return (req, res, next) => f(req, res, (err) => {
+      if (!err && req.files && !Array.isArray(req.files)) req.files = [...(req.files[name] || []), ...(req.files[`${name}[]`] || [])];
+      if (!err && Array.isArray(req.files) && req.files.length > max) return next(new ApiError(422, 'err.photo_limit', { code: 'LIMIT_FILE_COUNT' }));
+      next(err);
+    });
+  };
+  return m;
+}
+
 function make(subdir, types) {
   const dir = path.join(config.uploadDir, subdir);
   const storage = multer.diskStorage({
@@ -26,11 +39,11 @@ function make(subdir, types) {
     },
     filename: (_req, file, cb) => cb(null, crypto.randomBytes(12).toString('hex') + types[file.mimetype]),
   });
-  return multer({
+  return withMulti(multer({
     storage,
     limits: { fileSize: 10 * 1024 * 1024, files: 15 },
     fileFilter: (_req, file, cb) => (types[file.mimetype] ? cb(null, true) : cb(new ApiError(422, 'err.file_type'))),
-  });
+  }));
 }
 
 // Saqlangan fayllarni tekshirish; mos kelmaganini o'chirish

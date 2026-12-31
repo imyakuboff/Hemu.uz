@@ -331,7 +331,7 @@ async function runImport(job, files, { kind, publish, base, headers, city }) {
         }
         if (pics.length) {
           const fd = new FormData();
-          for (const p of pics) fd.append('files', new Blob([p.buf], { type: p.type }), p.name);
+          for (const p of pics) fd.append('files[]', new Blob([p.buf], { type: p.type }), p.name);
           const ur = await fetch(`${base}/listings/${cj.id}/photos`, { method: 'POST', headers: auth, body: fd });
           if (ur.ok) res.photos = pics.length;
         }
@@ -356,7 +356,10 @@ async function runImport(job, files, { kind, publish, base, headers, city }) {
 const jobView = (j) => ({ id: j.id, done: j.done, total: j.total, processed: j.processed, created: j.created, files: j.files, results: j.results });
 
 const importUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: MAX_IMPORT_FILES } });
-r.post('/my/listings/import', requireAuth, rateLimit({ name: 'import', windowMs: 60e3, max: 10, key: (req) => req.user?.id || req.ip }), importUpload.fields([{ name: 'file', maxCount: 1 }, { name: 'files', maxCount: MAX_IMPORT_FILES }]), async (req, res) => {
+r.post('/my/listings/import', requireAuth, rateLimit({ name: 'import', windowMs: 60e3, max: 10, key: (req) => req.user?.id || req.ip }), importUpload.fields([{ name: 'file', maxCount: 1 }, { name: 'files', maxCount: MAX_IMPORT_FILES }, { name: 'files[]', maxCount: MAX_IMPORT_FILES }]), (req, _res, next) => {
+  if (req.files?.['files[]']) req.files.files = [...(req.files.files || []), ...req.files['files[]']];
+  next();
+}, async (req, res) => {
   const files = [...(req.files?.file || []), ...(req.files?.files || [])].slice(0, MAX_IMPORT_FILES);
   if (!files.length) fail(422, 'err.validation', { file: 'required' });
   // Brauzer fayl nomini latin1 deb yuboradi — UTF-8 ga qaytarish

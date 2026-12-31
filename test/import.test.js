@@ -128,7 +128,7 @@ function docxWithImages(header, rows) {
 
 const uploadMany = async (files, fields = {}, q = '') => {
   const fd = new FormData();
-  for (const [buf, name] of files) fd.append('files', new Blob([buf]), name);
+  for (const [buf, name] of files) fd.append('files[]', new Blob([buf]), name);
   for (const [k, v] of Object.entries(fields)) fd.append(k, v);
   const res = await fetch(`${base}/api/v1/my/listings/import${q}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'X-Lang': 'uz' }, body: fd });
   return { status: res.status, body: await res.json() };

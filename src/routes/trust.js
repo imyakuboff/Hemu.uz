@@ -229,7 +229,7 @@ admin.get('/inspections', (req, res) => {
   res.json(rows.map((i) => ({ ...inspectionView(i, req), buyer: { name: i.buyer_name, phone: i.buyer_phone } })));
 });
 
-admin.post('/inspections/:id', upload.photos.array('files', 15), async (req, res) => {
+admin.post('/inspections/:id', upload.photos.multi('files', 15), async (req, res) => {
   const i = db.get('SELECT * FROM inspections WHERE id = ?', Number(req.params.id));
   if (!i) { for (const f of req.files || []) upload.removeUpload(`listings/${f.filename}`); notFound(); }
   const files = await upload.optimize(upload.verifyFiles(req.files), 'listings');

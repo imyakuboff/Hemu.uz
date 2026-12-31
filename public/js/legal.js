@@ -119,7 +119,7 @@ export async function uploadDocs(root) {
     if (!input.files.length) continue;
     const fd = new FormData();
     fd.append('doc_type', input.name.slice(4));
-    for (const f of input.files) fd.append('files', f);
+    for (const f of input.files) fd.append('files[]', f);
     last = await api('/my/company/verification', { method: 'POST', form: fd });
   }
   return last;

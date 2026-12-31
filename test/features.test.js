@@ -102,7 +102,7 @@ test("tariflar: e'lon joylash bepul va cheklovsiz, Biznes obunasi", async () => 
   const mk = async (title) => {
     const c = await api('POST', '/api/v1/listings', { token: S.kz.token, body: { deal_type: 'sale', category: 'special', subcategory: 'loaders', title, description: 'Погрузчик в хорошем состоянии, документы есть.', price: 10000, currency: 'USD', region: 'almaty-city', city: 'Алматы' } });
     const fd = new FormData();
-    fd.append('files', new Blob([PNG], { type: 'image/png' }), 'a.png');
+    fd.append('files[]', new Blob([PNG], { type: 'image/png' }), 'a.png');
     await api('POST', `/api/v1/listings/${c.body.id}/photos`, { token: S.kz.token, form: fd });
     return c.body.id;
   };
@@ -172,7 +172,7 @@ test('Payme Merchant API: Check → Create → Perform → CheckTransaction', as
   fd.append('inspector', 'Ахмед Каримов');
   fd.append('verdict', 'good');
   fd.append('report', 'Гидравлика без течей, двигатель в норме.');
-  fd.append('files', new Blob([PNG], { type: 'image/png' }), 'r.png');
+  fd.append('files[]', new Blob([PNG], { type: 'image/png' }), 'r.png');
   const done = await api('POST', `/api/v1/admin/inspections/${my.body[0].id}`, { token: S.admin.token, form: fd });
   assert.equal(done.body.status, 'done');
   assert.equal(done.body.report_files.length, 1);
@@ -562,7 +562,7 @@ test("moderatsiya o'chiq: e'lon darhol faol bo'ladi; yoqilsa tekshiruvga tushadi
   const mk = async (title) => {
     const c = await api('POST', '/api/v1/listings', { token: u.token, body: { deal_type: 'sale', category: 'special', subcategory: 'loaders', title, price: 5000, currency: 'USD', region: 'tashkent', city: 'Toshkent' } });
     const fd = new FormData();
-    fd.append('files', new Blob([PNG], { type: 'image/png' }), 'a.png');
+    fd.append('files[]', new Blob([PNG], { type: 'image/png' }), 'a.png');
     await api('POST', `/api/v1/listings/${c.body.id}/photos`, { token: u.token, form: fd });
     return c.body.id;
   };
@@ -891,7 +891,7 @@ test("e'lon nusxasi: barcha maydonlar va rasmlar bilan yangi qoralama, begona e'
   const cr = await api('POST', '/api/v1/listings', { token: owner.token, body: { category: 'special', subcategory: 'excavators', deal_type: 'sale', title: 'JCB 3CX 2019', brand: 'JCB', model: '3CX', year: 2019, condition: 'used', price: 450000000, currency: 'UZS', country: 'UZ', region: 'tashkent' } });
   assert.equal(cr.status, 201, JSON.stringify(cr.body));
   const fd = new FormData();
-  fd.append('files', new Blob([PNG], { type: 'image/png' }), 'a.png');
+  fd.append('files[]', new Blob([PNG], { type: 'image/png' }), 'a.png');
   const ph = await api('POST', `/api/v1/listings/${cr.body.id}/photos`, { token: owner.token, form: fd });
   assert.equal(ph.status, 201, JSON.stringify(ph.body));
   const cp = await api('POST', `/api/v1/listings/${cr.body.id}/copy`, { token: owner.token });

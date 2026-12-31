@@ -316,7 +316,7 @@ export async function importPage() {
         const list = [...f.file.files].slice(0, 10);
         if (!list.length) return;
         const fd = new FormData();
-        for (const file of list) fd.append('files', file);
+        for (const file of list) fd.append('files[]', file);
         fd.append('kind', f.kind.value);
         if (f.publish.checked) fd.append('publish', '1');
         const btn = f.querySelector('button.btn-primary');

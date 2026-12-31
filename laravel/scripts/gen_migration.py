@@ -1,7 +1,7 @@
 import sqlite3, re, sys
 src, dst = sys.argv[1], sys.argv[2]
 c = sqlite3.connect(src)
-tabs = [r[0] for r in c.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%' order by rowid")]
+tabs = [r[0] for r in c.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%' and name not like 'listings_fts%' order by rowid")]
 q = lambda s: "'" + s.replace("'", "\\'") + "'"
 SHORT = re.compile(r'(_at|status|kind|type|slug|phone|code|lang|currency|role|token|email|region|country|city|plan|method|state|source|key|_id)$')
 out = ["<?php", "", "use Illuminate\\Database\\Migrations\\Migration;", "use Illuminate\\Database\\Schema\\Blueprint;",

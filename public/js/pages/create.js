@@ -409,7 +409,7 @@ export async function listing({ params }) {
         if (!id) await save();
         const fd = new FormData();
         // Katta rasmlar avtomatik kichraytiriladi (tezroq yuklanadi; kartochka va karuselda kesib ko'rsatiladi)
-        for (const f of [...fileIn.files].slice(0, 15 - photos.length)) fd.append('files', await fitImage(f, { max: 1600 }));
+        for (const f of [...fileIn.files].slice(0, 15 - photos.length)) fd.append('files[]', await fitImage(f, { max: 1600 }));
         photos = await api(`/listings/${id}/photos`, { method: 'POST', form: fd });
         fileIn.value = '';
         drawPhotos();

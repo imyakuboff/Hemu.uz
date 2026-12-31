@@ -250,7 +250,7 @@ r.post('/my/company/logo', requireAuth, upload.avatars.single('file'), async (re
 
 // Hujjatlarni yuklab tekshiruvga yuborish
 // Hujjatlarni yuklash: doc_type — reg_cert (guvohnoma, majburiy), charter, license, director, passport, tin_cert
-r.post('/my/company/verification', requireAuth, upload.docs.array('files', 10), (req, res) => {
+r.post('/my/company/verification', requireAuth, upload.docs.multi('files', 10), (req, res) => {
   const c = db.get('SELECT * FROM companies WHERE owner_id = ?', req.user.id);
   const cleanup = () => { for (const f of req.files || []) upload.removeUpload(`docs/${f.filename}`); };
   if (!c) { cleanup(); notFound(); }

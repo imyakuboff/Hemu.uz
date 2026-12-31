@@ -209,12 +209,12 @@ test("e'lon yaratish → moderatsiya → admin tasdiqlashi → saqlangan qidiruv
   assert.equal(noPhoto.body.error.details.photos, 'required');
 
   const fake = new FormData();
-  fake.append('files', new Blob([Buffer.from('not an image')], { type: 'image/png' }), 'x.png');
+  fake.append('files[]', new Blob([Buffer.from('not an image')], { type: 'image/png' }), 'x.png');
   assert.equal((await api('POST', `/api/v1/listings/${id}/photos`, { token: tj.token, form: fake })).status, 422);
 
   const form = new FormData();
-  form.append('files', new Blob([PNG], { type: 'image/png' }), 'a.png');
-  form.append('files', new Blob([PNG], { type: 'image/png' }), 'b.png');
+  form.append('files[]', new Blob([PNG], { type: 'image/png' }), 'a.png');
+  form.append('files[]', new Blob([PNG], { type: 'image/png' }), 'b.png');
   const up = await api('POST', `/api/v1/listings/${id}/photos`, { token: tj.token, form });
   assert.equal(up.status, 201);
   assert.equal(up.body.length, 2);
@@ -390,12 +390,12 @@ test('kompaniya: yaratish, rekvizit o\'zgarsa qayta tekshiruv', async () => {
   assert.equal(c.body.verification, 'none');
   const form = new FormData();
   form.append('doc_type', 'charter');
-  form.append('files', new Blob([Buffer.from('%PDF-1.4 x')], { type: 'application/pdf' }), 'ustav.pdf');
+  form.append('files[]', new Blob([Buffer.from('%PDF-1.4 x')], { type: 'application/pdf' }), 'ustav.pdf');
   const v0 = await api('POST', '/api/v1/my/company/verification', { token: S.tj.token, form });
   assert.equal(v0.body.verification, 'none', 'guvohnomasiz tekshiruvga yuborilmaydi');
   const form2 = new FormData();
   form2.append('doc_type', 'reg_cert');
-  form2.append('files', new Blob([Buffer.from('%PDF-1.4 x')], { type: 'application/pdf' }), 'guvohnoma.pdf');
+  form2.append('files[]', new Blob([Buffer.from('%PDF-1.4 x')], { type: 'application/pdf' }), 'guvohnoma.pdf');
   const v = await api('POST', '/api/v1/my/company/verification', { token: S.tj.token, form: form2 });
   assert.equal(v.body.verification, 'pending');
   assert.deepEqual(v.body.documents.map((d) => d.doc_type), ['charter', 'reg_cert']);

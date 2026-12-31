@@ -956,41 +956,10 @@ return new class extends Migration
             $t->index(['listing_id'], 'promo_listings_ix_promo_listings_listing');
         });
 
-        Schema::create('listings_fts', function (Blueprint $t) {
-            $t->text('search_text')->nullable();
-        });
-
-        Schema::create('listings_fts_data', function (Blueprint $t) {
-            $t->id('id');
-            $t->binary('block')->nullable();
-        });
-
-        Schema::create('listings_fts_idx', function (Blueprint $t) {
-            $t->string('segid', 191);
-            $t->string('term', 191);
-            $t->text('pgno')->nullable();
-            $t->primary(['segid', 'term']);
-        });
-
-        Schema::create('listings_fts_docsize', function (Blueprint $t) {
-            $t->id('id');
-            $t->binary('sz')->nullable();
-        });
-
-        Schema::create('listings_fts_config', function (Blueprint $t) {
-            $t->string('k', 191);
-            $t->text('v')->nullable();
-        });
-
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('listings_fts_config');
-        Schema::dropIfExists('listings_fts_docsize');
-        Schema::dropIfExists('listings_fts_idx');
-        Schema::dropIfExists('listings_fts_data');
-        Schema::dropIfExists('listings_fts');
         Schema::dropIfExists('promo_listings');
         Schema::dropIfExists('promos');
         Schema::dropIfExists('sms_log');

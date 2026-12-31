@@ -108,7 +108,7 @@ test("ro'yxatdan o'tish: mexanik, haydovchi, mijoz (qiziqishlar)", async () => {
 
 test("oddiy foydalanuvchi (mijoz) texnika va ehtiyot qism sotuvga e'lon joylaydi", async () => {
   const tok = S.client.token;
-  const form = () => { const f = new FormData(); f.append('files', new Blob([PNG], { type: 'image/png' }), 'a.png'); return f; };
+  const form = () => { const f = new FormData(); f.append('files[]', new Blob([PNG], { type: 'image/png' }), 'a.png'); return f; };
   const cases = [
     { deal_type: 'sale', category: 'special', subcategory: 'backhoe-loaders', title: 'JCB 3CX 2016, egasidan', brand: 'JCB', model: '3CX', year: 2016, condition: 'used' },
     { deal_type: 'sale', category: 'parts', subcategory: 'filters', title: 'CAT moy filtri 1R-0750', brand: 'CAT', part_number: '1R-0750', condition: 'new' },
@@ -170,7 +170,7 @@ test("biznes: xodim qo'shish, xodim kompaniya nomidan e'lon joylaydi; filiallar;
   const cr = await api('POST', '/api/v1/listings', { token: emp.token, body: { deal_type: 'sale', category: 'parts', subcategory: 'filters', title: 'Фильтр топливный JCB 32/925869', description: 'Оригинальный топливный фильтр JCB в наличии на складе.', price: 350000, region: 'tashkent' } });
   assert.equal(cr.status, 201);
   const fd = new FormData();
-  fd.append('files', new Blob([PNG], { type: 'image/png' }), 'a.png');
+  fd.append('files[]', new Blob([PNG], { type: 'image/png' }), 'a.png');
   await api('POST', `/api/v1/listings/${cr.body.id}/photos`, { token: emp.token, form: fd });
   const pub = await api('POST', `/api/v1/listings/${cr.body.id}/publish`, { token: emp.token });
   assert.equal(pub.body.status, 'active', 'tasdiqlangan kompaniya — darhol faol');

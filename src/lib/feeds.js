@@ -121,7 +121,7 @@ function apiClient(userId, port = config.port) {
   };
   const upload = async (id, files) => {
     const fd = new FormData();
-    for (const f of files) fd.append('files', new Blob([f.buf], { type: f.type }), f.name);
+    for (const f of files) fd.append('files[]', new Blob([f.buf], { type: f.type }), f.name);
     const r = await fetch(`${base}/listings/${id}/photos`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd });
     return r.ok;
   };

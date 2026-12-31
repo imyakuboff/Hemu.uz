@@ -104,6 +104,27 @@ class Db
         return json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION * 0);
     }
 
+    public static function driver(): string
+    {
+        return LDB::connection()->getDriverName();
+    }
+
+    // Tasodifiy tartib
+    public static function rand(): string
+    {
+        return self::driver() === 'mysql' ? 'RAND()' : 'random()';
+    }
+
+    // Matnli sana ustunidan (UTC 'YYYY-MM-DD HH:MM:SS') Unix soniyalar — SQL ifoda
+    public static function epoch(string $col): string
+    {
+        return match (self::driver()) {
+            'sqlite' => "((julianday($col) - 2440587.5) * 86400.0)",
+            'pgsql' => "EXTRACT(EPOCH FROM CAST($col AS timestamp))",
+            default => "UNIX_TIMESTAMP($col)",
+        };
+    }
+
     public static function isMysql(): bool
     {
         return LDB::connection()->getDriverName() === 'mysql';

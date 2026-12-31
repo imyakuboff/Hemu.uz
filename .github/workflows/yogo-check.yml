@@ -27,10 +27,11 @@ jobs:
       - name: Tekshirish
         env:
           HOST: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
-          HAS_DB: ${{ secrets.YOGO_DB_URL != '' && 'bor' || 'yoq' }}
+          HAS_DB: ${{ (secrets.YOGO_DB_URL || secrets.YOGO_DB_PASSWORD) != '' && 'bor' || 'yoq' }}
           HAS_AD: ${{ secrets.ADMIN_PASSWORD != '' && 'bor' || 'yoq' }}
         run: |
-          echo "OS: tekshiruv"; echo "YOGO_DB_URL: $HAS_DB, ADMIN_PASSWORD: $HAS_AD"; for u in https://gethelp.uz https://www.gethelp.uz http://gethelp.uz; do echo "tashqaridan $u: $(curl -s -o /tmp/r -w "%{http_code} %{ssl_verify_result}" --max-time 15 $u) $(head -c 90 /tmp/r)"; done
+          echo "OS: tekshiruv"; echo "Resend DNS: dkim $(dig +short TXT resend._domainkey.gethelp.uz | grep -c 'p='), spf $(dig +short TXT send.gethelp.uz | grep -c spf1), mx $(dig +short MX send.gethelp.uz | grep -c .), dmarc $(dig +short TXT _dmarc.gethelp.uz | grep -c DMARC1)"
+          echo "YOGO_DB_URL: $HAS_DB, ADMIN_PASSWORD: $HAS_AD"; for u in https://gethelp.uz https://www.gethelp.uz http://gethelp.uz; do echo "tashqaridan $u: $(curl -s -o /tmp/r -w "%{http_code} %{ssl_verify_result}" --max-time 15 $u) $(head -c 90 /tmp/r)"; done
           ssh -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR root@"$HOST" 'bash -s' <<'REMOTE'
           ls /etc/nginx/sites-enabled; nginx -t 2>&1 | tail -1
           for u in https://gethelp.uz https://movexgo.uz https://hemu.uz; do echo "$u: $(curl -s -o /dev/null -w '%{http_code} %{size_download}B' --max-time 10 $u)"; done

@@ -163,7 +163,7 @@ jobs:
             chmod 644 /etc/cron.d/hemu-backup
             mkdir -p /root/hemu-backups/daily && cp -u /opt/hemu/data/backups/hemu-*.db.gz /root/hemu-backups/daily/ 2>/dev/null || true
             # Kod va rasmlar (baza fayllarisiz — ular yuqorida izchil saqlandi), 5 tasi saqlanadi
-            tar czf /root/hemu-backups/hemu-$(date +%F-%H%M).tgz --exclude=node_modules --exclude='*.db' --exclude='*.db-wal' --exclude='*.db-shm' --exclude=data/backups -C /opt hemu
+            tar czf /root/hemu-backups/hemu-$(date +%F-%H%M).tgz --exclude=node_modules --exclude='*.db' --exclude='*.db-wal' --exclude='*.db-shm' --exclude=data/backups --exclude=laravel/vendor --exclude=laravel/storage -C /opt hemu
             ls -1t /root/hemu-backups/hemu-*.tgz | tail -n +6 | xargs -r rm -f
             step "Zaxira olindi: $(ls -1t /root/hemu-backups/db-*.db.gz 2>/dev/null | head -1 | xargs -r du -h | cut -f1) baza"
             U=$(stat -c %U /opt/hemu/package.json)
@@ -235,6 +235,29 @@ jobs:
             # Baza va yuklangan fayllar faqat hemu foydalanuvchisiga ochiq (serverdagi boshqa loyihalar o'qiy olmasin)
             chmod 750 /opt/hemu; chmod 700 /opt/hemu/data; find /opt/hemu/data -type d -exec chmod 700 {} + ; find /opt/hemu/data -type f -exec chmod 600 {} +
             grep -q '^UMask=' /etc/systemd/system/hemu.service || { sed -i 's/^\[Service\]$/[Service]\nUMask=0077/' /etc/systemd/system/hemu.service; systemctl daemon-reload; }
+            # Yangi backend (Laravel + PostgreSQL) yoqilgan bo'lsa — Node o'rniga PHP yangilanadi
+            if [ -f /opt/hemu/laravel/.backend-php ]; then
+              cd /opt/hemu/laravel
+              if ! command -v composer >/dev/null; then
+                curl -fsSL https://getcomposer.org/installer -o /tmp/composer-setup.php && php /tmp/composer-setup.php --quiet --install-dir=/usr/local/bin --filename=composer && rm -f /tmp/composer-setup.php
+              fi
+              chown -R "$U": /opt/hemu/laravel
+              sudo -u "$U" env COMPOSER_HOME=/tmp/hemu-composer composer install --no-dev --optimize-autoloader --no-interaction --no-progress --quiet 2>&1 | tail -3
+              sudo -u "$U" node --disable-warning=ExperimentalWarning scripts/export-data.cjs >/dev/null 2>&1 || true
+              sudo -u "$U" php artisan migrate --force --no-interaction 2>&1 | tail -2
+              if [ -n "$ADMIN_LOGIN" ] && [ -n "$ADMIN_PASSWORD" ]; then
+                AD=$(sudo -u "$U" env ADMIN_LOGIN="$ADMIN_LOGIN" ADMIN_PASSWORD="$ADMIN_PASSWORD" php artisan hemu:set-admin 2>&1 | tail -1)
+                step "Admin (Laravel): $AD"
+              fi
+              systemctl reload php8.3-fpm
+              systemctl is-active -q hemu && systemctl stop hemu || true
+              trap - ERR
+              set +e
+              H=$(curl -s --max-time 10 https://hemu.uz/health)
+              PUB=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://hemu.uz/)
+              case "$H" in *'"ok":true'*) step "Laravel: sayt javob beryapti ($PUB)";; *) echo "::error::Laravel javob bermadi: $(echo "$H" | head -c 200)"; exit 1;; esac
+              exit 0
+            fi
             systemctl restart hemu
             trap - ERR
             set +e

@@ -1,0 +1,143 @@
+# Saytni yangi backend'ga o'tkazish (laravel-switch branchiga push) yoki eski Node'ga qaytarish (laravel-rollback).
+# Boshqa saytlar (movexgo, tg-voice) va ularning fayllari o'zgarmaydi; nginx'da faqat hemu.conf dagi port almashadi.
+name: Backend almashtirish
+
+on:
+  push:
+    branches: [laravel-switch, laravel-rollback]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  switch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: SSH kalitini tayyorlash
+        env:
+          RAW_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          [ -n "$RAW_KEY" ] || { echo "::error::SSH_KEY yo'q"; exit 1; }
+          K=$(printf '%s' "$RAW_KEY" | tr -d '\r')
+          if ! printf '%s' "$K" | grep -q 'BEGIN OPENSSH PRIVATE KEY'; then K=$(printf '%s' "$K" | tr -d ' \n\t' | base64 -d 2>/dev/null || true); fi
+          BODY=$(printf '%s' "$K" | sed -e 's/.*-----BEGIN OPENSSH PRIVATE KEY-----//' -e 's/-----END OPENSSH PRIVATE KEY-----.*//' | tr -d ' \n\t\r')
+          printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----\n' "$(printf '%s' "$BODY" | fold -w 70)" > ~/k && chmod 600 ~/k
+
+      - name: Serverda
+        env:
+          HOST: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
+          MODE: ${{ github.ref_name == 'laravel-rollback' && 'rollback' || 'switch' }}
+        run: |
+          ssh -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR root@"$HOST" "MODE=$MODE bash -s" <<'REMOTE'
+          step() { echo "::notice::$1"; }
+          U=$(stat -c %U /opt/hemu/package.json)
+          L=/opt/hemu/laravel
+          CONF=/etc/nginx/sites-available/hemu.conf
+          BK=/root/hemu-backups/hemu.conf.node
+
+          rollback() {
+            [ -f "$BK" ] && cp "$BK" "$CONF" || sed -i 's#127\.0\.0\.1:4711#127.0.0.1:4710#g' "$CONF"
+            nginx -t >/dev/null 2>&1 && systemctl reload nginx
+            rm -f $L/.backend-php /etc/cron.d/hemu-laravel
+            systemctl disable -q --now hemu-telegram 2>/dev/null || true
+            systemctl enable -q hemu; systemctl start hemu
+            sleep 3
+            step "Eski Node backend qaytarildi: $(curl -s --max-time 5 http://127.0.0.1:4710/health | head -c 60)"
+          }
+
+          if [ "$MODE" = "rollback" ]; then rollback; exit 0; fi
+          set -e
+          [ -S /run/php/hemu.sock ] || { echo "::error::PHP-FPM hemu puli yo'q — avval 'Laravel tayyorlash'"; exit 1; }
+
+          # 1) Ichki nginx sayti: faqat 127.0.0.1:4711 — statik fayllar to'g'ridan-to'g'ri, qolgani PHP-FPM
+          cat > /etc/nginx/sites-available/hemu-php.conf <<'NGX'
+          server {
+              listen 127.0.0.1:4711;
+              server_name _;
+              root /opt/hemu/public;
+              client_max_body_size 160m;
+              access_log off;
+              location = /sw.js { add_header Cache-Control "no-cache"; try_files $uri @php; }
+              location ~* \.(css|js|mjs|webmanifest)$ { add_header Cache-Control "no-cache"; try_files $uri @php; }
+              location ~* \.(png|jpe?g|webp|gif|svg|ico|woff2?|mp3|ogg)$ { expires 30d; try_files $uri @php; }
+              location /uploads/ { try_files /__php @php; }
+              location /api/v1/stream {
+                  include fastcgi_params;
+                  fastcgi_param SCRIPT_FILENAME /opt/hemu/laravel/public/index.php;
+                  fastcgi_param SCRIPT_NAME /index.php;
+                  fastcgi_pass unix:/run/php/hemu.sock;
+                  fastcgi_buffering off;
+                  fastcgi_read_timeout 60s;
+              }
+              location / { try_files /__php @php; }
+              location @php {
+                  include fastcgi_params;
+                  fastcgi_param SCRIPT_FILENAME /opt/hemu/laravel/public/index.php;
+                  fastcgi_param SCRIPT_NAME /index.php;
+                  fastcgi_pass unix:/run/php/hemu.sock;
+                  fastcgi_read_timeout 120s;
+              }
+          }
+          NGX
+          sed -i 's/^          //' /etc/nginx/sites-available/hemu-php.conf
+          ln -sf /etc/nginx/sites-available/hemu-php.conf /etc/nginx/sites-enabled/hemu-php.conf
+          # nginx (www-data) hemu'ning ochiq fayllarini (public/) o'qiy olsin; data/ papkasi baribir yopiq (700)
+          id -nG www-data | grep -qw "$U" || usermod -aG "$U" www-data
+          if ! nginx -t >/tmp/hemu-nginx.log 2>&1; then
+            rm -f /etc/nginx/sites-enabled/hemu-php.conf
+            echo "::error::nginx sozlamasi xato (olib tashlandi): $(tail -2 /tmp/hemu-nginx.log | tr '\n' ' ')"; exit 1
+          fi
+          systemctl reload nginx; sleep 1
+          C=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: hemu.uz' http://127.0.0.1:4711/health)
+          [ "$C" = "200" ] || { echo "::error::Ichki PHP sayti javob bermadi ($C)"; exit 1; }
+          step "Ichki PHP sayti tayyor (127.0.0.1:4711)"
+
+          # 2) Oxirgi ma'lumotlar: Node to'xtatiladi (yozuvlar yo'qolmasin), nusxa → PostgreSQL
+          trap 'echo "::error::Xato: $BASH_COMMAND — qaytarilmoqda"; rollback' ERR
+          set -eE
+          DBF=$(grep -E '^DB_FILE=' /opt/hemu/.env | cut -d= -f2 | tr -d '"\r '); DBF=${DBF:-data/movexgo.db}
+          case "$DBF" in /*) ;; *) DBF="/opt/hemu/$DBF";; esac
+          systemctl stop hemu
+          SNAP=/tmp/hemu-switch-$$.db
+          sudo -u "$U" node --disable-warning=ExperimentalWarning -e "const {DatabaseSync}=require('node:sqlite'); new DatabaseSync(process.argv[1]).exec(\"VACUUM INTO '\"+process.argv[2]+\"'\")" "$DBF" "$SNAP"
+          cd $L
+          sudo -u "$U" php -d memory_limit=512M artisan hemu:import-sqlite "$SNAP" --fresh > /tmp/hemu-import.log 2>&1
+          rm -f "$SNAP"
+          grep -q "Jami" /tmp/hemu-import.log || { echo "::error::Import: $(tail -3 /tmp/hemu-import.log | tr '\n' ' ' | cut -c1-300)"; false; }
+          step "Ma'lumotlar ko'chirildi: $(grep Jami /tmp/hemu-import.log)"
+
+          # 3) nginx: hemu.uz → yangi backend (faqat port almashadi)
+          mkdir -p /root/hemu-backups
+          grep -q '127.0.0.1:4711' "$CONF" || cp "$CONF" "$BK"
+          sed -i 's#127\.0\.0\.1:4710#127.0.0.1:4711#g' "$CONF"
+          nginx -t >/tmp/hemu-nginx.log 2>&1 || { echo "::error::nginx: $(tail -2 /tmp/hemu-nginx.log | tr '\n' ' ')"; false; }
+          systemctl reload nginx; sleep 2
+          touch $L/.backend-php && chown "$U": $L/.backend-php
+          systemctl disable -q hemu
+
+          # 4) Fon vazifalari (har daqiqa rejalashtiruvchi) va Telegram bot
+          echo "* * * * * $U cd $L && php artisan schedule:run >/dev/null 2>&1" > /etc/cron.d/hemu-laravel
+          chmod 644 /etc/cron.d/hemu-laravel
+          if grep -qE '^TELEGRAM_BOT_TOKEN=.+' $L/.env; then
+            printf '[Unit]\nDescription=HEMU Telegram bot (Laravel)\nAfter=network.target\n\n[Service]\nUser=%s\nWorkingDirectory=%s\nExecStart=/usr/bin/php artisan hemu:telegram\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=multi-user.target\n' "$U" "$L" > /etc/systemd/system/hemu-telegram.service
+            systemctl daemon-reload; systemctl enable -q --now hemu-telegram
+            step "Telegram bot: ishga tushdi"
+          fi
+
+          # 5) Tekshiruv (ochiq manzil orqali); javob bo'lmasa — avtomatik qaytarish
+          trap - ERR; set +e
+          OK=1
+          for p in /health /api/v1/meta "/api/v1/listings/count" "/?lang=uz" /sitemap.xml; do
+            C=$(curl -sk -o /tmp/hemu-r -w '%{http_code}' --max-time 15 "https://hemu.uz$p")
+            echo "::notice::https://hemu.uz$p → $C"
+            case "$C" in 200) ;; *) OK=0;; esac
+          done
+          rm -f /tmp/hemu-r
+          if [ "$OK" != "1" ]; then echo "::error::Yangi backend tekshiruvdan o'tmadi — qaytarilmoqda"; rollback; exit 1; fi
+          step "Sayt yangi backend'da: Laravel + PostgreSQL. RAM: $(free -m | awk '/Mem/{print $3"/"$2" MB"}')"
+          REMOTE

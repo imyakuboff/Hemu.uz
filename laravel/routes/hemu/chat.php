@@ -116,25 +116,28 @@ Route::post('/stream/key', function () {
     return ['key' => Auth::streamKey(Ctx::$sessionId)];
 });
 
-// Real vaqt (SSE): stream_events jadvalini ~25 soniya kuzatadi, keyin brauzer o'zi qayta ulanadi
+// Real vaqt (SSE): stream_events jadvalidan yangi voqealar
 Route::get('/stream', function () {
     $u = Auth::requireAuth();
     $uid = (int) $u['id'];
     $last = (int) (Ctx::header('last-event-id') ?? 0) ?: Stream::lastId();
+    // Qisqa ulanish (~4 s): voqealarni beradi va yopiladi, brauzer 8 soniyadan keyin o'zi qayta ulanadi
+    // (Last-Event-ID bilan — hech narsa yo'qolmaydi). PHP ishchisi uzoq band bo'lmaydi; keyin Reverb.
     return response()->stream(function () use ($uid, $last) {
-        echo "retry: 2000\n";
+        echo "retry: 8000\n";
         echo "event: hello\ndata: " . json_encode(['user_id' => $uid]) . "\n\n";
         @ob_flush(); flush();
-        $end = time() + 25;
-        while (time() < $end && !connection_aborted()) {
+        $end = microtime(true) + 4;
+        do {
             foreach (Stream::since($uid, $last) as $e) {
                 $last = (int) $e['id'];
                 echo "id: $last\nevent: {$e['event']}\ndata: {$e['data']}\n\n";
             }
-            echo ": ping\n\n";
             @ob_flush(); flush();
-            usleep(1500000);
-        }
-        Db::run('UPDATE users SET last_seen_at = ? WHERE id = ?', Util::now(), $uid);
+            if (microtime(true) >= $end || connection_aborted()) break;
+            usleep(500000);
+        } while (true);
+        echo "id: $last\n\n";
+        Db::run('UPDATE users SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)', Util::now(), $uid, Util::now('-1 minute'));
     }, 200, ['Content-Type' => 'text/event-stream', 'Cache-Control' => 'no-cache', 'X-Accel-Buffering' => 'no']);
 });

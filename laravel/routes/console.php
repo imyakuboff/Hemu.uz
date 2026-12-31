@@ -83,3 +83,24 @@ Artisan::command('hemu:import-sqlite {file} {--fresh : Maqsad jadvallarni avval 
     if ($driver === 'mysql') $dst->statement('SET FOREIGN_KEY_CHECKS = 1');
     $this->info("Jami: $total qator");
 })->purpose("SQLite bazadan ma'lumotlarni ko'chirish");
+
+// Admin akkaunti (scripts/set-admin.js ning PHP nusxasi): ADMIN_LOGIN, ADMIN_PASSWORD muhitdan; parol hech qayerda chiqmaydi
+Artisan::command('hemu:set-admin', function () {
+    $login = trim((string) getenv('ADMIN_LOGIN'));
+    $password = (string) getenv('ADMIN_PASSWORD');
+    if ($login === '' || $password === '') { $this->line('skip: ADMIN_LOGIN/ADMIN_PASSWORD berilmagan'); return 0; }
+    if (!preg_match(\App\Hemu\Users::USERNAME, $login)) { $this->line('XATO: login 3–32 belgi (harf, raqam, . _ -)'); return 1; }
+    if (strlen($password) < 8) { $this->line('XATO: parol kamida 8 belgi'); return 1; }
+    $u = \App\Hemu\Db::get('SELECT * FROM users WHERE LOWER(username) = LOWER(?)', $login);
+    if (!$u) {
+        for ($i = 1; $i < 100; $i++) { $phone = '+0000000000' . str_pad((string) $i, 2, '0', STR_PAD_LEFT); if (!\App\Hemu\Db::get('SELECT 1 FROM users WHERE phone = ?', $phone)) break; }
+        $id = \App\Hemu\Db::insert('users', ['phone' => $phone, 'name' => 'Admin', 'username' => $login, 'role' => 'admin', 'country' => 'UZ', 'lang' => 'uz', 'currency' => 'UZS']);
+        $u = \App\Hemu\Db::get('SELECT * FROM users WHERE id = ?', $id);
+    }
+    $changed = !\App\Hemu\Users::checkPassword($password, $u['password_hash']) || $u['role'] !== 'admin' || $u['blocked'];
+    \App\Hemu\Db::run("UPDATE users SET role = 'admin', blocked = 0, username = ?, password_hash = ?, password_set_at = ? WHERE id = ?", $login, \App\Hemu\Users::hashPassword($password), \App\Hemu\Util::now(), $u['id']);
+    if ($changed) \App\Hemu\Db::run('DELETE FROM sessions WHERE user_id = ?', $u['id']);
+    $seed = \App\Hemu\Db::get('SELECT id FROM users WHERE phone = ? AND id != ? AND username IS NULL', '+998900000001', $u['id']);
+    if ($seed) { \App\Hemu\Db::run("UPDATE users SET role = 'user', blocked = 1, password_hash = NULL WHERE id = ?", $seed['id']); \App\Hemu\Db::run('DELETE FROM sessions WHERE user_id = ?', $seed['id']); }
+    $this->line("OK admin=$login (id {$u['id']})" . ($changed ? ', parol yangilandi' : '') . ($seed ? ', seed admin bloklandi' : ''));
+})->purpose('Admin akkauntini login va parol bilan o\'rnatish');

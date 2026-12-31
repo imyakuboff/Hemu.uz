@@ -29,24 +29,12 @@ jobs:
           HOST: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
         run: |
           ssh -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR root@"$HOST" 'bash -s' <<'REMOTE'
-          . /etc/os-release; echo "OS: $PRETTY_NAME, yadro soni: $(nproc)"
-          free -m | awk 'NR==2{print "Xotira MB: jami "$2", bosh "$7} NR==3{print "Swap MB: "$2", band "$3}'
-          df -h / | awk 'NR==2{print "Disk: jami "$2", bosh "$4}'; uptime | sed 's/.*load/load/'
-          for p in docker mysql mariadb psql php8.3 php-fpm8.3 nginx certbot go redis-server; do command -v $p >/dev/null && echo "bor: $p" || echo "yoq: $p"; done
-          php8.3 -m 2>/dev/null | grep -iE '^(pdo_mysql|pdo_pgsql|gd|curl|mbstring|sodium)$' | tr '\n' ' '; echo
-          systemctl is-active mysql mariadb nginx php8.3-fpm 2>/dev/null | tr '\n' ' '; echo
-          for p in 3306 4720 4721 8080 8090 8091; do ss -ltnH "sport = :$p" | grep -q . && echo "port $p band" || echo "port $p bosh"; done
-          ls -d /opt/yogo /etc/nginx/sites-enabled/*yogo* 2>/dev/null || echo "yogo hali yoq"
-          ls /etc/php/8.3/fpm/pool.d 2>/dev/null | tr '\n' ' '; echo
-          A=$(getent ahostsv4 yogo.hemu.uz | awk 'NR==1{print $1}'); H=$(getent ahostsv4 hemu.uz | awk 'NR==1{print $1}')
-          [ -z "$A" ] && echo "DNS: yogo.hemu.uz yoq" || { hostname -I | tr ' ' '\n' | grep -qxF "$A" && echo "DNS: yogo.hemu.uz shu serverga qaragan" || { [ "$A" = "$H" ] && echo "DNS: hemu.uz bilan bir xil manzil" || echo "DNS: yogo.hemu.uz boshqa joyga qaragan"; }; }
-          echo "== HEMU (faqat sonlar)"
-          A=/opt/hemu; L=$A/laravel; [ -d $L ] && echo "laravel papkasi bor: $(du -sh $L | cut -f1)" || echo "laravel papkasi yoq"
-          du -sh $A $A/data $A/uploads $A/public/uploads 2>/dev/null | sed 's#/opt/hemu#hemu#'
-          for u in hemu hemu-telegram hemu-reverb hemu-worker hemu-go; do systemctl cat $u >/dev/null 2>&1 && echo "xizmat $u: $(systemctl is-active $u), $(systemctl is-enabled $u 2>/dev/null)"; done
-          echo "hemu.uz sayti: $(grep -Eqs 'laravel|127.0.0.1:8[0-9]+' /etc/nginx/sites-available/hemu.conf && echo PHP || echo Node)"; grep -hoE '(proxy_pass|fastcgi_pass|root) [^;]*' /etc/nginx/sites-available/hemu.conf | sort | uniq -c
-          ls /etc/nginx/sites-enabled | grep -i hemu; ls /etc/cron.d | grep -i hemu; ls /etc/php/8.3/fpm/pool.d | grep -i hemu
-          echo "hemu.uz javobi: $(curl -sk -o /dev/null -w '%{http_code}' --max-time 10 https://hemu.uz/health)"
-          if [ -d $L ]; then cd $L; sudo -u "$(stat -c %U $A/package.json)" php artisan tinker --execute='foreach(["users","listings","orders","messages","reviews"] as $t){ try{ echo $t.": ".DB::table($t)->count()."\n"; }catch(\Throwable $e){ echo $t.": yoq\n"; } } try{ echo "oxirgi 7 kun yangi foydalanuvchi: ".DB::table("users")->where("created_at",">",now()->subDays(7))->count()."\n"; }catch(\Throwable $e){}' 2>/dev/null | head -12; fi
-          echo "zaxiralar: $(ls /root/hemu-backups 2>/dev/null | wc -l) ta, $(du -sh /root/hemu-backups 2>/dev/null | cut -f1), oxirgisi: $(ls -1t /root/hemu-backups 2>/dev/null | head -1)"
+          echo "OS: tekshiruv"; IPS=$(hostname -I | tr ' ' '\n')
+          st() { A=$(getent ahostsv4 "$1" | awk 'NR==1{print $1}'); [ -z "$A" ] && echo "DNS yoq" || { echo "$IPS" | grep -qxF "$A" && echo "DNS shu serverga" || echo "DNS boshqa joyga"; }; }
+          echo "== nginx domenlari"; for f in /etc/nginx/sites-available/* /etc/nginx/conf.d/*; do on=$(ls -l /etc/nginx/sites-enabled | grep -q "$(basename $f)" && echo yoqilgan || echo "yoqilmagan"); for d in $(grep -hE '^\s*server_name' $f 2>/dev/null | sed 's/server_name//; s/;//' | tr ' ' '\n' | grep '\.' | sort -u); do echo "$(basename $f) ($on): $d, $(st $d)"; done; done
+          echo "== dostava izlari"; ls -d /opt/*dostav* /var/www/*dostav* /srv/*dostav* /home/*dostav* /etc/nginx/*/*dostav* /etc/systemd/system/*dostav* /etc/letsencrypt/live/*dostav* 2>/dev/null
+          grep -rhoiE '[a-z0-9.-]*dostav[a-z0-9-]*\.[a-z]{2,6}' /etc/nginx /etc/letsencrypt/renewal /etc/systemd/system 2>/dev/null | sort | uniq -c
+          timeout 30 grep -rhoIiE '[a-z0-9.-]*dostav[a-z0-9-]*\.(uz|com|ru|app|net|org)\b' --include='*.env' --include='.env*' --include='*.conf' --include='*.json' --exclude-dir=node_modules --exclude-dir=.git /opt /var/www 2>/dev/null | sort | uniq -c | head
+          systemctl list-unit-files --no-legend | grep -i dostav | awk '{print $1,$2}'
+          for d in dostava.uz www.dostava.uz admin.dostava.uz dostava.movexgo.uz dostava.hemu.uz yogo.hemu.uz; do echo "$d: $(st $d)"; done
           REMOTE

@@ -10,7 +10,7 @@ addr = os.environ.get("DB_ADDR", "").strip()
 if "://" not in raw and "://" in addr:
     raw = re.sub(r"\[YOUR-PASSWORD\]", lambda _: raw, addr, flags=re.I)
 elif "://" not in raw and " " not in raw:
-    sys.exit("::error::YOGO_DB_URL da faqat parol bor. Supabase'dagi Session pooler manzilini o'zgartirmasdan YOGO_DB_ADDR nomi bilan qo'shing")
+    sys.exit("::error::YOGO_DB_URL da faqat parol bor. Supabase'dagi Session pooler manzilini o'zgartirmasdan YOGO_DB_ADDR nomi bilan qo'shing. YOGO_DB_ADDR hozir: " + ("yo'q" if not addr else f"bor, lekin ichida postgresql:// yo'q (pooler.supabase.com: {'bor' if 'pooler.supabase.com' in addr else 'YOQ'}, https: {'bor' if 'https:' in addr else 'YOQ'}, parol bilan bir xil: {'ha' if addr == raw else 'YOQ'})"))
 # Atrofidagi ortiqcha matn (YOGO_DB_URL=, psql, qo'shtirnoq, qator uzilishi) tashlab yuboriladi
 u = re.sub(r"[\r\n\t]+", "", raw)
 m = re.search(r"postgres(?:ql)?://\s*([^:/@\s]+):(.+)@([a-z0-9.-]+)(?::(\d+))?(?:/([A-Za-z0-9_]+))?", u, re.I)

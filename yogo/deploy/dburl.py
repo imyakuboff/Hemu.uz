@@ -2,7 +2,7 @@
 import os, re, sys
 from urllib.parse import quote
 
-raw = os.environ.get("DB_URL", "").strip()
+raw = os.environ.get("DB_URL", "").strip() or os.environ.get("DB_ADDR", "").strip()
 if not raw:
     sys.exit(0)  # baza hali berilmagan
 # YOGO_DB_URL da faqat parol bo'lsa, manzil YOGO_DB_ADDR dan olinadi (Supabase'dan nusxalangan holicha, [YOUR-PASSWORD] bilan)

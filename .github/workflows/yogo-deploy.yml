@@ -44,7 +44,7 @@ jobs:
           printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----\n' "$(printf '%s' "$BODY" | fold -w 70)" > ~/k
           printf '%s' "$ADMIN" > /tmp/yogo-admin
           RESEND=$(printf '%s' "$RESEND" | tr -d ' \r\n'); [ -z "$RESEND" ] && : > /tmp/yogo-mail.env || printf 'RESEND_API_KEY=%s\n' "$RESEND" > /tmp/yogo-mail.env
-          echo "baza: $([ -n "$DB_URL" ] && echo bor || echo YOQ), resend: $([ -n "$RESEND" ] && echo bor || echo YOQ)"
+          echo "baza: YOGO_DB_URL $([ -n "$DB_URL" ] && echo bor || echo YOQ), YOGO_DB_ADDR $([ -n "$DB_ADDR" ] && echo bor || echo YOQ), resend: $([ -n "$RESEND" ] && echo bor || echo YOQ)"
           python3 yogo/deploy/dburl.py > /tmp/yogo-db.env
       - name: O'rnatish
         env:

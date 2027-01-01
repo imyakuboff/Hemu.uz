@@ -88,12 +88,8 @@ final class Fare {
         if ($to && $r['km'] < .05) fail('same_place');
         $surge = $at || $service !== 'taxi' ? 1.0 : self::surge($from);
         $size = $in['parcel_size'] ?? 'small'; $list = [];
-        foreach (Db::all('SELECT * FROM classes WHERE active=1 ORDER BY sort') as $c) {
+        foreach (Db::all("SELECT * FROM classes WHERE active=1 AND kind<>'courier' ORDER BY sort") as $c) {
             if (($c['kind'] === 'cargo') !== ($service === 'cargo')) continue;
-            if ($c['kind'] === 'courier') {
-                if ($service !== 'delivery' || !Settings::on('couriers')) continue;
-                if ($r['km'] > (int)Db::val('SELECT MAX(max_km) FROM transports WHERE active=1' . ($size === 'big' ? ' AND big=1' : ''))) continue;
-            }
             $fixed = null; $rental = null;
             if ($service === 'rental') { $rental = Db::one('SELECT * FROM rentals WHERE id=? AND active=1', [(int)($in['rental_id'] ?? 0)]) ?? fail('need_field', 422, ['field' => 'rental_id']); if ($rental['class_id'] != $c['id']) continue; $fixed = (int)$rental['price']; $r['km'] = $rental['km']; $r['min'] = $rental['hours'] * 60; }
             if ($service === 'intercity') {

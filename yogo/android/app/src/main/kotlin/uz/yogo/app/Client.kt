@@ -93,10 +93,10 @@ private var again: Order? = null
     LaunchedEffect(App.logged) { if (App.logged) while (true) { quiet { active = App.get("/rides/active").rows() }; delay(15000) } else active = emptyList() }
     LaunchedEffect(o, App.logged) { q = null; err = ""; if (!o.ready) return@LaunchedEffect; delay(150)
         try { val r = quote(o); q = r; val l = r.list("classes"); if (l.none { it.l("class_id") == cls }) cls = (l.firstOrNull { it.s("code") == wish } ?: l.first()).l("class_id") } catch (e: ApiException) { err = e.message ?: "" } }
-    /** Tanlangan xizmatga mos mashina: kuryer, yuk mashinasi yoki taksi */
-    val lorry = App.classes("cargo").map { it.s("code") }; fun mine(x: JSONObject) = when (o.service) { "delivery" -> x.s("kind") == "courier"; "cargo" -> x.s("code") in lorry; else -> x.s("kind") != "courier" && x.s("code") !in lorry }
+    /** Tanlangan xizmatga mos mashina: yuk mashinasi yoki taksi */
+    val lorry = App.classes("cargo").map { it.s("code") }; fun mine(x: JSONObject) = (x.s("code") in lorry) == (o.service == "cargo")
     /** Eng yaqin bo'sh mashina necha daqiqada keladi (taxminan); mashina bo'lmasa null */
-    fun eta(code: String? = null): Int? = o.from?.let { a -> cars.filter { !it.isNull("lat") && mine(it) && (o.service == "delivery" || code == null || it.s("code") == code) }.minOfOrNull { mins(a, P("", it.optDouble("lat"), it.optDouble("lng"))) } }
+    fun eta(code: String? = null): Int? = o.from?.let { a -> cars.filter { !it.isNull("lat") && mine(it) && (code == null || it.s("code") == code) }.minOfOrNull { mins(a, P("", it.optDouble("lat"), it.optDouble("lng"))) } }
     fun set(k: String, p: P) { o = when { k == "from" -> o.copy(from = p); k == "to" -> o.copy(to = p); k == "add" -> o.copy(stops = o.stops + p); else -> o.copy(stops = o.stops.mapIndexed { i, s -> if (i == k.toInt()) p else s }) } }
     search?.let { k -> BackHandler { search = null; back2 = false }; return PlaceSearch(T(when (k) { "from" -> "Qayerdan"; "to" -> "Qayerga"; else -> "To‘xtash joyi" }), o.from, { search = null }, { onMap = k; search = null }, if (k == "to") o.from else null, { back2 = true; search = "from" }) { set(k, it); search = if (k == "from" && o.to == null && back2) "to" else null; back2 = false } }
     if (onMap != null) BackHandler { onMap = null }
@@ -141,7 +141,7 @@ private var again: Order? = null
                 if (o.service == "delivery" && o.to != null) Segment(listOf("small" to "Kichik", "medium" to "O‘rta", "big" to "Katta"), o.size) { o = o.copy(size = it) }
                 if (err.isNotEmpty()) Txt(err, Modifier.padding(8.dp), color = C.red)
                 if (o.ready && q == null && err.isEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 50.dp), C.blue, C.line)
-                if (sel != null) Chips { (if (simple) listOf(sel) else q!!.list("classes")).forEach { k -> ClassCard(pic(k, o.size), App.name(k.o("name")!!), som(k.l("total")), if (k.l("discount") > 0) k.l("price") else 0, k === sel, if (o.at == null && !rent) eta(k.s("code")) else null, q!!.optDouble("surge", 1.0), if (o.service in listOf("cargo", "delivery")) 0 else k.i("seats")) { if (k === sel) more = !simple else cls = k.l("class_id") } } }
+                if (sel != null) Chips { (if (simple) listOf(sel) else q!!.list("classes")).forEach { k -> ClassCard(k.s("code"), App.name(k.o("name")!!), som(k.l("total")), if (k.l("discount") > 0) k.l("price") else 0, k === sel, if (o.at == null && !rent) eta(k.s("code")) else null, q!!.optDouble("surge", 1.0), if (o.service in listOf("cargo", "delivery")) 0 else k.i("seats")) { if (k === sel) more = !simple else cls = k.l("class_id") } } }
             }
             if (o.service == "delivery" && o.to != null && o.ready) Card { Field(x.recName, T("Qabul qiluvchi")) { x = x.copy(recName = it.take(80)) }; Field(x.recPhone, T("Telefoni"), type = KeyboardType.Phone) { x = x.copy(recPhone = it) }; if (App.on("leave_door")) Toggle(T("Eshik oldiga qoldirish"), x.leaveDoor) { x = x.copy(leaveDoor = it) } }
             if (o.to == null && !rent) { if (!simple) Chips { listOf("home" to "Uy", "work" to "Ish").forEach { (k, n) -> val p = saved.firstOrNull { it.s("kind") == k }; Chip((if (p == null) "+  " else "") + T(n)) { if (p != null) set("to", P(p.s("title"), p.optDouble("lat"), p.optDouble("lng"))) else nav.go("me") } }; Chip("+  " + T("Boshqa manzil")) { search = "to" } }
@@ -160,7 +160,6 @@ private var again: Order? = null
     if (menu) Menu(nav) { menu = false }
     if (time) WhenPicker({ time = false }) { o = o.copy(at = it) }
 }
-private fun pic(k: JSONObject, size: String) = if (k.s("kind") == "courier") size else k.s("code")
 
 /** To'rt xizmat: nomi tepada, surati pastda, tanlangani to'q fonda */
 @Composable private fun Services(sel: String, on: (String) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
@@ -187,7 +186,7 @@ private fun tab(s: String) = if (s == "rental" || s == "intercity") "more" else 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).background(C.card).statusBarsPadding().padding(16.dp)) {
                 Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), Alignment.Center) { IcoBtn("x", T("Yopish"), Modifier.align(Alignment.CenterStart), on = close); Column(Modifier.padding(horizontal = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) { Txt(o.from?.title.orEmpty(), size = 14.sp, w = FontWeight.Medium, max = 1); if (o.to != null && o.service != "rental") Txt(o.to.title, size = 14.sp, w = FontWeight.Medium, max = 1) } }
-                Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), Alignment.Center) { Car(pic(k, o.size), Modifier.fillMaxWidth().padding(end = if (many) 48.dp else 0.dp).height(150.dp)); if (many) Round("next", T("Keyingi tarif"), Modifier.align(Alignment.CenterEnd), 38.dp, 18.dp, Color(0xFF7D8087), Color.White, next) }
+                Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), Alignment.Center) { Car(k.s("code"), Modifier.fillMaxWidth().padding(end = if (many) 48.dp else 0.dp).height(150.dp)); if (many) Round("next", T("Keyingi tarif"), Modifier.align(Alignment.CenterEnd), 38.dp, 18.dp, Color(0xFF7D8087), Color.White, next) }
                 Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt(App.name(k.o("name")!!), size = 27.sp, w = FontWeight.Bold, max = 2); Muted(listOfNotNull(if (o.at != null) local(o.at) else soon?.let { T("≈ {n} daqiqada keladi").replace("{n}", "$it") }, if (!cargo) "${k.i("seats")} ${T("kishi")}" else null).joinToString(" · "), size = 15.sp) }; Txt(som(total), size = 23.sp, w = FontWeight.Bold, color = C.blue) }
             }
             val opts = if (cargo) emptyList() else App.config!!.list("options"); val fast = App.on("raise") && o.at == null

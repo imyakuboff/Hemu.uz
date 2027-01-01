@@ -1,6 +1,6 @@
 # Yogo — taksi va yetkazib berish
 
-Sayt, haydovchi/kuryer, kompaniya va avtopark kabinetlari, dispetcherlik va boshqaruv paneli.
+Sayt, haydovchi, kompaniya va avtopark kabinetlari, dispetcherlik va boshqaruv paneli.
 
 | Qism | Texnologiya | Joyi |
 |---|---|---|
@@ -37,7 +37,7 @@ kabinetini brauzerda 127.0.0.1 da, telefonda esa ilovada sinang.
 Sayt: `/`, haydovchi: `/drive`, boshqaruv: `/admin`.
 
 ## Android ilovalar
-Uchala ilova bitta koddan yig'iladi: `client`, `driver`, `courier`. JDK 17+ va Android SDK 36 kerak.
+Ikkala ilova bitta koddan yig'iladi: `client`, `driver`. JDK 17+ va Android SDK 36 kerak.
 
 ```bash
 cd android && ./gradlew assembleDebug -PyogoUrl=http://192.168.1.10:8080

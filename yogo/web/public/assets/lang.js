@@ -28,7 +28,6 @@ Tarif|Тариф|Class
 Ish turi|Вид работы|Type of work
 Ismingiz kim?|Как вас зовут?|What is your name?
 Qanday ishlaysiz?|Как вы работаете?|How do you work?
-Nimada yetkazasiz?|На чём доставляете?|How do you deliver?
 Yo‘lovchi tashish|Перевозка пассажиров|Passengers
 {n}-yildan yangi mashina|Машина с {n} года|Car from {n} or newer
 Har birini suratga oling: yorug‘ joyda, to‘liq va yaltiramasin.|Сфотографируйте каждый: при свете, целиком и без бликов.|Take a photo of each: in good light, in full, without glare.
@@ -58,8 +57,6 @@ Yogo bilan ishlang|Работайте с Yogo|Work with Yogo
 Onlayn ro‘yxatdan o‘ting, ofisga kelish shart emas|Регистрация онлайн, приезжать в офис не нужно|Sign up online, no office visit needed
 Taksi haydovchisi, o‘z mashinangizda|Водитель такси на своей машине|Taxi driver in your own car
 Furgon yoki yuk mashinasi|Фургон или грузовик|Van or truck
-Kuryer|Курьер|Courier
-Piyoda, velosiped, samokat yoki mototsikl|Пешком, на велосипеде, самокате или мотоцикле|On foot, by bike, scooter or motorcycle
 Telefon raqami bilan kirasiz|Входите по номеру телефона|Sign in with your phone number
 Kod keladi, parol kerak emas|Придёт код, пароль не нужен|You get a code, no password needed
 Mashina va hujjatlarni kiritasiz|Добавляете машину и документы|Add your car and documents
@@ -237,14 +234,10 @@ Joylashuv ishonchsiz. Soxta GPS ni o‘chiring|Геолокация недост
 Yangi|Новое|New
 Javob bor|Есть ответ|Answered
 Yopilgan|Закрыто|Closed
-Kuryer bo‘ling|Станьте курьером|Become a courier
-Kuryerlar saytda ishlaydi|Курьеры работают на сайте|Couriers work on the website
-Saytni ochish|Открыть сайт|Open the website
 Ariza tekshirilmoqda|Заявка проверяется|Application under review
 Hisob bloklangan|Аккаунт заблокирован|Account blocked
 Ma’lumotlaringiz xodimlarda. Javob bildirishnomada keladi.|Данные у сотрудников. Ответ придёт в уведомлении.|Our staff has your details. You will get the answer in a notification.
 Yordam xizmatiga yozing.|Напишите в поддержку.|Contact support.
-Transport|Транспорт|Transport
 Mashina|Машина|Car
 Marka va model|Марка и модель|Make and model
 Rangi|Цвет|Colour
@@ -443,7 +436,6 @@ Murojaatlar va telefon|Обращения и телефон|Tickets and phone
 Xizmat xabarlari|Сообщения сервиса|Service messages
 Harakatlanish turi|Тип передвижения|Way of travel
 Tanlangan|Выбранный|Selected
-Istalgan payt almashtirish mumkin|Можно сменить в любой момент|Can be changed at any time
-{n} km gacha buyurtmalar keladi|Будут заказы до {n} км|You get orders up to {n} km`;
+Istalgan payt almashtirish mumkin|Можно сменить в любой момент|Can be changed at any time`;
 const M = Object.fromEntries(D.split('\n').map(l => { const [k, ...v] = l.split('|'); return [k, v]; }));
 export const t = s => S.lang === 'uz' ? s : M[s]?.[S.lang === 'ru' ? 0 : 1] ?? s;

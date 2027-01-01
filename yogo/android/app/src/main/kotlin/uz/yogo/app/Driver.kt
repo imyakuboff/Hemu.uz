@@ -80,8 +80,6 @@ private suspend fun jpeg(u: Uri): ByteArray = withContext(Dispatchers.IO) {
     val v = d; val p = nav.top.split("/")
     when {
         err.isNotEmpty() -> Page("Yogo") { Txt(err); Btn(T("Chiqish"), Modifier.fillMaxWidth(), "s") { scope.act { App.logout() } } }
-        // Kuryerning alohida ilovasi yo'q: u saytdagi kabinetda ishlaydi
-        v != null && v.s("kind") == "courier" -> Page("Yogo") { Car(v.s("transport").ifEmpty { "scooter" }, Modifier.fillMaxWidth().height(170.dp)); Txt(T("Kuryerlar saytda ishlaydi"), size = 20.sp, w = FontWeight.SemiBold); Btn(T("Saytni ochish"), Modifier.fillMaxWidth()) { openUri(App.base + "/drive") }; Btn(T("Chiqish"), Modifier.fillMaxWidth(), "s") { scope.act { App.logout() } } }
         v == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = C.blue) }
         p[0] == "chat" -> ChatPage("${p[1]}/${p[2]}", nav::back)
         p[0] == "help" -> Help(nav)
@@ -343,7 +341,7 @@ private fun lastDays(n: Int): List<String> { val t = java.time.Instant.now().plu
     fun set(k: String, v: Any) { scope.act({ up() }) { App.post("/driver/profile", json(k to v)) } }
     if (home) return PlaceSearch(T("Uy"), null, { home = false }) { p -> home = false; scope.act({ up() }) { App.post("/me/places", p.json().put("kind", "home")); App.post("/driver/profile", json("home_on" to true)) } }
     Page(T("Sozlama"), back) {
-        Tile(Modifier.fillMaxWidth()) { if (d.s("plate").isNotEmpty()) Plate(d.s("plate")); Txt(listOf(d.s("color"), d.s("car")).filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { App.config!!.list("transports").firstOrNull { it.s("code") == d.s("transport") }?.let(App::name) ?: "" }, w = FontWeight.SemiBold); Muted(App.me?.s("phone").orEmpty() + (App.me?.s("rating")?.takeIf { it.isNotEmpty() }?.let { " · ★ $it" } ?: "")) }
+        Tile(Modifier.fillMaxWidth()) { if (d.s("plate").isNotEmpty()) Plate(d.s("plate")); Txt(listOf(d.s("color"), d.s("car")).filter { it.isNotEmpty() }.joinToString(" "), w = FontWeight.SemiBold); Muted(App.me?.s("phone").orEmpty() + (App.me?.s("rating")?.takeIf { it.isNotEmpty() }?.let { " · ★ $it" } ?: "")) }
         if (d.s("kind") == "driver") { Toggle(T("Arzonroq klass buyurtmalari"), d.b("take_lower")) { set("take_lower", it) }; Toggle(T("Posilka tashish"), d.b("take_delivery")) { set("take_delivery", it) } }
         if (App.on("radar")) { var v by remember { mutableStateOf(Radar.voice(App.ctx)) }; Toggle(T("Radar ovozi"), v) { v = it; Radar.voice(App.ctx, it); if (it) Radar.speak(App.ctx, "60") } }
         Toggle(T("Uyga yo‘l-yo‘lakay"), d.b("home_on")) { if (it) home = true else set("home_on", false) }; if (App.on("driver_subs")) Toggle(T("Obunani o‘zi uzaytirish"), d.b("sub_auto")) { set("sub_auto", it) }

@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
-// Mijoz, haydovchi, kuryer, kompaniya va avtopark uchun API: /api/v1/...
+// Mijoz, haydovchi, kompaniya va avtopark uchun API: /api/v1/...
 $A = '/api/v1';
 $ownRide = function (int $id): array { $u = Auth::need(); return Db::one('SELECT * FROM rides WHERE id=? AND (client_id=? OR driver_id=?)', [$id, $u['id'], $u['id']]) ?? fail('not_found', 404); };
 
-Http::on('GET', "$A/config", fn() => Settings::publicConfig() + ['classes' => Db::all('SELECT id,code,kind,name_uz,name_ru,name_en,seats,bags,min_year,(SELECT min_price FROM tariffs t WHERE t.class_id=classes.id AND zone_id IS NULL LIMIT 1) min FROM classes WHERE active=1 ORDER BY sort'), 'options' => Db::all('SELECT * FROM options WHERE active=1'), 'transports' => Db::all('SELECT * FROM transports WHERE active=1'), 'rentals' => Settings::on('rental') ? Db::all('SELECT * FROM rentals WHERE active=1 ORDER BY class_id,hours') : []]);
+Http::on('GET', "$A/config", fn() => Settings::publicConfig() + ['classes' => Db::all('SELECT id,code,kind,name_uz,name_ru,name_en,seats,bags,min_year,(SELECT min_price FROM tariffs t WHERE t.class_id=classes.id AND zone_id IS NULL LIMIT 1) min FROM classes WHERE active=1 AND kind<>\'courier\' ORDER BY sort'), 'options' => Db::all('SELECT * FROM options WHERE active=1'), 'rentals' => Settings::on('rental') ? Db::all('SELECT * FROM rentals WHERE active=1 ORDER BY class_id,hours') : []]);
 Http::on('POST', "$A/auth/code", fn() => Auth::byMail() ? Auth::sendMail(Http::email(Http::str('email', 120, true))) : Auth::sendCode(Http::phone(Http::str('phone', 30, true))));
-Http::on('POST', "$A/auth/verify", fn() => Auth::verify(Http::phone(Http::str('phone', 30, true)), Http::str('code', 8, true), Http::enum('role', ['client', 'driver', 'courier'], 'client'), Http::str('name', 80), Http::str('ref', 10), Auth::byMail() ? Http::email(Http::str('email', 120, true)) : ''));
+Http::on('POST', "$A/auth/verify", fn() => Auth::verify(Http::phone(Http::str('phone', 30, true)), Http::str('code', 8, true), Http::enum('role', ['client', 'driver'], 'client'), Http::str('name', 80), Http::str('ref', 10), Auth::byMail() ? Http::email(Http::str('email', 120, true)) : ''));
 Http::on('POST', "$A/auth/login", fn() => Auth::password(Http::str('email', 120, true), Http::str('password', 200, true)));
 Http::on('POST', "$A/auth/logout", function () { Auth::logout(); return true; });
 
@@ -20,7 +20,7 @@ Http::on('POST', "$A/phrase", function () { Settings::need('phrase'); Http::limi
 Http::on('GET', "$A/cars", function () {
     // Mijozga faqat taxminiy joy ko'rinadi, haydovchi kimligi emas
     $a = (float)($_GET['lat'] ?? 0); $b = (float)($_GET['lng'] ?? 0);
-    return array_map(fn($d) => ['lat' => round((float)$d['lat'], 4), 'lng' => round((float)$d['lng'], 4), 'heading' => $d['heading'], 'kind' => $d['kind'], 'code' => $d['code']], Db::all("SELECT lat,lng,heading,drivers.kind,c.code FROM drivers LEFT JOIN classes c ON c.id=class_id WHERE online=1 AND status='approved' AND pos_at>? AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? LIMIT 60", [now(-90), $a - .05, $a + .05, $b - .07, $b + .07]));
+    return array_map(fn($d) => ['lat' => round((float)$d['lat'], 4), 'lng' => round((float)$d['lng'], 4), 'heading' => $d['heading'], 'kind' => $d['kind'], 'code' => $d['code']], Db::all("SELECT lat,lng,heading,drivers.kind,c.code FROM drivers LEFT JOIN classes c ON c.id=class_id WHERE online=1 AND status='approved' AND drivers.kind='driver' AND pos_at>? AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? LIMIT 60", [now(-90), $a - .05, $a + .05, $b - .07, $b + .07]));
 });
 Http::on('GET', "$A/points/{code}", function ($p) { Settings::need('points'); $x = Db::one('SELECT id,code,name,address,spot,lat,lng FROM points WHERE code=? AND active=1', [$p['code']]) ?? fail('not_found', 404); Db::run('UPDATE points SET opens=opens+1 WHERE id=?', [$x['id']]); return $x; });
 Http::on('GET', "$A/track/{token}", function ($p) { Settings::need('share'); $r = Db::one('SELECT * FROM rides WHERE share_token=? AND (done_at IS NULL OR done_at>?)', [$p['token'], now(-3600)]) ?? fail('not_found', 404); return Rides::view($r, 'share'); });
@@ -85,7 +85,7 @@ Http::on('POST', "$A/returns/{id}/take", function ($p) use ($retSql) {
         $id = Db::insert('rides', ['service' => 'return', 'status' => 'scheduled', 'client_id' => $u['id'], 'driver_id' => $x['driver_id'], 'class_id' => $x['class_id'], 'tariff_id' => $tf['id'], 'from_title' => $f['title'], 'from_lat' => $f['lat'], 'from_lng' => $f['lng'], 'to_title' => $t['title'], 'to_lat' => $t['lat'], 'to_lng' => $t['lng'], 'stops' => '[]', 'options' => '[]', 'at' => $x['leave_at'], 'km' => $r['km'], 'minutes' => $r['min'], 'price' => $x['price'], 'lines_json' => json_encode([['fixed', $x['price']]]), 'share_token' => token(24)]);
         Db::update('returns_', ['status' => 'taken'], 'id=?', [$x['id']]); Rides::event($id, 'created', (int)$u['id'], 'return'); Notify::user((int)$x['driver_id'], 'Qaytishga yo\'lovchi topildi', $f['title'] . ' → ' . $t['title'], $id); Rides::changed($id); return Rides::view(Db::one('SELECT * FROM rides WHERE id=?', [$id]), 'client'); }); });
 
-// ---- Haydovchi va kuryer
+// ---- Haydovchi
 $DOCS = ['driver' => ['license', 'passport', 'selfie', 'car_reg', 'insurance', 'car_photo'], 'courier' => ['passport', 'selfie']];
 $driverView = function (array $d) use ($DOCS): array { $docs = []; foreach (Db::all('SELECT kind,status,reason,expires_on FROM documents WHERE driver_id=?', [$d['user_id']]) as $x) $docs[$x['kind']] = $x; return ['kind' => $d['kind'], 'status' => $d['status'], 'reject_reason' => $d['reject_reason'], 'online' => (bool)$d['online'], 'car' => $d['car'], 'color' => $d['color'], 'plate' => $d['plate'], 'year' => $d['year'], 'transport' => $d['transport'], 'class_id' => $d['class_id'], 'take_lower' => (bool)$d['take_lower'], 'take_delivery' => (bool)$d['take_delivery'], 'home_on' => (bool)$d['home_on'], 'day_goal' => $d['day_goal'], 'sub_until' => $d['sub_until'], 'sub_auto' => (bool)$d['sub_auto'], 'fleet_id' => $d['fleet_id'], 'line_minutes' => $d['line_minutes'], 'hours_max' => (int)Settings::get('hours_max'), 'docs' => array_map(fn($k) => $docs[$k] ?? ['kind' => $k, 'status' => 'none', 'reason' => null, 'expires_on' => null], $DOCS[$d['kind']])]; };
 Http::on('GET', "$A/driver", function () use ($driverView) {
@@ -95,7 +95,6 @@ Http::on('GET', "$A/driver", function () use ($driverView) {
 Http::on('POST', "$A/driver/profile", function () use ($driverView) {
     $d = Auth::driver(false); $b = Http::body(); $s = []; $re = false;
     if ($d['kind'] === 'driver' && isset($b['plate'])) { $pl = strtoupper(preg_replace('/\s+/', '', Http::str('plate', 20, true))); if (!preg_match('/^(\d{2}[A-Z]\d{3}[A-Z]{2}|\d{5}[A-Z]{3}|[A-Z0-9]{5,10})$/', $pl)) fail('bad_field', 422, ['field' => 'plate']); $c = Db::one("SELECT * FROM classes WHERE id=? AND kind IN ('taxi','cargo') AND active=1", [Http::int('class_id', 1, 1000000)]) ?? fail('bad_field', 422, ['field' => 'class_id']); $s += ['car' => Http::str('car', 80, true), 'color' => Http::str('color', 30, true), 'plate' => $pl, 'year' => Http::int('year', max(1980, $c['min_year']), (int)gmdate('Y') + 1), 'class_id' => $c['id']]; $re = true; }
-    if ($d['kind'] === 'courier' && isset($b['transport'])) { if (!Db::val('SELECT 1 FROM transports WHERE code=? AND active=1', [$b['transport']])) fail('bad_field', 422, ['field' => 'transport']); $s += ['transport' => $b['transport'], 'class_id' => Db::val("SELECT id FROM classes WHERE kind='courier' LIMIT 1")]; }
     foreach (['take_lower', 'take_delivery', 'sub_auto'] as $k) if (isset($b[$k])) $s[$k] = Http::bool($k) ? 1 : 0; if (isset($b['day_goal'])) $s['day_goal'] = Http::int('day_goal', 0, 100000000);
     if (isset($b['home_on'])) { $s['home_on'] = Http::bool('home_on') ? 1 : 0; if ($s['home_on']) { $h = Db::one("SELECT lat,lng FROM places WHERE user_id=? AND kind='home'", [$d['user_id']]) ?? fail('need_field', 422, ['field' => 'home']); $s += ['home_lat' => $h['lat'], 'home_lng' => $h['lng']]; } }
     // Mashina almashsa — qayta tekshiruv

@@ -13,6 +13,7 @@ final class Demo {
                 Db::insert('tariffs', ['class_id' => $id, 'base' => $ba, 'per_km' => $km, 'per_min' => $mi, 'min_price' => $mn]);
                 if ($c !== 'minivan') foreach ([[2, 30, 25], [4, 60, 46], [8, 120, 85]] as [$h, $k, $x]) Db::insert('rentals', ['class_id' => $id, 'hours' => $h, 'km' => $k, 'price' => (int)($mn * $x / 5), 'extra_km' => $km, 'extra_min' => $mi * 2]);
             }
+            // Sayt va ilovada ko'rinmaydi: eski safarlar shu klassga bog'langan, klass raqamlari ham siljimasin
             $id = Db::insert('classes', ['code' => 'courier', 'kind' => 'courier', 'name_uz' => 'Kuryer', 'name_ru' => 'Курьер', 'name_en' => 'Courier', 'seats' => 0, 'bags' => 1, 'min_year' => 1980, 'rank_no' => 1, 'sort' => 9]);
             Db::insert('tariffs', ['class_id' => $id, 'base' => 7000, 'per_km' => 1500, 'per_min' => 0, 'min_price' => 10000, 'night_pct' => 0]);
             foreach ([['plus', 'Komfort+', 'Комфорт+', 'Comfort+', 4, 3, 2018, 3, 11000, 3200, 550, 20000, 3], ['premier', 'Premyer', 'Премьер', 'Premier', 4, 3, 2021, 5, 30000, 7500, 1300, 55000, 5]] as [$c, $u, $r, $e, $s, $b, $y, $rk, $ba, $km, $mi, $mn, $so]) {
@@ -20,7 +21,6 @@ final class Demo {
             }
             foreach (['economy' => 1, 'comfort' => 2, 'business' => 4, 'minivan' => 6] as $c => $so) Db::update('classes', ['sort' => $so], 'code=?', [$c]);
             foreach ([['child', "Bolalar o'rindig'i", 'Детское кресло', 'Child seat', 5000], ['pet', 'Hayvon bilan', 'С животным', 'With a pet', 5000], ['bags', "Ko'p yuk", 'Много багажа', 'Extra luggage', 5000]] as $o) Db::insert('options', array_combine(['code', 'name_uz', 'name_ru', 'name_en', 'price'], $o));
-            foreach ([['foot', 'Piyoda', 'Пешком', 'On foot', 3, 0], ['bike', 'Velosiped', 'Велосипед', 'Bicycle', 8, 0], ['scooter', 'Samokat', 'Самокат', 'Scooter', 12, 0], ['moto', 'Mototsikl', 'Мотоцикл', 'Motorcycle', 25, 0], ['car', 'Mashina', 'Машина', 'Car', 40, 1]] as $t) Db::insert('transports', array_combine(['code', 'name_uz', 'name_ru', 'name_en', 'max_km', 'big'], $t));
             $ct = []; foreach ([['Toshkent', 41.3111, 69.2797], ['Samarqand', 39.6547, 66.9758], ['Buxoro', 39.7747, 64.4286], ['Andijon', 40.7821, 72.3442], ["Farg'ona", 40.3842, 71.7843], ['Namangan', 40.9983, 71.6726], ['Qarshi', 38.8606, 65.7891], ['Nukus', 42.4619, 59.6166]] as [$n, $a, $b]) {
                 $ct[$n] = Db::insert('cities', ['name' => $n, 'lat' => $a, 'lng' => $b]); $p = []; for ($k = 0; $k < 16; $k++) $p[] = [round($a + .2 * sin($k * M_PI / 8), 4), round($b + .27 * cos($k * M_PI / 8), 4)];
                 Db::insert('zones', ['city_id' => $ct[$n], 'name' => $n, 'kind' => 'work', 'polygon' => json_encode($p)]);
@@ -41,7 +41,7 @@ final class Demo {
             Db::insert('tariffs', ['class_id' => $id, 'base' => $ba, 'per_km' => $km, 'per_min' => $mi, 'min_price' => $mn, 'free_wait' => 15]);
         } });
     }
-    /** Demo: 12 haydovchi, 3 kuryer, 6 mijoz va 2 haftalik safarlar. Raqamlar +99800... — haqiqiy abonentlarga tegishli emas */
+    /** Demo: 12 haydovchi, 6 mijoz va 2 haftalik safarlar. Raqamlar +99800... — haqiqiy abonentlarga tegishli emas */
     public static function fill(): void {
         if (Db::val('SELECT 1 FROM users WHERE is_demo=1 LIMIT 1')) return;
         mt_srand(7); $dr = $cl = [];
@@ -51,7 +51,6 @@ final class Demo {
                 $id = Db::insert('users', ['phone' => sprintf('+99800100%04d', $i), 'name' => $n, 'role' => 'driver', 'ref_code' => short_code(), 'is_demo' => 1, 'rating_sum' => 47 + $i % 4, 'rating_cnt' => 10]); [$c, $k, $cls] = $cars[$i % 7];
                 Db::insert('drivers', ['user_id' => $id, 'kind' => 'driver', 'class_id' => $cls, 'car' => $c, 'color' => $k, 'plate' => sprintf('01A%03dDM', $i + 101), 'year' => 2021, 'status' => 'approved', 'take_delivery' => $i % 3 === 0, 'online' => $i < 9, 'online_since' => $i < 9 ? now() : null, 'lat' => 41.3111 + mt_rand(-300, 300) / 10000, 'lng' => 69.2797 + mt_rand(-400, 400) / 10000, 'heading' => mt_rand(0, 359), 'pos_at' => now()]); $dr[] = [$id, $cls];
             }
-            foreach (['Laziz', 'Shoxrux', 'Temur'] as $i => $n) { $id = Db::insert('users', ['phone' => sprintf('+99800200%04d', $i), 'name' => $n, 'role' => 'courier', 'ref_code' => short_code(), 'is_demo' => 1]); Db::insert('drivers', ['user_id' => $id, 'kind' => 'courier', 'transport' => ['foot', 'bike', 'moto'][$i], 'class_id' => 5, 'status' => 'approved', 'online' => 1, 'online_since' => now(), 'lat' => 41.3111 + $i / 200, 'lng' => 69.27, 'pos_at' => now()]); }
             foreach (['Nodira', 'Malika', 'Jahongir', 'Zilola', 'Akmal', 'Kamola'] as $i => $n) $cl[] = Db::insert('users', ['phone' => sprintf('+99800300%04d', $i), 'name' => $n, 'ref_code' => short_code(), 'is_demo' => 1]);
             $lm = Db::all('SELECT title,lat,lng FROM landmarks WHERE lat>41'); $tf = []; foreach (Db::all('SELECT * FROM tariffs') as $t) $tf[$t['class_id']] = $t;
             for ($i = 0; $i < 260; $i++) {

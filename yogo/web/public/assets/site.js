@@ -62,7 +62,7 @@ async function home(preset = {}, source = 'site') {
   const cg = new Set(c.classes.filter(x => x.kind === 'cargo').map(x => x.code)), sv = [['taxi', 'Taksi', 1, 'economy'], ['delivery', 'Yetkazish', F.delivery, 'scooter'], ['cargo', 'Yuk tashish', F.cargo && cg.size, 'truck'], ['more', 'Xizmatlar', F.intercity || F.rental, 'business']].filter(x => x[2]), svk = () => ['rental', 'intercity'].includes(o.service) ? 'more' : o.service, rent = () => o.service === 'rental';
   shell(h`<section class="order"><div class="map" id="map"></div><div class="over">${!widget && h`<button class="fab mob" id="mn" aria-label="${t('Menyu')}">${icon('menu')}${S.me?.unread > 0 && raw('<i class="dot"></i>')}</button>`}<span class="pk hide" id="pk">${t('Xaritadan tanlash')}</span>${F.cashback && S.me && h`<a class="bonus" href="/wallet"><b>${S.me.bonus} <i>Y</i></b>${t('Bonuslar')}</a>`}</div><div class="panel" id="pn"></div></section>`);
   const P = $('#pn');
-  const eta = code => o.from ? cars.filter(x => x.lat && (o.service === 'delivery' ? x.kind === 'courier' : x.kind !== 'courier' && cg.has(x.code) === (o.service === 'cargo') && (!code || x.code === code))).reduce((n, x) => Math.min(n ?? 1e9, mins(o.from, x)), null) : null;
+  const eta = code => o.from ? cars.filter(x => x.lat && cg.has(x.code) === (o.service === 'cargo') && (!code || x.code === code)).reduce((n, x) => Math.min(n ?? 1e9, mins(o.from, x)), null) : null;
   const marks = () => { if (!m || !$('#map')) return; const e = o.at ? null : eta();
     m.mark('a', o.from, q ? 'a' : 'here', '', o.from && (q ? e ? bub(`${e} ${t('daqiqa')}`, t('Yetib keladi')) : bub(o.from.title) : bub(o.from.title, t('Shu yerdan olib ketamiz') + (e ? ` • ${e} ${t('daqiqa')}` : ''), 'here')));
     m.mark('b', rent() ? null : o.to, 'b', '', o.to && bub(q ? t('{n} da yetib borasiz').replace('{n}', hmAt(q.min + (e || 0), o.at)) : o.to.title, '', 'plain')); for (let i = 0; i < 4; i++) m.mark('s' + i, o.stops[i], 'a'); };
@@ -78,7 +78,7 @@ async function home(preset = {}, source = 'site') {
       if (k !== seq) return; q = r; if (!q.classes.some(x => x.class_id === o.class_id)) o.class_id = (q.classes.find(x => x.code === o.wish) || q.classes[0]).class_id;
     } catch (e) { if (k !== seq) return; err = e.message; } draw(); marks(); focus();
   }
-  const pic = x => car(x.kind === 'courier' ? o.parcel_size : x.code), cur = () => q.classes.find(x => x.class_id === o.class_id);
+  const pic = x => car(x.code), cur = () => q.classes.find(x => x.class_id === o.class_id);
   // Manzil qidirish: telefonda butun ekran, kompyuterda panel ichida
   function search(k) {
     find = k; P.className = 'panel find'; let tm, n = 0;

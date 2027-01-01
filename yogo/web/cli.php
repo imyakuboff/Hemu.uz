@@ -15,6 +15,8 @@ switch ($argv[1] ?? '') {
         foreach ([['classes', 'kind', ['taxi', 'courier', 'cargo']], ['rides', 'service', ['taxi', 'delivery', 'rental', 'intercity', 'return', 'cargo']]] as [$t, $c, $l]) { $in = "'" . implode("','", $l) . "'";
             if (!str_contains((string)Db::val(Db::pg() ? "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname=? AND connamespace='yogo'::regnamespace" : "SELECT column_type FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name='$c'", [Db::pg() ? "{$t}_{$c}_check" : $t]), "'cargo'"))
                 Db::pdo()->exec(Db::pg() ? "ALTER TABLE $t DROP CONSTRAINT IF EXISTS {$t}_{$c}_check, ADD CONSTRAINT {$t}_{$c}_check CHECK ($c IN ($in))" : "ALTER TABLE $t MODIFY $c ENUM($in) NOT NULL DEFAULT 'taxi'"); }
+        // Kuryerlik yopilgan: liniyada qolganlar chiqariladi, yozuvlar saqlanadi
+        Db::run("UPDATE drivers SET online=0 WHERE kind='courier' AND online=1 AND NOT EXISTS (SELECT 1 FROM rides r WHERE r.driver_id=drivers.user_id AND r.status IN ('accepted','arrived','started'))");
         Demo::seed(); Demo::cargo(); echo "Baza tayyor\n"; break;
     case 'owner':
         $e = mb_strtolower($argv[2] ?? ''); if (!filter_var($e, FILTER_VALIDATE_EMAIL)) exit("Email kerak\n");

@@ -20,9 +20,11 @@ final class Auth {
         return self::$me = $t === '' ? null : Db::one('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.blocked=0 AND u.deleted_at IS NULL', [hash('sha256', $t), now()]);
     }
     public static function need(): array { return self::user() ?? fail('login', 401); }
+    private static function busy(int $id): bool { return (bool)Db::val("SELECT 1 FROM rides WHERE driver_id=? AND status IN ('accepted','arrived','started') LIMIT 1", [$id]); }
     public static function driver(bool $approved = true): array {
         $u = self::need();
         $d = Db::one('SELECT * FROM drivers WHERE user_id=?', [$u['id']]) ?? fail('not_driver', 403);
+        if ($d['kind'] === 'courier' && !self::busy((int)$u['id'])) fail('not_driver', 403); // boshlangan yetkazishni tugatib olsin
         if ($approved && $d['status'] !== 'approved') fail('not_approved', 403);
         return $d + ['user' => $u];
     }
@@ -63,9 +65,11 @@ final class Auth {
         if ($u['blocked']) fail('blocked', 403);
         if ($ref !== '' && !$u['ref_by'] && Settings::on('referral') && !Db::val("SELECT 1 FROM rides WHERE client_id=? AND status='done' LIMIT 1", [$id])
             && ($by = Db::val('SELECT id FROM users WHERE ref_code=? AND id<>?', [strtolower($ref), $id]))) Db::update('users', ['ref_by' => $by], 'id=?', [$id]);
-        if (in_array($role, ['driver', 'courier'], true) && $u['role'] !== 'staff') {
-            Db::run('INSERT IGNORE INTO drivers (user_id, kind, transport) VALUES (?,?,?)', [$id, $role, $role === 'driver' ? 'car' : 'foot']);
-            if ($u['role'] === 'client') Db::update('users', ['role' => $role], 'id=?', [$id]);
+        if ($role === 'driver' && $u['role'] !== 'staff') {
+            Db::run("INSERT IGNORE INTO drivers (user_id, kind, transport, take_delivery) VALUES (?,'driver','car',1)", [$id]);
+            // Kuryerlik yopilgan: sobiq kuryer haydovchi bo'lib yangidan ariza beradi, hisobi va tarixi saqlanadi
+            if (!self::busy($id)) Db::update('drivers', ['kind' => 'driver', 'transport' => 'car', 'class_id' => null, 'status' => 'draft', 'online' => 0, 'take_delivery' => 1], "user_id=? AND kind='courier' AND status<>'blocked'", [$id]);
+            if (in_array($u['role'], ['client', 'courier'], true)) Db::update('users', ['role' => $role], 'id=?', [$id]);
         }
         return self::open($id);
     }

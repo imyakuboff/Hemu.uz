@@ -2,6 +2,8 @@
 import { S } from './core.js';
 const D = `
 Yetib keladi|Приедет|Arrives at
+Ko‘cha, bino yoki joy nomi|Улица, дом или место|Street, building or place
+Hech narsa topilmadi|Ничего не найдено|Nothing found
 Qayerga boramiz?|Куда едем?|Where to?
 Narx safardan oldin ma’lum|Цена известна до поездки|Price known before the ride
 dan|и выше|and up

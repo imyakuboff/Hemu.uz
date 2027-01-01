@@ -1,0 +1,68 @@
+# Hemu'ni zaxiradan (/root/hemu-final) qayta yoqish. Yogo, MovexGo, tg-voice ga tegilmaydi. Hemu allaqachon bor bo'lsa to'xtaydi.
+name: Hemu yoqish
+
+on:
+  push:
+    branches: [claude/compassionate-wright-se5acb]
+    paths: ['.github/workflows/hemu-open.yml']
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: SSH kalitini tayyorlash
+        env:
+          RAW_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          [ -n "$RAW_KEY" ] || { echo "::error::SSH_KEY yo'q"; exit 1; }
+          K=$(printf '%s' "$RAW_KEY" | tr -d '\r')
+          if ! printf '%s' "$K" | grep -q 'BEGIN OPENSSH PRIVATE KEY'; then K=$(printf '%s' "$K" | tr -d ' \n\t' | base64 -d 2>/dev/null || true); fi
+          BODY=$(printf '%s' "$K" | sed -e 's/.*-----BEGIN OPENSSH PRIVATE KEY-----//' -e 's/-----END OPENSSH PRIVATE KEY-----.*//' | tr -d ' \n\t\r')
+          printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----\n' "$(printf '%s' "$BODY" | fold -w 70)" > ~/k && chmod 600 ~/k
+
+      - name: Tiklash
+        env:
+          HOST: ${{ secrets.SERVER_HOST || '189.74.98.45' }}
+        run: |
+          ssh -i ~/k -o StrictHostKeyChecking=accept-new -o LogLevel=ERROR root@"$HOST" 'cat > /root/hemu-open.sh && bash /root/hemu-open.sh </dev/null' <<'REMOTE'
+          set -Eeuo pipefail; umask 022
+          A=/opt/hemu; B=/root/hemu-final; NG=/etc/nginx
+          say() { echo "== $*"; }
+          code() { curl -sk -o /dev/null -w '%{http_code} %{size_download}' --max-time 15 "$1" || true; }
+          pg() { (cd /; sudo -u postgres psql -X -v ON_ERROR_STOP=1 -Atq "$@"); }
+          back() { echo "XATO: qator $1"; cp $B/hemu.conf.yopiq $NG/sites-available/hemu.conf; rm -f /etc/nginx/sites-enabled/hemu-php.conf; nginx -t 2>/dev/null && systemctl reload nginx; systemctl stop hemu-reverb hemu-worker 2>/dev/null || true; echo "yopilgan sahifa qaytarildi"; exit 1; }
+          say "Oldin"
+          (cd $B && sha256sum -c --quiet SHA256) && echo "zaxira butun"
+          [ ! -e $A ] || { echo "/opt/hemu allaqachon bor"; exit 1; }
+          [ -z "$(pg -c "SELECT 1 FROM pg_database WHERE datname='hemu'")" ] || { echo "hemu bazasi allaqachon bor"; exit 1; }
+          id hemu >/dev/null; M=$(code https://movexgo.uz/); Y=$(code https://gethelp.uz/); echo "movexgo.uz $M, gethelp.uz $Y"
+          cp $NG/sites-available/hemu.conf $B/hemu.conf.yopiq
+          trap 'back $LINENO' ERR
+          say "Fayllar va baza"
+          tar xzpf $B/hemu-files.tgz -C /opt; echo "fayllar: $(find $A ! -type d | wc -l)"
+          PW=$(grep -E '^DB_PASSWORD=' $A/laravel/.env | head -1 | cut -d= -f2- | tr -d '"\r'); PW=${PW#\'}; PW=${PW%\'}; [ -n "$PW" ]
+          [ -n "$(pg -c "SELECT 1 FROM pg_roles WHERE rolname='hemu'")" ] || pg -c 'CREATE ROLE hemu LOGIN'
+          printf "ALTER ROLE hemu PASSWORD '%s'" "${PW//\'/\'\'}" | pg
+          (cd /; sudo -u postgres createdb -O hemu -E UTF8 -T template0 hemu; sudo -u postgres pg_restore --exit-on-error -d hemu < $B/hemu-pg.dump)
+          echo "jadvallar: $(cd /; sudo -u postgres psql -Atqc "select count(*) from pg_tables where schemaname not in ('pg_catalog','information_schema')" hemu), foydalanuvchi $(cd /; sudo -u postgres psql -Atqc 'select count(*) from users' hemu), e'lon $(cd /; sudo -u postgres psql -Atqc 'select count(*) from listings' hemu), xabar $(cd /; sudo -u postgres psql -Atqc 'select count(*) from messages' hemu)"
+          say "Sozlamalar"
+          tar xzpf $B/hemu-config.tgz -C /
+          php-fpm8.3 -t 2>&1 | tail -1; systemctl reload php8.3-fpm
+          systemctl daemon-reload; systemctl enable -q hemu-reverb hemu-worker; systemctl restart hemu-reverb hemu-worker
+          nginx -t 2>&1 | tail -1; nginx -t 2>/dev/null; systemctl reload nginx; sleep 4
+          say "Tekshiruv"
+          ok=1; for p in /health /api/v1/meta /api/v1/listings/count "/?lang=uz" /sitemap.xml; do c=$(code "https://hemu.uz$p"); echo "$p → $c"; case "$c" in "200 "*) ;; *) ok=0;; esac; done
+          echo "reverb $(systemctl is-active hemu-reverb || true), worker $(systemctl is-active hemu-worker || true), cron: $(ls /etc/cron.d | grep hemu | tr '\n' ' ')"
+          echo "movexgo.uz $(code https://movexgo.uz/), gethelp.uz $(code https://gethelp.uz/), yogo go $(systemctl is-active yogo-realtime)"
+          free -m | awk 'NR==2{print "xotira bosh MB: "$7}'; df -h / | awk 'NR==2{print "disk bosh: "$4}'
+          [ $ok = 1 ] || { tail -n 3 $A/laravel/storage/logs/laravel.log 2>/dev/null | cut -c1-250; back "$LINENO"; }
+          echo "HEMU YOQILDI"
+          REMOTE

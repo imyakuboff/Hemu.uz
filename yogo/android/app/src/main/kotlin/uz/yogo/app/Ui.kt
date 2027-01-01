@@ -145,10 +145,10 @@ private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "m
     }
 }
 /** Ikki manzil: kulrang doiradagi belgilar, orasida punktir */
-@Composable fun Way(from: String, stops: List<String>, to: String?, small: Boolean = false, more: (@Composable () -> Unit)? = null) = Column { val all = listOf(from) + stops + listOfNotNull(to); val ink = C.muted; val w = if (!small) 38.dp else if (C.client) 30.dp else 20.dp; val at = w / 2
+@Composable fun Way(from: String, stops: List<String>, to: String?, small: Boolean = false, more: (@Composable () -> Unit)? = null) = Column { val all = listOf(from) + stops + listOfNotNull(to); val ink = C.muted; val w = if (!small) 38.dp else if (C.client) 30.dp else 20.dp; val at = w / 2; val y0 = if (!small) 44.dp else if (C.client) 38.dp else 30.dp
     all.forEachIndexed { i, x -> val last = i == all.lastIndex && to != null; val go = i < all.lastIndex
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            Box(Modifier.width(w).fillMaxHeight().drawBehind { if (go) drawLine(ink.copy(alpha = .55f), Offset(at.toPx(), (if (!small) 44.dp else if (C.client) 38.dp else 30.dp).toPx()), Offset(at.toPx(), size.height - 2.dp.toPx()), 1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))) }) {
+            Box(Modifier.width(w).fillMaxHeight().drawBehind { if (go) drawLine(ink.copy(alpha = .55f), Offset(at.toPx(), y0.toPx()), Offset(at.toPx(), size.height - 2.dp.toPx()), 1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))) }) {
                 if (small) Box(Modifier.padding(top = if (C.client) 5.dp else 8.dp)) { Dot(last) } else Box(Modifier.size(38.dp).background(C.soft, CircleShape), Alignment.Center) { Dot(last) } }
             Column(Modifier.padding(start = 14.dp, bottom = if (go) 14.dp else 0.dp)) { Txt(T(if (last) "Qayerga" else if (i == 0) "Qayerdan" else "To‘xtash joyi"), size = 13.sp, color = C.muted); Txt(x, size = 16.sp, max = 2); if (i == 0) more?.invoke() } } }
 }

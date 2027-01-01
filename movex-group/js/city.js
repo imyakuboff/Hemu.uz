@@ -1,4 +1,4 @@
-// Bosh ekrandagi jonli 3D shahar: ko'k kvartallar, sariq minora kranlar, yo'ldagi texnika.
+// Bosh ekrandagi jonli 3D shahar: turli sohalar belgilari va ular orasida yuradigan ma'lumot yo'llari.
 // WebGL bo'lmasa yoki harakat cheklangan bo'lsa, img/city.webp surati qoladi.
 {
 const canvas = document.getElementById('city');
@@ -65,22 +65,12 @@ const start = () => {
   const add = (m, parent = scene) => { const o = new THREE.Mesh(m.build(), mat); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
 
   // --- Shahar
-  const city = maker(), W = P - R, sites = [[1, -1], [-1, -3], [3, -4], [3, 1], [-3, 1], [0, 2], [5, -2]];
+  const city = maker(), W = P - R;
   const E = (N + .5) * P;
   city.box(E * 2, 1, E * 2, 0, -1.3, 0, '#2455a3');
   for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) {
     const cx = (i + .5) * P, cz = (j + .5) * P;
     city.box(W, .3, W, cx, -.3, cz, '#4a86dc');
-    const k = sites.findIndex(s => s[0] === i && s[1] === j);
-    if (k >= 0) {                          // qurilayotgan bino
-      const f = 3 + k % 3;
-      city.box(W - .6, .12, W - .6, cx, 0, cz, '#dbe6f6');
-      for (let n = 0; n < f; n++) {
-        for (const a of [-2, 0, 2]) for (const b of [-2, 0, 2]) city.box(.3, 1.7, .3, cx + a - .9, n * 2, cz + b + .9, '#c4d6f0');
-        city.box(5, .3, 5, cx - .9, n * 2 + 1.7, cz + .9, '#f4f8fe');
-      }
-      continue;
-    }
     if (rnd() < .1) {                      // bog'
       for (let n = 0; n < 7; n++) { const a = (rnd() - .5) * 6.5, b = (rnd() - .5) * 6.5, q = 1 + rnd() * .8; city.box(.25, .8, .25, cx + a, 0, cz + b, '#1d4a91'); city.box(q, q * 1.3, q, cx + a, .7, cz + b, '#7fb0f2'); }
       continue;
@@ -100,33 +90,20 @@ const start = () => {
   }
   add(city);
 
-  // --- Kranlar
   const Y = '#f6c849', D = '#162438';
-  const cranes = sites.map(([i, j], k) => {
-    const g = new THREE.Group(), H = 15 + (k * 5) % 9;
-    g.position.set((i + .5) * P + 2.9, 0, (j + .5) * P - 2.9);
-    const mast = maker(); mast.box(1.9, .6, 1.9, 0, 0, 0, '#dbe6f6'); mast.box(.8, H, .8, 0, 0, 0, Y); add(mast, g);
-    const top = new THREE.Group(); top.position.y = H;
-    const jib = maker();
-    jib.box(13, .55, .55, 5.5, .6, 0, Y); jib.box(4, .55, .55, -3, .6, 0, Y); jib.box(1.6, 1.6, 1.1, -4.3, -.3, 0, D);
-    jib.box(.5, 3, .5, 0, .6, 0, Y); jib.box(1.1, 1.2, 1.1, .7, -.6, 0, '#fff');
-    jib.box(.1, 6, .1, 9, -5.4, 0, D); jib.box(2.6, .5, 1.2, 9, -5.9, 0, '#fff');
-    add(jib, top); g.add(top); scene.add(g);
-    return { top, a: k * 1.7, s: .1 + (k % 3) * .04 };
-  });
 
-  // --- Texnika (oldi +x tomonda)
+  // --- Transport (oldi +x tomonda): furgon, yuk mashinasi, avtobus, taksi, yengil mashina
   const wheels = (m, xs) => { for (const a of xs) m.box(.95, .95, 2.15, a, 0, 0, '#101a29'); };
   const models = [
-    () => { const m = maker(); wheels(m, [-1.9, -.8, 1.7]); m.box(5.2, .3, 1.7, 0, .7, 0, D); m.box(1.3, 1.9, 1.9, 1.95, .9, 0, '#fff'); m.box(.5, .8, 1.94, 2.4, 1.7, 0, D); m.box(3.4, 1.5, 2, -.75, 1, 0, Y); return m; },
+    () => { const m = maker(); wheels(m, [-1.6, 1.6]); m.box(5.6, 2, 1.9, 0, .5, 0, Y); m.box(5.3, .75, 1.94, .2, 1.35, 0, D); m.box(5.6, .25, 1.9, 0, 2.5, 0, '#fff'); return m; },
     () => { const m = maker(); wheels(m, [-1.9, 1.7]); m.box(5.2, .3, 1.7, 0, .7, 0, D); m.box(1.3, 1.8, 1.9, 1.95, .9, 0, '#fff'); m.box(.5, .8, 1.94, 2.4, 1.6, 0, D); m.box(3.6, 2.4, 2.05, -.7, 1, 0, '#fff'); m.box(3.62, .5, 2.08, -.7, 1.7, 0, '#316dc8'); return m; },
-    () => { const m = maker(); wheels(m, [-2, -.9, 1.7]); m.box(5.4, .5, 1.8, 0, .7, 0, Y); m.box(1.2, 1.6, 1.8, 2, 1.1, 0, '#fff'); m.box(.45, .7, 1.84, 2.4, 1.7, 0, D); m.box(1.5, 1.2, 1.5, -1.4, 1.2, 0, Y); m.box(6, .6, .6, .4, 2.9, 0, Y); return m; },
+    () => { const m = maker(); wheels(m, [-.9, .9]); m.box(3, .7, 1.6, 0, .4, 0, Y); m.box(1.6, .6, 1.4, -.2, 1.1, 0, D); m.box(.5, .25, .8, -.2, 1.7, 0, '#fff'); return m; },
     () => { const m = maker(); wheels(m, [-.9, .9]); m.box(3, .7, 1.6, 0, .4, 0, '#fff'); m.box(1.6, .6, 1.4, -.2, 1.1, 0, D); return m; },
   ].map(f => f().build());
   const L = (N + .5) * P, cars = [];
   for (let r = -N + 1; r < N; r++) for (const alongX of [true, false]) for (const dir of [1, -1]) {
     for (let k = -N; k < N; k++) if (rnd() < .2) {
-      const o = new THREE.Mesh(models[pick([0, 1, 1, 2, 3, 3])], mat); o.castShadow = true;
+      const o = new THREE.Mesh(models[pick([0, 1, 1, 2, 3, 3, 3])], mat); o.castShadow = true;
       o.rotation.y = alongX ? (dir > 0 ? 0 : Math.PI) : (dir > 0 ? -Math.PI / 2 : Math.PI / 2);
       scene.add(o);
       // Hammasi bir tezlikda, kesishuvchi yo'nalishlar yarim qadamga surilgan: to'qnashuv bo'lmaydi
@@ -134,16 +111,34 @@ const start = () => {
     }
   }
 
-  // --- Joylashuv belgilari
-  const pin = () => {
-    const g = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .25 });
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(1.7, 28, 20), m(Y)); ball.position.y = 4;
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.3, 28), m(Y)); tip.rotation.x = Math.PI; tip.position.y = 1.65;
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), m(D)); eye.position.set(.62, 4.5, .62);
-    g.add(ball, tip, eye); g.traverse(o => o.castShadow = true); scene.add(g); return g;
+  // --- Soha belgilari: savat, karta, tibbiyot, ta'lim, kafe, yetkazib berish, uy, hisobot
+  const icons = [
+    'M2 4h3l3 11h10l3-8H6M9 20h.01M17 20h.01', 'M2 6h20v13H2zM2 10.500h20M6 15h4', 'M12 4v16M4 12h16', 'M1 9l11-5 11 5-11 5zM6 11.500V17c3 3 9 3 12 0v-5.500',
+    'M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a2.500 2.500 0 0 1 0 5h-2M8 2v3M13 2v3', 'M1 6h13v11H1zM14 10h5l4 4v3h-9M6 19h.01M18 19h.01', 'M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6', 'M4 20V11M10 20V4M16 20v-7M22 20H2',
+  ];
+  const badge = d => {
+    const c = document.createElement('canvas'); c.width = 192; c.height = 248;
+    const g = c.getContext('2d');
+    g.fillStyle = Y; g.beginPath(); g.arc(96, 96, 90, Math.PI * .8, Math.PI * .2); g.quadraticCurveTo(140, 190, 96, 244); g.quadraticCurveTo(52, 190, 23, 149); g.fill();
+    g.fillStyle = D; g.beginPath(); g.arc(96, 96, 70, 0, 7); g.fill();
+    g.translate(57, 57); g.scale(3.25, 3.25); g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.lineCap = g.lineJoin = 'round'; g.stroke(new Path2D(d));
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+    m.scale.set(6, 7.75, 1); m.center.set(.5, 0); m.renderOrder = 5; scene.add(m); return m;
   };
-  const vis = cars.filter(c => Math.abs(c.lane) < 4 * P && Math.abs(c.at) < 5 * P);
-  const pins = [0, 1, 2, 3, 4, 5, 6].map(i => ({ g: pin(), c: vis[Math.floor(i * vis.length / 7)] })).filter(p => p.c);
+  const spots = [[1, -2], [-1, -1], [4, 1], [3, -1], [2, 1], [3, 3], [5, 0], [0, -4]];
+  const pins = spots.map(([i, j], k) => {
+    const v = new THREE.Vector3((i + .5) * P, 13 + (k % 3) * 2, (j + .5) * P);
+    return { v, m: badge(icons[k]) };
+  });
+  // Belgilarni bog'lovchi yoylar va ular bo'ylab yuruvchi nuqtalar
+  const wire = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8 }), dot = new THREE.MeshBasicMaterial({ color: Y });
+  const arcs = [[0, 1], [0, 3], [0, 4], [0, 7], [1, 4], [4, 5], [4, 2], [3, 2], [3, 6], [1, 7]].map(([a, b], i) => {
+    const A = pins[a].v, B = pins[b].v, mid = A.clone().add(B).multiplyScalar(.5); mid.y += 9;
+    const q = new THREE.QuadraticBezierCurve3(A, mid, B);
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(q, 40, .13, 6), wire));
+    const balls = [0, .5].map(o => { const m = new THREE.Mesh(new THREE.SphereGeometry(.62, 14, 10), dot); scene.add(m); return { m, o }; });
+    return { q, balls, s: i % 2 ? .1 : -.1 };
+  });
 
   const size = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
@@ -157,12 +152,12 @@ const start = () => {
     cam.updateProjectionMatrix();
   };
   const draw = s => {
-    for (const c of cranes) c.top.rotation.y = c.a + Math.sin(s * c.s) * 1.5;
     for (const c of cars) {
       const p = ((c.at + c.dir * s * 2.6 + L) % (2 * L) + 2 * L) % (2 * L) - L;
       c.o.position.set(c.alongX ? p : c.lane, 0, c.alongX ? c.lane : p);
     }
-    pins.forEach((p, i) => p.g.position.set(p.c.o.position.x, 4.2 + Math.sin(s * 1.6 + i) * .35, p.c.o.position.z));
+    pins.forEach((p, i) => p.m.position.set(p.v.x, p.v.y + Math.sin(s * 1.5 + i) * .4, p.v.z));
+    for (const a of arcs) for (const b of a.balls) b.m.position.copy(a.q.getPoint((((s * a.s + b.o) % 1) + 1) % 1));
     gl.render(scene, cam);
   };
   let on = true, raf = 0, clock = 12, last = 0;

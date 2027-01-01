@@ -65,6 +65,7 @@ private var again: Order? = null
         p[0] == "wallet" -> Wallet(nav)
         p[0] == "me" -> Profile(nav)
         p[0] == "notices" -> Notices(nav)
+        p[0] == "notice" -> NoticePage(nav, p[1].toLong())
         p[0] == "help" -> Help(nav)
         p[0] == "returns" -> Returns(nav)
         p[0] == "chat" -> ChatPage("${p[1]}/${p[2]}", nav::back)

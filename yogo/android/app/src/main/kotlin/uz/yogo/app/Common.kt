@@ -84,7 +84,18 @@ suspend fun reverse(la: Double, ln: Double): P { val r = App.obj("/places/revers
 }
 
 @Composable fun Notices(nav: Nav) { var l by remember { mutableStateOf<List<JSONObject>?>(null) }; LaunchedEffect(Unit) { quiet { l = App.get("/me/notices").rows(); App.post("/me/notices/seen"); App.refresh() } }
-    Page(T("Bildirishnomalar"), nav::back) { l?.forEach { x -> Tile(Modifier.fillMaxWidth(), if (x.b("seen")) C.field else C.soft, on = if (x.l("ride_id") > 0 && App.role == "client") ({ nav.go("ride/${x.l("ride_id")}") }) else null) { Txt(x.s("title"), w = FontWeight.SemiBold); if (x.s("text").isNotEmpty()) Txt(x.s("text")); Muted(whenAt(x.s("at"))) } }; if (l?.isEmpty() == true) Muted(T("Hali yo‘q")) } }
+    Page(T("Bildirishnomalar"), nav::back) { l?.forEach { x -> Tile(Modifier.fillMaxWidth(), if (x.b("seen")) C.field else C.soft, on = { nav.go("notice/${x.l("id")}") }) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt(x.s("title"), w = FontWeight.SemiBold, max = 2); if (x.s("text").isNotEmpty()) Txt(x.s("text"), color = C.muted, max = 2); Muted(whenAt(x.s("at"))) }; Ico("next", 18.dp, C.muted) } } }; if (l?.isEmpty() == true) Muted(T("Hali yo‘q")) } }
+
+/** Bitta xabar to'liq: ro'yxatdan yoki telefon bildirishnomasidan ochiladi */
+@Composable fun NoticePage(nav: Nav, id: Long) {
+    var x by remember(id) { mutableStateOf<JSONObject?>(null) }; var none by remember(id) { mutableStateOf(false) }; val scope = rememberCoroutineScope()
+    LaunchedEffect(id) { scope.act { x = App.get("/me/notices").rows().find { it.l("id") == id }; none = x == null; App.post("/me/notices/seen", json("id" to id)); App.refresh() } }
+    Page(T("Xabar"), nav::back) {
+        x?.let { v -> Muted(whenAt(v.s("at"))); H(v.s("title"), size = 22.sp); if (v.s("text").isNotEmpty()) androidx.compose.foundation.text.selection.SelectionContainer { Txt(v.s("text"), size = 17.sp) }
+            if (v.l("ride_id") > 0 && App.role == "client") Btn(T("Safarni ochish"), Modifier.fillMaxWidth()) { nav.go("ride/${v.l("ride_id")}") } }
+        if (none) Muted(T("Xabar topilmadi"))
+    }
+}
 
 @Composable fun Help(nav: Nav) { var l by remember { mutableStateOf(emptyList<JSONObject>()) }; var s by remember { mutableStateOf("") }; val scope = rememberCoroutineScope(); val phone = App.config?.s("phone").orEmpty()
     LaunchedEffect(Unit) { quiet { l = App.get("/tickets").rows() } }

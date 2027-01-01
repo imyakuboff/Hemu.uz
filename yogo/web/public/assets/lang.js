@@ -160,6 +160,8 @@ Menyu|Меню|Menu
 Yo‘q|Нет|No
 Yana|Ещё|More
 Safar|Поездка|Ride
+Safarni ochish|Открыть поездку|Open the ride
+Xabar topilmadi|Сообщение не найдено|Message not found
 Summa|Сумма|Amount
 Davom etish|Далее|Continue
 Qayta urinish|Повторить|Try again

@@ -32,7 +32,7 @@ import uz.yogo.core.Live
 
 class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); page(intent) }
-    private fun page(i: Intent) { i.getStringExtra(uz.yogo.core.Notices.GO)?.takeIf { it.matches(Regex("home|notices|ride/\\d{1,10}")) }?.let { App.open = it } }
+    private fun page(i: Intent) { i.getStringExtra(uz.yogo.core.Notices.GO)?.takeIf { it.matches(Regex("home|notices|(ride|notice)/\\d{1,10}")) }?.let { App.open = it } }
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); App.init(this); if (savedInstanceState == null) page(intent); enableEdgeToEdge(); setContent { YogoTheme { Root() } } }
 }
 
@@ -46,7 +46,7 @@ fun share(s: String) = App.ctx.startActivity(Intent.createChooser(Intent(Intent.
     var err by remember { mutableStateOf<String?>(null) }; var tryNo by remember { mutableIntStateOf(0) }; val scope = rememberCoroutineScope()
     LaunchedEffect(tryNo) { err = null; try { App.load() } catch (e: ApiException) { err = e.message } }
     if (App.logged) { Listen(); AskPush() }
-    LaunchedEffect(App.open, App.logged) { val p = App.open; if (p.isNotEmpty() && App.logged) { App.open = ""; if (p == "home" || (App.role != "client" && p != "notices")) nav.home() else nav.go(p) } }
+    LaunchedEffect(App.open, App.logged) { val p = App.open; if (p.isNotEmpty() && App.logged) { App.open = ""; if (p == "home" || (App.role != "client" && !p.startsWith("notice"))) nav.home() else nav.go(p) } }
     BackHandler(nav.stack.size > 1) { nav.back() }
     Box(Modifier.fillMaxSize().background(C.page)) {
         when {

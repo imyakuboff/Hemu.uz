@@ -20,7 +20,7 @@ import org.json.JSONObject;
 
 /** Push xabarlar. Ilova yoki liniya ochiq bo'lsa darhol, yopiq bo'lsa telefon har 15 daqiqada o'zi so'raydi. */
 public final class Notices extends JobService {
-    /** Bosilganda ochiladigan sahifa: "notices" yoki "ride/12". */
+    /** Bosilganda ochiladigan sahifa: "home", "notice/5" yoki "ride/12". */
     public static final String GO = "go";
     private static final String LAST = "notice_last";
 
@@ -70,12 +70,13 @@ public final class Notices extends JobService {
         if (a == null || !token.equals(p.getString("token", ""))) return 0;
         long last = p.getLong(LAST, -1), top = Math.max(last, 0);
         int n = 0;
+        boolean client = c.getPackageName().endsWith(".client"); // mijozda safar xabari safarning o'zini ochadi
         for (int i = Math.min(a.length(), last < 0 ? a.length() : 5) - 1; i >= 0; i--) {
             JSONObject x = a.optJSONObject(i);
             long id = x.optLong("id");
             if (last >= 0 && id > last && x.optInt("seen") == 0) {
                 long ride = x.isNull("ride_id") ? 0 : x.optLong("ride_id");
-                show(c, "push", (int) id, note(c, "push", x.optString("title"), x.isNull("text") ? "" : x.optString("text"), ride > 0 ? "ride/" + ride : "notices").build());
+                show(c, "push", (int) id, note(c, "push", x.optString("title"), x.isNull("text") ? "" : x.optString("text"), ride > 0 && client ? "ride/" + ride : "notice/" + id).build());
                 n++;
             }
             top = Math.max(top, id);

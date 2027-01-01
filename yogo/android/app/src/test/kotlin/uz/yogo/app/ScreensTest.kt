@@ -99,10 +99,12 @@ class ScreensTest {
     /** Taklif kelguncha joylashuvni yuborib turadi */
     /** Admin hammaga push yuboradi: telefonda bildirishnoma chiqadi, bosilsa xabarlar sahifasi ochiladi */
     private fun push(title: String) {
-        admin("POST", "/api/admin/push", json("to" to "client", "title" to title, "text" to "20% chegirma")); val nm = shadowOf(App.ctx.getSystemService(android.app.NotificationManager::class.java))
+        admin("POST", "/api/admin/push", json("to" to App.role, "title" to title, "text" to "20% chegirma")); val nm = shadowOf(App.ctx.getSystemService(android.app.NotificationManager::class.java))
         val end = System.currentTimeMillis() + 15000; val q = { nm.allNotifications.filter { it.extras.getString("android.title") == title } }
         while (q().isEmpty()) { if (System.currentTimeMillis() > end) throw AssertionError("Push kelmadi"); settle(200) }
-        settle(1500); assertEquals(1, q().size); assertEquals("push", q()[0].channelId); assertEquals("notices", shadowOf(q()[0].contentIntent).savedIntent.getStringExtra(uz.yogo.core.Notices.GO))
+        settle(1500); assertEquals(1, q().size); assertEquals("push", q()[0].channelId); val go = shadowOf(q()[0].contentIntent).savedIntent.getStringExtra(uz.yogo.core.Notices.GO)!!; assertTrue(go, go.matches(Regex("notice/\\d+")))
+        App.open = go; see(title); see("20% chegirma"); shot("9-xabar"); desc("Orqaga")
+        App.open = "notices"; see("Bildirishnomalar"); see(title); shot("9-xabarlar"); tap(title, true); see("Xabar", false); see("20% chegirma"); desc("Orqaga"); see("Bildirishnomalar"); desc("Orqaga")
     }
     private fun offer(a: Api, rt: String, id: Long) { val end = System.currentTimeMillis() + 25000; while (System.currentTimeMillis() < end) { a.position(rt, 41.3270, 69.2355, 90, false); if (a.g("/driver").o("offer")?.o("ride")?.l("id") == id) return; Thread.sleep(1000) }; throw AssertionError("Taklif kelmadi") }
     private fun order(a: Api, service: String, at: P = chorsu, leave: Boolean = false): Long { val b = json("service" to service, "from" to at.json(), "to" to station.json(), "parcel_size" to "small", "receiver_name" to "Aziz", "receiver_phone" to "+998901234567"); val q = a.p("/quote", b) as JSONObject; val c = q.list("classes").let { l -> l.firstOrNull { it.s("kind") == "courier" } ?: l.first() }; return (a.p("/rides", b.put("quote_id", q.s("quote_id")).put("class_id", c.l("class_id")).put("pay", "cash").put("leave_door", leave)) as JSONObject).l("id") }
@@ -130,7 +132,7 @@ class ScreensTest {
         assumeTrue(App.role == "driver" && live.isNotEmpty()); val phone = "+99893$n"
         ui.setContent { YogoTheme { Root() } }; signIn(phone); type("Ismi", "Bobur"); shot("1-kirish"); tap("Kod olish"); tap("Tasdiqlash"); see("Hujjatlar"); shot("2-ariza")
         if (App.role == "driver") { type("Marka va model", "Chevrolet Cobalt"); type("Rangi", "Oq"); type("Yili", "2023"); type("Davlat raqami", "01A${n.takeLast(3)}BC") }
-        tap("Saqlash"); see("Saqlandi"); apply(App.api, App.role); see("Yuklandi"); tap("Tekshiruvga yuborish"); see("Ariza tekshirilmoqda"); approve(App.api); see("Liniyaga chiqish"); shot("3-liniya")
+        tap("Saqlash"); see("Saqlandi"); apply(App.api, App.role); see("Yuklandi"); tap("Tekshiruvga yuborish"); see("Ariza tekshirilmoqda"); approve(App.api); see("Liniyaga chiqish"); shot("3-liniya"); push("Aksiya $n"); see("Liniyaga chiqish")
         tap("Liniyaga chiqish"); see("Buyurtma qidirilmoqda"); shot("3-navbatda"); val rt = App.rt
         if (App.role == "driver") { // javobsiz 6 ta posilka: talab zonasi paydo bo'ladi
             App.api.p("/driver/profile", json("take_delivery" to false)); App.api.position(rt, 41.3270, 69.2355, 90, false); uz.yogo.core.LineService.last = android.location.Location("t").apply { latitude = 41.3270; longitude = 69.2355; bearing = 40f }
@@ -149,7 +151,7 @@ class ScreensTest {
     @Test fun courierRide() {
         assumeTrue(App.role == "courier" && live.isNotEmpty()); val nav = Nav()
         ui.setContent { YogoTheme { Root(nav) } }; signIn("+99894$n"); type("Ismi", "Bobur"); shot("1-kirish"); tap("Kod olish"); tap("Tasdiqlash"); see("Hujjatlar"); tap("Mototsikl"); shot("2-ariza")
-        tap("Saqlash"); see("Saqlandi"); apply(App.api, App.role); see("Yuklandi"); tap("Tekshiruvga yuborish"); see("Ariza tekshirilmoqda"); approve(App.api); see("Liniyaga chiqish"); settle(5000); shot("3-liniya")
+        tap("Saqlash"); see("Saqlandi"); apply(App.api, App.role); see("Yuklandi"); tap("Tekshiruvga yuborish"); see("Ariza tekshirilmoqda"); approve(App.api); see("Liniyaga chiqish"); settle(5000); shot("3-liniya"); push("Aksiya $n"); see("Liniyaga chiqish")
         // Oxirigacha surilmasa hech narsa bo'lmaydi
         ui.onAllNodes(hasText("Liniyaga chiqish") and hasClickAction()).onLast().performTouchInput { swipe(centerLeft, center, 300) }; settle(1500); assertEquals(false, App.api.g("/driver").b("online"))
         slide("Liniyaga chiqish"); see("Buyurtma qidirilmoqda"); val rt = App.rt; uz.yogo.core.LineService.last = android.location.Location("t").apply { latitude = 41.3270; longitude = 69.2355; bearing = 40f }; settle(2500); shot("3-navbatda")

@@ -71,6 +71,7 @@ private suspend fun jpeg(u: Uri): ByteArray = withContext(Dispatchers.IO) {
         p[0] == "chat" -> ChatPage("${p[1]}/${p[2]}", nav::back)
         p[0] == "help" -> Help(nav)
         p[0] == "notices" -> Notices(nav)
+        p[0] == "notice" -> NoticePage(nav, p[1].toLong())
         v.s("status") == "approved" -> if (v.s("kind") == "courier") CourierWork(nav, v, tab, { tab = it }, up) else Work(nav, v, up)
         v.s("status") in listOf("draft", "rejected") -> Join(v) { load() }
         else -> Page(T(if (v.s("status") == "pending") "Ariza tekshirilmoqda" else "Hisob bloklangan"), tools = { Langs() }) { Car(if (v.s("kind") == "courier") "scooter" else "economy", Modifier.fillMaxWidth().height(180.dp)); Tile(Modifier.fillMaxWidth()) { Txt(if (v.s("status") == "pending") T("Ma’lumotlaringiz xodimlarda. Javob bildirishnomada keladi.") else v.s("reject_reason").ifEmpty { T("Yordam xizmatiga yozing.") }) }; Btn(T("Yordam"), Modifier.fillMaxWidth(), "s", "chat") { nav.go("help") }; Btn(T("Chiqish"), Modifier.fillMaxWidth(), "s", "out") { scope.act { App.logout() } } }

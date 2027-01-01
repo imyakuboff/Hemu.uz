@@ -42,7 +42,7 @@ Http::on('DELETE', "$A/me/people/{id}", fn($p) => Db::run('DELETE FROM close_peo
 Http::on('GET', "$A/me/wallet", function () { $u = Auth::need(); $i = (int)$u['id']; return ['money' => Ledger::balance('user', $i), 'bonus' => Ledger::balance('user', $i, 'bonus'), 'history' => Ledger::history('user', $i)]; });
 Http::on('POST', "$A/me/wallet", fn() => Pay::start('user', (int)Auth::need()['id'], Http::enum('gateway', ['payme', 'click']), Http::int('amount', 1000, 10000000)));
 Http::on('GET', "$A/me/notices", fn() => Db::all('SELECT id,title,text,ride_id,seen,at FROM notices WHERE user_id=? ORDER BY id DESC LIMIT 60', [Auth::need()['id']]));
-Http::on('POST', "$A/me/notices/seen", fn() => Db::update('notices', ['seen' => 1], 'user_id=? AND seen=0', [Auth::need()['id']]));
+Http::on('POST', "$A/me/notices/seen", function () { $u = Auth::need(); $id = (int)(Http::body()['id'] ?? 0); return Db::update('notices', ['seen' => 1], 'user_id=? AND seen=0' . ($id ? ' AND id=?' : ''), $id ? [$u['id'], $id] : [$u['id']]); });
 Http::on('GET', "$A/me/regular", fn() => array_map(fn($r) => ['route' => json_decode($r['route'], true)] + $r, Db::all('SELECT * FROM regulars WHERE user_id=?', [Auth::need()['id']])));
 Http::on('POST', "$A/me/regular", function () {
     Settings::need('regular'); $u = Auth::need(); $b = Http::body(); $days = array_values(array_unique(array_filter(array_map('intval', Http::arr('days')), fn($d) => $d >= 1 && $d <= 7))); sort($days); if (!$days) fail('need_field', 422, ['field' => 'days']); if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $hm = Http::str('hm', 5, true))) fail('bad_time');

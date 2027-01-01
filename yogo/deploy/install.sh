@@ -184,6 +184,7 @@ PrivateTmp=yes
 [Install]
 WantedBy=multi-user.target
 UNIT
+if [ ! -e $R/fix-20270101 ]; then sleep 2; E=$R/.env; cli_now() { YOGO_ENV=$E sudo -u yogo --preserve-env=YOGO_ENV php8.3 $R/web/cli.php "$@"; }; if cli_now fix-20270101; then touch $R/fix-20270101; fi; fi
 # Har kecha: serverda 14 kunlik nusxa va Supabase'dagi nusxa
 printf 'SHELL=/bin/bash\n40 3 * * * root /bin/bash /opt/yogo/bin/dbcopy.sh push >/var/log/yogo-backup.log 2>&1\n' > /etc/cron.d/yogo; chmod 644 /etc/cron.d/yogo
 systemctl daemon-reload; systemctl enable -q yogo-realtime; systemctl restart yogo-realtime

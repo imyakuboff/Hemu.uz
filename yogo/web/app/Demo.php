@@ -53,6 +53,28 @@ final class Demo {
             Db::insert('points', ['code' => short_code(), 'name' => 'Demo mehmonxona', 'address' => 'Amir Temur xiyoboni', 'spot' => 'Bosh kirish', 'lat' => 41.3113, 'lng' => 69.2797]);
         });
     }
+    /** Bitta haydovchiga sinov buyurtmasi va atrofida povisheniya zonalari: 3 soat turadi, komissiyasiz. Qayta yuborilsa, eskisi yopiladi */
+    public static function order(int $driver): int {
+        return Db::tx(function () use ($driver) {
+            $d = Db::one("SELECT * FROM drivers WHERE user_id=? AND kind='driver' FOR UPDATE", [$driver]) ?? fail('not_driver'); if ($d['status'] !== 'approved') fail('not_approved'); if ($d['lat'] === null) fail('no_position');
+            if (Db::val("SELECT 1 FROM rides WHERE driver_id=? AND status IN ('accepted','arrived','started') LIMIT 1", [$driver])) fail('driver_busy', 409);
+            foreach (Db::all("SELECT id FROM rides WHERE is_demo=1 AND status='searching'") as $r) { Db::update('offers', ['status' => 'expired'], "ride_id=? AND status='sent'", [$r['id']]); Db::update('rides', ['status' => 'cancelled', 'cancelled_at' => now(), 'cancel_by' => 'system'], 'id=?', [$r['id']]); }
+            $c = (int)(Db::val('SELECT id FROM users WHERE phone=?', ['+998009990001']) ?: Db::insert('users', ['phone' => '+998009990001', 'name' => 'Demo mijoz', 'ref_code' => short_code(), 'is_demo' => 1]));
+            $la = (float)$d['lat']; $lo = (float)$d['lng']; $end = now(3 * 3600); $base = ['client_id' => $c, 'status' => 'searching', 'stops' => '[]', 'options' => '[]', 'is_demo' => 1, 'search_at' => $end];
+            // Talab nuqtalari eng yuqori klassda va boshqa haydovchiga taklif bo'lib ketmaydi: har biriga yopiq taklif yoziladi
+            $top = (int)Db::val("SELECT id FROM classes WHERE kind='taxi' ORDER BY rank_no DESC LIMIT 1"); $all = array_column(Db::all("SELECT user_id FROM drivers WHERE kind='driver' AND status='approved'"), 'user_id');
+            foreach ([[29, -3], [18, 3], [34, -17], [38, 1], [14, -15], [26, 13], [42, -11], [10, 7], [64, 66], [70, 73], [60, 79], [74, 61], [67, 86], [-36, 51], [-42, 61], [-31, 63], [-46, 49], [54, -99], [60, -107], [48, -109], [64, -95]] as [$y, $x]) {
+                $id = Db::insert('rides', $base + ['class_id' => $top, 'from_title' => 'Demo talab', 'from_lat' => $la + $y / 1000, 'from_lng' => $lo + $x / 1000, 'km' => 5, 'minutes' => 10, 'price' => 30000, 'lines_json' => '[]', 'share_token' => token(24), 'comment' => 'DEMO']);
+                foreach ($all as $u) Db::insert('offers', ['ride_id' => $id, 'driver_id' => $u, 'status' => 'expired', 'km' => 0, 'expires_at' => now()]);
+            }
+            $a = ['title' => 'Demo mijoz joyi', 'lat' => $la + .0180, 'lng' => $lo - .0090]; $b = ['title' => 'Demo manzil', 'lat' => $la - .0400, 'lng' => $lo + .1000];
+            $r = Geo::route([$a, $b]); $p = Fare::calc(Fare::tariff((int)$d['class_id'], []), (float)$r['km'], (int)$r['min'], Fare::surge($a));
+            $id = Db::insert('rides', $base + ['class_id' => $d['class_id'], 'from_title' => $a['title'], 'from_lat' => $a['lat'], 'from_lng' => $a['lng'], 'to_title' => $b['title'], 'to_lat' => $b['lat'], 'to_lng' => $b['lng'], 'km' => $r['km'], 'minutes' => $r['min'], 'surge' => $p['surge'], 'price' => $p['price'], 'lines_json' => json_encode($p['lines']), 'share_token' => token(24), 'comment' => 'DEMO buyurtma — sinov uchun']);
+            $km = round(Geo::km($la, $lo, $a['lat'], $a['lng']), 2); Db::insert('offers', ['ride_id' => $id, 'driver_id' => $driver, 'km' => $km, 'expires_at' => $end]); foreach ($all as $u) if ((int)$u !== $driver) Db::insert('offers', ['ride_id' => $id, 'driver_id' => $u, 'status' => 'expired', 'km' => 0, 'expires_at' => now()]); Rides::event($id, 'created', null, 'demo');
+            Notify::push("user:$driver", 'offer', ['ride_id' => $id, 'km' => $km, 'left' => 120]); Notify::user($driver, 'Demo buyurtma keldi', 'Ilovani ochib, buyurtmani surib qabul qiling', $id);
+            return $id;
+        });
+    }
     /** Faqat is_demo=1 yozuvlarini o'chiradi; haqiqiy ma'lumotga tegmaydi */
     public static function wipe(): void {
         Db::tx(function () {

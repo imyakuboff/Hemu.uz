@@ -84,6 +84,12 @@ t('radarlar: xaritadan olinadi, admin tuzatgani saqlanadi', function () {
     Db::update('radars', ['kmh' => 50, 'edited' => 1], 'osm_id=?', ['12']); eq(Radars::save([$n(11, '80'), $n(12, '90'), $n(13, '70', 39.65)]), ['new' => 0, 'off' => 1, 'all' => 3]); eq(array_column($at(), 2), [80, 50]);
     eq(Radars::save([$n(11, '80')])['off'], 0); eq(count($at()), 2); Settings::set('f.radar', ''); eq($at(), []); Settings::set('f.radar', '1');
 });
+t('demo buyurtma: taklif, povisheniya, komissiyasiz, balans o\'zgarmaydi', function () {
+    Db::update('drivers', ['online' => 0], '1=1'); $d = driver(2); $o = driver(2); Db::update('drivers', ['lat' => 40.6846, 'lng' => 72.067], 'user_id IN (?,?)', [$d, $o]); Demo::order($d); $r = Demo::order($d);
+    eq((int)Db::val("SELECT COUNT(*) FROM rides WHERE is_demo=1 AND status='searching'"), 22); eq((int)Db::val("SELECT COUNT(*) FROM offers WHERE driver_id=? AND status='sent'", [$d]), 1); eq((float)Db::val('SELECT surge FROM rides WHERE id=?', [$r]) > 1.2, true); eq(count(Fare::heat(40.6846, 72.067)['zones']) > 3, true);
+    eq((int)Db::val("SELECT COUNT(*) FROM rides r WHERE is_demo=1 AND status='searching' AND NOT EXISTS (SELECT 1 FROM offers x WHERE x.ride_id=r.id AND x.driver_id=?)", [$o]), 0);
+    Rides::assign($r, $d, 'offer'); err('driver_busy', fn() => Demo::order($d)); foreach (['arrived', 'start', 'done'] as $s) @Rides::step($r, $s, $d); eq(Ledger::balance('user', $d), 0); Demo::wipe(); eq((int)Db::val('SELECT COUNT(*) FROM rides WHERE is_demo=1'), 0);
+});
 t('demo faqat o\'zini o\'chiradi', function () { $u = (int)Db::val('SELECT COUNT(*) FROM users'); $r = (int)Db::val('SELECT COUNT(*) FROM rides'); Demo::fill(); eq(count(Tips::list()) > 0, true); Demo::wipe(); eq([(int)Db::val('SELECT COUNT(*) FROM users'), (int)Db::val('SELECT COUNT(*) FROM rides')], [$u, $r]); });
 t('balans har doim daftar yig\'indisiga teng', fn() => eq(Db::all('SELECT b.owner,b.owner_id FROM balances b LEFT JOIN (SELECT owner,owner_id,account,SUM(amount) s FROM ledger GROUP BY owner,owner_id,account) l USING(owner,owner_id,account) WHERE b.amount<>COALESCE(l.s,0)'), []));
 echo "\n$pass ta o'tdi, " . count($bad) . " ta yiqildi\n"; exit($bad ? 1 : 0);

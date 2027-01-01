@@ -24,7 +24,7 @@ android {
     defaultConfig { minSdk = 26; targetSdk = 36; versionCode = 4; versionName = "1.3.0"; buildConfigField("String", "BASE_URL", "\"$url\"") }
     flavorDimensions += "kim"
     productFlavors {
-        listOf("client", "driver", "courier").forEach { create(it) { dimension = "kim"; applicationId = "uz.yogo.$it"; buildConfigField("String", "ROLE", "\"$it\"") } }
+        listOf("client", "driver").forEach { create(it) { dimension = "kim"; applicationId = "uz.yogo.$it"; buildConfigField("String", "ROLE", "\"$it\"") } }
     }
     if (keys.isNotEmpty()) signingConfigs { create("release") { storeFile = rootProject.file(keys.getProperty("storeFile")); storePassword = keys.getProperty("storePassword"); keyAlias = keys.getProperty("keyAlias"); keyPassword = keys.getProperty("keyPassword") } }
     buildTypes { release { isMinifyEnabled = true; isShrinkResources = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt")); signingConfig = signingConfigs.findByName("release") } }

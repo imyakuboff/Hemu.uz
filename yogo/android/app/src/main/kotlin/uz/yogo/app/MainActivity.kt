@@ -79,8 +79,8 @@ fun share(s: String) = App.ctx.startActivity(Intent.createChooser(Intent(Intent.
 @Composable fun Login(back: (() -> Unit)? = null, done: () -> Unit) {
     val mail = App.config?.s("login") == "email"; var email by remember { mutableStateOf("") }; var phone by remember { mutableStateOf("+998") }; var name by remember { mutableStateOf("") }; var ref by remember { mutableStateOf("") }; var code by remember { mutableStateOf("") }; var sent by remember { mutableStateOf(false) }; var busy by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope()
     fun run(f: suspend () -> Unit) { busy = true; scope.act({ busy = false }, f) }
-    Page(if (App.role == "client") T("Kirish") else T(if (App.role == "driver") "Haydovchi bo‘ling" else "Kuryer bo‘ling"), back, { Langs() }) {
-        Car(when (App.role) { "client" -> "comfort"; "driver" -> "economy"; else -> "scooter" }, Modifier.fillMaxWidth().height(190.dp))
+    Page(if (App.role == "client") T("Kirish") else T("Haydovchi bo‘ling"), back, { Langs() }) {
+        Car(if (App.role == "client") "comfort" else "economy", Modifier.fillMaxWidth().height(190.dp))
         if (!sent) {
             if (mail) Field(email, T("Email (Gmail)"), type = KeyboardType.Email) { email = it.trim().take(120) }
             Field(phone, T("Telefon raqamingiz"), type = KeyboardType.Phone) { phone = it }

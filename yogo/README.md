@@ -7,13 +7,8 @@ Sayt, haydovchi/kuryer, kompaniya va avtopark kabinetlari, dispetcherlik va bosh
 | API va sahifalar | PHP 8.3 | `web/` |
 | Jonli xarita, buyurtma tarqatish | Go | `realtime/` |
 | Baza | MySQL 8 yoki PostgreSQL 15+ (Supabase) | `sql/schema.sql`, `sql/schema.pg.sql` |
-| Android: mijoz, haydovchi, kuryer | Kotlin, Java | `android/` |
+| Android: mijoz, haydovchi | Kotlin, Java | `android/` |
 
-
-### Kuryer ilovasi
-`android/app/src/main/kotlin/uz/yogo/app/Courier.kt`. Pastda to'rtta bo'lim: Buyurtmalar, Pul, Muloqot, Profil.
-Liniyaga chiqish va har bosqich ("Yetib keldim", "Posilkani oldim", "Topshirdim") surib tasdiqlanadi.
-Eshik oldiga qoldirilgan posilka suratsiz yakunlanmaydi. Haydovchi ekranlari `Driver.kt` da, daromad, maqsad va sozlama sahifalari umumiy.
 
 ## Lokal ishga tushirish (bitta buyruq)
 Docker o'rnatilgan bo'lsa (Windows, macOS, Linux), `yogo/` papkasida:
@@ -55,7 +50,7 @@ imzo `android/key.properties` dan olinadi (repoga kirmaydi). Tarjima va mashina 
 - `cd realtime && go test -race ./...`
 - Postgres'da: `TEST_DSN='pgsql:host=127.0.0.1;port=5432;dbname=yogo_test' DB_USER=postgres php web/tests/run.php`
 - `node tests/e2e.js` — brauzerda to'liq yo'l (demo ma'lumotli lokal server kerak). Docker bilan: `DOCKER=1 ADMIN_PASS=... node tests/e2e.js`
-- `cd android && ./gradlew :core:testDebugUnitTest lintDebug`; `YOGO_LIVE=http://127.0.0.1:8080 ADMIN_PASS=... ./gradlew testClientDebugUnitTest testDriverDebugUnitTest testCourierDebugUnitTest` — ilova ekranlari lokal server bilan.
+- `cd android && ./gradlew :core:testDebugUnitTest lintDebug`; `YOGO_LIVE=http://127.0.0.1:8080 ADMIN_PASS=... ./gradlew testClientDebugUnitTest testDriverDebugUnitTest` — ilova ekranlari lokal server bilan.
 
 ## Serverda
 `APP_ENV=prod`, HTTPS majburiy. nginx: `/assets/` — fayllar, `/rt/` — Go, qolgani — PHP-FPM (`web/public/index.php`).

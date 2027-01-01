@@ -238,6 +238,8 @@ Yangi|Новое|New
 Javob bor|Есть ответ|Answered
 Yopilgan|Закрыто|Closed
 Kuryer bo‘ling|Станьте курьером|Become a courier
+Kuryerlar saytda ishlaydi|Курьеры работают на сайте|Couriers work on the website
+Saytni ochish|Открыть сайт|Open the website
 Ariza tekshirilmoqda|Заявка проверяется|Application under review
 Hisob bloklangan|Аккаунт заблокирован|Account blocked
 Ma’lumotlaringiz xodimlarda. Javob bildirishnomada keladi.|Данные у сотрудников. Ответ придёт в уведомлении.|Our staff has your details. You will get the answer in a notification.

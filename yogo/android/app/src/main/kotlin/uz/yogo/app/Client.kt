@@ -75,7 +75,7 @@ private var again: Order? = null
 }
 
 /** Pastki oyna: xarita ustida turadi */
-@Composable fun Panel(m: Modifier = Modifier, footer: (@Composable ColumnScope.() -> Unit)? = null, header: (@Composable ColumnScope.() -> Unit)? = null, white: Boolean = false, content: @Composable ColumnScope.() -> Unit) = Surface(m.fillMaxWidth(), RoundedCornerShape(topStart = if (C.client) 28.dp else 22.dp, topEnd = if (C.client) 28.dp else 22.dp), if (white) C.card else C.page, C.ink, shadowElevation = 12.dp) {
+@Composable fun Panel(m: Modifier = Modifier, footer: (@Composable ColumnScope.() -> Unit)? = null, header: (@Composable ColumnScope.() -> Unit)? = null, white: Boolean = false, content: @Composable ColumnScope.() -> Unit) = Surface(m.fillMaxWidth(), RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), if (white) C.card else C.page, C.ink, shadowElevation = 12.dp) {
     Column(Modifier.imePadding()) {
         header?.invoke(this)
         Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).then(if (footer == null) Modifier.navigationBarsPadding() else Modifier).padding(vertical = if (white) 12.dp else 0.dp, horizontal = if (white) 14.dp else 0.dp), Arrangement.spacedBy(8.dp), content = content)

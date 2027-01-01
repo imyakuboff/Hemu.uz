@@ -1,6 +1,16 @@
 package uz.yogo.app
 
 import android.Manifest
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.launch
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -60,7 +70,6 @@ private suspend fun jpeg(u: Uri): ByteArray = withContext(Dispatchers.IO) {
 }
 
 @Composable fun DriverScreens(nav: Nav) {
-    var tab by remember { mutableStateOf("orders") } // kuryer bo'limi: yozishmadan qaytganda saqlanadi
     var d by remember { mutableStateOf<JSONObject?>(null) }; var err by remember { mutableStateOf("") }; val scope = rememberCoroutineScope()
     suspend fun load() { try { d = App.obj("/driver"); App.me = d!!.o("me"); err = "" } catch (e: ApiException) { if (e.code == "not_driver") err = e.message ?: ""; throw e } }
     val up: () -> Unit = { scope.act { load() } }
@@ -71,21 +80,23 @@ private suspend fun jpeg(u: Uri): ByteArray = withContext(Dispatchers.IO) {
     val v = d; val p = nav.top.split("/")
     when {
         err.isNotEmpty() -> Page("Yogo") { Txt(err); Btn(T("Chiqish"), Modifier.fillMaxWidth(), "s") { scope.act { App.logout() } } }
+        // Kuryerning alohida ilovasi yo'q: u saytdagi kabinetda ishlaydi
+        v != null && v.s("kind") == "courier" -> Page("Yogo") { Car(v.s("transport").ifEmpty { "scooter" }, Modifier.fillMaxWidth().height(170.dp)); Txt(T("Kuryerlar saytda ishlaydi"), size = 20.sp, w = FontWeight.SemiBold); Btn(T("Saytni ochish"), Modifier.fillMaxWidth()) { openUri(App.base + "/drive") }; Btn(T("Chiqish"), Modifier.fillMaxWidth(), "s") { scope.act { App.logout() } } }
         v == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = C.blue) }
         p[0] == "chat" -> ChatPage("${p[1]}/${p[2]}", nav::back)
         p[0] == "help" -> Help(nav)
         p[0] == "notices" -> Notices(nav)
         p[0] == "notice" -> NoticePage(nav, p[1].toLong())
-        v.s("status") == "approved" -> if (v.s("kind") == "courier") CourierWork(nav, v, tab, { tab = it }, up) else Work(nav, v, up)
+        v.s("status") == "approved" -> Work(nav, v, up)
         v.s("status") in listOf("draft", "rejected") -> Join(v) { load() }
         else -> Waiting(nav, v)
     }
 }
 
 /** Ariza yuborilgan yoki hisob bloklangan */
-@Composable private fun Waiting(nav: Nav, d: JSONObject) { val scope = rememberCoroutineScope(); val wait = d.s("status") == "pending"; val co = d.s("kind") == "courier"
+@Composable private fun Waiting(nav: Nav, d: JSONObject) { val scope = rememberCoroutineScope(); val wait = d.s("status") == "pending"
     Page(T(if (wait) "Ariza tekshirilmoqda" else "Hisob bloklangan"), tools = { Langs() }, plain = true) {
-        Card { Car(if (co) d.s("transport").ifEmpty { "scooter" } else App.carClasses().firstOrNull { it.l("id") == d.l("class_id") }?.s("code") ?: "economy", Modifier.fillMaxWidth().height(150.dp)); if (!co) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Txt(listOf(d.s("color"), d.s("car")).filter { it.isNotEmpty() }.joinToString(" "), Modifier.weight(1f), 17.sp, FontWeight.SemiBold, max = 2); if (d.s("plate").isNotEmpty()) Plate(d.s("plate"), C.soft) } }
+        Card { Car(App.carClasses().firstOrNull { it.l("id") == d.l("class_id") }?.s("code") ?: "economy", Modifier.fillMaxWidth().height(150.dp)); Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Txt(listOf(d.s("color"), d.s("car")).filter { it.isNotEmpty() }.joinToString(" "), Modifier.weight(1f), 17.sp, FontWeight.SemiBold, max = 2); if (d.s("plate").isNotEmpty()) Plate(d.s("plate"), C.soft) } }
         if (wait) Card(gap = 0.dp) { listOf("Ariza yuborildi" to "Ma’lumot va hujjatlaringiz bizda", "Hujjatlar tekshirilmoqda" to "Ma’lumotlaringiz xodimlarda. Javob bildirishnomada keladi.", "Liniyaga chiqasiz" to "Tasdiqlangach shu ekran o‘zi ochiladi").forEachIndexed { i, (a, b) -> Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             Column(Modifier.width(34.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(30.dp).background(if (i == 0) C.pickup else if (i == 1) C.blue else C.soft, CircleShape), Alignment.Center) { Ico(listOf("check", "clock", "car")[i], 17.dp, if (i < 2) Color.White else C.muted) }; if (i < 2) Box(Modifier.width(2.dp).weight(1f).background(if (i == 0) C.pickup else C.line)) }
             Column(Modifier.padding(start = 14.dp, bottom = if (i < 2) 20.dp else 0.dp, top = 4.dp)) { Txt(T(a), size = 16.sp, w = FontWeight.SemiBold, color = if (i == 2) C.muted else C.ink); Muted(T(b), size = 14.sp) } } } }
@@ -102,15 +113,15 @@ private val DICO = mapOf("license" to "qr", "passport" to "user", "selfie" to "f
 
 /** Ro'yxatdan o'tish: ish turi, mashina, hujjatlar, tekshirish. Har qadam serverga saqlanadi, ilova yopilsa davom etadi */
 @Composable private fun Join(d: JSONObject, reload: suspend () -> Unit) {
-    val scope = rememberCoroutineScope(); val co = d.s("kind") == "courier"; val docs = d.list("docs"); val ready = docs.count { it.s("status") in listOf("pending", "ok") }; val set = if (co) d.l("class_id") > 0 else d.s("plate").isNotEmpty(); val all = App.carClasses()
-    var name by remember { mutableStateOf(App.me?.s("name").orEmpty()) }; var car by remember { mutableStateOf(d.s("car")) }; var color by remember { mutableStateOf(d.s("color")) }; var plate by remember { mutableStateOf(d.s("plate")) }; var year by remember { mutableStateOf(d.s("year")) }; var cls by remember { mutableLongStateOf(d.l("class_id").takeIf { it > 0 } ?: all.first().l("id")) }; var tr by remember { mutableStateOf(d.s("transport").ifEmpty { "foot" }) }; var date by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
-    val steps = if (co) listOf("Transport", "Hujjatlar", "Tekshirish") else listOf("Ish turi", "Mashina", "Hujjatlar", "Tekshirish"); var at by remember { mutableIntStateOf(if (!set) 0 else steps.size - 2) }; val now = steps[at]; val mine = all.firstOrNull { it.l("id") == cls } ?: all.first(); val upload = rememberUpload(reload)
+    val scope = rememberCoroutineScope(); val docs = d.list("docs"); val ready = docs.count { it.s("status") in listOf("pending", "ok") }; val set = d.s("plate").isNotEmpty(); val all = App.carClasses()
+    var name by remember { mutableStateOf(App.me?.s("name").orEmpty()) }; var car by remember { mutableStateOf(d.s("car")) }; var color by remember { mutableStateOf(d.s("color")) }; var plate by remember { mutableStateOf(d.s("plate")) }; var year by remember { mutableStateOf(d.s("year")) }; var cls by remember { mutableLongStateOf(d.l("class_id").takeIf { it > 0 } ?: all.first().l("id")) }; var date by remember { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }
+    val steps = listOf("Ish turi", "Mashina", "Hujjatlar", "Tekshirish"); var at by remember { mutableIntStateOf(if (!set) 0 else steps.size - 2) }; val now = steps[at]; val mine = all.firstOrNull { it.l("id") == cls } ?: all.first(); val upload = rememberUpload(reload)
     if (at > 0) BackHandler { at-- }
-    fun save(then: () -> Unit) { busy = true; scope.act({ busy = false }) { App.me = App.call("PATCH", "/me", json("name" to name.trim())) as JSONObject; App.post("/driver/profile", if (co) json("transport" to tr) else json("car" to car.trim(), "color" to color, "plate" to plate, "year" to year, "class_id" to cls)); reload(); then() } }
+    fun save(then: () -> Unit) { busy = true; scope.act({ busy = false }) { App.me = App.call("PATCH", "/me", json("name" to name.trim())) as JSONObject; App.post("/driver/profile", json("car" to car.trim(), "color" to color, "plate" to plate, "year" to year, "class_id" to cls)); reload(); then() } }
     Column(Modifier.fillMaxSize().background(C.page).imePadding()) {
         Column(Modifier.background(C.card).statusBarsPadding().padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 14.dp)) {
-            Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) { if (at > 0) IcoBtn("back", T("Orqaga"), bg = Color.Transparent) { at-- } else Spacer(Modifier.width(8.dp)); Txt(T(if (co) "Kuryer bo‘ling" else "Haydovchi bo‘ling"), Modifier.weight(1f), 18.sp, FontWeight.SemiBold, max = 1); Langs() }
-            Row(Modifier.padding(start = 8.dp, top = 8.dp).semantics(true) { contentDescription = "${at + 1}/${steps.size}" }, Arrangement.spacedBy(6.dp)) { steps.forEachIndexed { i, _ -> Box(Modifier.weight(1f).height(5.dp).background(if (i <= at) (if (co) C.yellow else C.blue) else C.line, CircleShape)) } }
+            Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) { if (at > 0) IcoBtn("back", T("Orqaga"), bg = Color.Transparent) { at-- } else Spacer(Modifier.width(8.dp)); Txt(T("Haydovchi bo‘ling"), Modifier.weight(1f), 18.sp, FontWeight.SemiBold, max = 1); Langs() }
+            Row(Modifier.padding(start = 8.dp, top = 8.dp).semantics(true) { contentDescription = "${at + 1}/${steps.size}" }, Arrangement.spacedBy(6.dp)) { steps.forEachIndexed { i, _ -> Box(Modifier.weight(1f).height(5.dp).background(if (i <= at) C.blue else C.line, CircleShape)) } }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 10.dp), Arrangement.spacedBy(8.dp)) {
             if (d.s("reject_reason").isNotEmpty()) Card { Txt(d.s("reject_reason"), color = C.red) }
@@ -120,7 +131,6 @@ private val DICO = mapOf("license" to "qr", "passport" to "user", "selfie" to "f
                     Card { H(T("Qanday ishlaysiz?"), size = 20.sp); listOf("taxi" to "Yo‘lovchi tashish", "cargo" to "Yuk tashish").forEach { (k, n) -> val l = App.classes(k); if (l.isNotEmpty()) { Muted(T(n), Modifier.padding(top = 4.dp), 14.sp); l.forEach { c -> val me = c.l("id") == cls
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (me) C.softOn else C.soft).clickable(role = Role.RadioButton) { cls = c.l("id") }.padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Car(c.s("code"), Modifier.size(88.dp, 46.dp)); Column(Modifier.weight(1f)) { Txt(App.name(c), size = 16.sp, w = FontWeight.SemiBold, max = 1); Muted(T("{n}-yildan yangi mashina").replace("{n}", c.s("min_year"))) }; Box(Modifier.size(24.dp).border(2.dp, if (me) C.blue else Color(0xFFBFC3CA), CircleShape), Alignment.Center) { if (me) Box(Modifier.size(14.dp).background(C.blue, CircleShape)) } } } } } }
                 }
-                "Transport" -> Card { H(T("Ismingiz kim?"), size = 20.sp); Field(name, T("Ismi")) { name = it.take(80) }; H(T("Nimada yetkazasiz?"), Modifier.padding(top = 6.dp), 20.sp); Rides(tr) { tr = it } }
                 "Mashina" -> {
                     Card { Car(mine.s("code"), Modifier.fillMaxWidth().height(120.dp)); Txt(App.name(mine), Modifier.fillMaxWidth(), 15.sp, color = C.muted, align = TextAlign.Center) }
                     Card { H(T("Marka va model"), size = 18.sp); Chips { (if (mine.s("kind") == "cargo") TRUCKS else MODELS).forEach { m -> Chip(m, car == m) { car = m } } }; Field(car, T("Marka va model")) { car = it.take(80) }; Field(year, T("Yili"), type = KeyboardType.Number) { year = it.filter(Char::isDigit).take(4) } }
@@ -132,15 +142,15 @@ private val DICO = mapOf("license" to "qr", "passport" to "user", "selfie" to "f
                     docs.forEach { x -> val k = x.s("kind"); val st = x.s("status"); val ok = st in listOf("pending", "ok"); Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.card).clickable(role = Role.Button) { if (k == "license" || k == "insurance") date = k else upload("/driver/documents", mapOf("kind" to k)) }.padding(16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                         Box(Modifier.size(46.dp).background(if (ok) C.pickup else C.soft, RoundedCornerShape(14.dp)), Alignment.Center) { Ico(if (ok) "check" else DICO[k] ?: "list", 24.dp, if (ok) Color.White else C.blue) }
                         Column(Modifier.weight(1f)) { Txt(T(DOC[k] ?: k), size = 16.sp, w = FontWeight.Medium); if (x.s("reason").isNotEmpty()) Txt(x.s("reason"), size = 13.sp, color = C.red) else Muted(T(if (ok) "Yuklandi" else HINT[k] ?: "")) }
-                        if (ok) Txt(T("Almashtirish"), size = 14.sp, color = C.blue) else Box(Modifier.size(40.dp).background(if (co) C.yellow else C.blue, CircleShape), Alignment.Center) { Ico("cam", 20.dp, if (co) C.navy else Color.White) } } }
+                        if (ok) Txt(T("Almashtirish"), size = 14.sp, color = C.blue) else Box(Modifier.size(40.dp).background(C.blue, CircleShape), Alignment.Center) { Ico("cam", 20.dp, Color.White) } } }
                 }
-                else -> Card { H(T("Ma’lumotlarni tekshiring"), size = 20.sp); Txt(T("Hammasi to‘g‘ri bo‘lsa, arizani yuboring. Xodimlar hujjatlarni ko‘rib chiqadi."), color = C.muted); Column { KV(T("Ismi"), name); if (co) KV(T("Transport"), App.config!!.list("transports").firstOrNull { it.s("code") == d.s("transport") }?.let(App::name).orEmpty()) else { KV(T("Tarif"), App.name(mine)); KV(T("Mashina"), d.s("car")); KV(T("Rangi"), T(d.s("color"))); KV(T("Yili"), d.s("year")) }; KV(T("Hujjatlar"), "$ready/${docs.size}") }; if (!co) Plate(d.s("plate"), C.soft); Txt(T("O‘zgartirish"), Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { at = 0 }.padding(vertical = 6.dp), 16.sp, color = C.blue) }
+                else -> Card { H(T("Ma’lumotlarni tekshiring"), size = 20.sp); Txt(T("Hammasi to‘g‘ri bo‘lsa, arizani yuboring. Xodimlar hujjatlarni ko‘rib chiqadi."), color = C.muted); Column { KV(T("Ismi"), name); KV(T("Tarif"), App.name(mine)); KV(T("Mashina"), d.s("car")); KV(T("Rangi"), T(d.s("color"))); KV(T("Yili"), d.s("year")); KV(T("Hujjatlar"), "$ready/${docs.size}") }; Plate(d.s("plate"), C.soft); Txt(T("O‘zgartirish"), Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { at = 0 }.padding(vertical = 6.dp), 16.sp, color = C.blue) }
             }
             if (at == 0) Txt(T("Chiqish"), Modifier.fillMaxWidth().clickable(role = Role.Button) { scope.act { App.logout() } }.padding(14.dp), 15.sp, color = C.muted, align = TextAlign.Center)
         }
         Box(Modifier.background(C.card, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).navigationBarsPadding().padding(14.dp)) {
-            val ok = !busy && when (now) { "Ish turi", "Transport" -> name.isNotBlank(); "Mashina" -> car.isNotBlank() && color.isNotBlank() && plate.length >= 5 && year.length == 4; "Hujjatlar" -> ready == docs.size; else -> set && ready == docs.size }
-            Btn(T(if (at == steps.lastIndex) "Tekshiruvga yuborish" else "Davom etish"), Modifier.fillMaxWidth().heightIn(min = 58.dp), enabled = ok) { when (now) { "Transport", "Mashina" -> save { at++ }; "Tekshirish" -> { busy = true; scope.act({ busy = false }) { App.post("/driver/apply"); reload() } }; else -> at++ } }
+            val ok = !busy && when (now) { "Ish turi" -> name.isNotBlank(); "Mashina" -> car.isNotBlank() && color.isNotBlank() && plate.length >= 5 && year.length == 4; "Hujjatlar" -> ready == docs.size; else -> set && ready == docs.size }
+            Btn(T(if (at == steps.lastIndex) "Tekshiruvga yuborish" else "Davom etish"), Modifier.fillMaxWidth().heightIn(min = 58.dp), enabled = ok) { when (now) { "Mashina" -> save { at++ }; "Tekshirish" -> { busy = true; scope.act({ busy = false }) { App.post("/driver/apply"); reload() } }; else -> at++ } }
         }
     }
     if (date.isNotEmpty()) DocDate({ date = "" }) { val k = date; date = ""; upload("/driver/documents", mapOf("kind" to k, "expires_on" to it)) }
@@ -350,4 +360,21 @@ private fun lastDays(n: Int): List<String> { val t = java.time.Instant.now().plu
         Chip(at?.let(::local) ?: T("Vaqtni tanlash"), at != null) { time = true }; Field(price, T("Narx"), type = KeyboardType.Number) { price = it.filter(Char::isDigit).take(9) }
         Btn(T("E’lon qilish"), Modifier.fillMaxWidth(), enabled = a != b && at != null && price.isNotEmpty()) { scope.act { App.post("/driver/return", json("from_city" to a, "to_city" to b, "leave_at" to iso(at!!), "price" to price.toLong())); App.toast = T("E’lon qilindi"); close() } } }
     if (time) WhenPicker({ time = false }) { at = it }
+}
+
+/** Surib tasdiqlanadigan tugma. Ekran o'quvchi uchun oddiy bosish ham ishlaydi */
+/** part: qolgan vaqt ulushi (1..0), rest: o'tib ketgan vaqt rangi */
+@Composable fun Slide(s: String, sub: String = "", bg: Color = C.yellow, fg: Color = C.navy, part: Float = 1f, rest: Color = bg, on: () -> Unit) {
+    val x = remember(s) { Animatable(0f) }; val scope = rememberCoroutineScope(); val den = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth().height(68.dp).clip(CircleShape).background(rest)) {
+        if (part > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(part.coerceAtMost(1f)).background(bg))
+        val max = with(den) { (maxWidth - 68.dp).toPx() }.coerceAtLeast(1f)
+        Box(Modifier.fillMaxSize().semantics(mergeDescendants = true) { role = Role.Button; onClick { on(); true } }
+            .draggable(rememberDraggableState { d -> scope.launch { x.snapTo((x.value + d).coerceIn(0f, max)) } }, Orientation.Horizontal, onDragStopped = {
+                if (x.value > max * .7f) { x.animateTo(max); on(); delay(700) }; x.animateTo(0f) })) {
+            Column(Modifier.align(Alignment.Center).padding(start = 68.dp, end = 20.dp).alpha(1f - x.value / max), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (sub.isNotEmpty()) Txt(sub, size = 13.sp, color = fg, max = 1); Txt(s, size = 17.sp, w = FontWeight.SemiBold, color = fg, max = 2, align = TextAlign.Center) }
+            Box(Modifier.offset { IntOffset(x.value.toInt(), 0) }.padding(4.dp).size(60.dp).background(Color.White, CircleShape), Alignment.Center) { Ico("go", 28.dp, if (bg == C.yellow) C.navy else bg) }
+        }
+    }
 }

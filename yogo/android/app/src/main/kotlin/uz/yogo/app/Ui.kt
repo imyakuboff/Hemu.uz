@@ -46,20 +46,18 @@ import androidx.compose.ui.unit.sp
 
 /** Ranglar: kulrang fon, oq kartalar, yorqin ko'k va yashil tugmalar */
 class Colors(val dark: Boolean) {
-    private val co = App.role == "courier" // kuryer: sariq tugmalar, iliq kulrang kartalar
-    val client = !co // mijoz va haydovchi: to'yingan ko'k, yashil olib ketish belgisi
-    val blue = Color(if (co) 0xFF3F60E3 else if (client) 0xFF0A5FE0 else 0xFF406FE5); val pickup = Color(0xFF0B9E74); val navy = Color(0xFF14172B); val yellow = Color(if (co) 0xFFFFE135 else 0xFFFEC50C); val cyan = if (co) blue else Color(0xFF38C8EA); val go = Color(0xFF3F9A22)
+    val blue = Color(0xFF0A5FE0); val pickup = Color(0xFF0B9E74); val navy = Color(0xFF14172B); val yellow = Color(0xFFFEC50C); val cyan = Color(0xFF38C8EA); val go = Color(0xFF3F9A22)
     val hero = Brush.linearGradient(listOf(Color(0xFF7440AE), Color(0xFF3F63D8), Color(0xFF137FA6)))
     /** Safar sarlavhasi: havo rangdan binafshaga; hamyon: ko'k */
     val ride = Brush.linearGradient(listOf(Color(0xFF1C7E9A), Color(0xFF4A5AA0), Color(0xFF6A3F9C)))
     val purse = Brush.verticalGradient(listOf(Color(0xFF5B93F2), Color(0xFF5A6BEB), Color(0xFF6A5BE8)))
     val chip = Brush.linearGradient(listOf(Color(0xFF9A5CF0), Color(0xFF5B7CF0), Color(0xFF38C0EA)))
-    val page = if (dark) Color(0xFF0E1017) else Color(if (co) 0xFFEFEEEB else 0xFFF0F1F2)
+    val page = if (dark) Color(0xFF0E1017) else Color(0xFFF0F1F2)
     val card = if (dark) Color(0xFF1B1E29) else Color.White
-    val soft = if (dark) Color(0xFF2A2E3C) else Color(if (co) 0xFFF5F4F2 else 0xFFF0F1F2)
+    val soft = if (dark) Color(0xFF2A2E3C) else Color(0xFFF0F1F2)
     /** Tanlangan narsa chegarasi */
-    val pick get() = if (co) ink else blue
-    val softOn = if (dark) Color(0xFF2B3A66) else if (co) Color.White else Color(0xFFE4EBFC)
+    val pick get() = blue
+    val softOn = if (dark) Color(0xFF2B3A66) else Color(0xFFE4EBFC)
     val field = soft
     val ink = if (dark) Color(0xFFF2F3F7) else Color(0xFF16181D)
     val muted = if (dark) Color(0xFFA0A6B5) else Color(0xFF70757F)
@@ -106,13 +104,13 @@ private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "m
 }
 
 @Composable fun Btn(s: String, m: Modifier = Modifier, kind: String = "p", icon: String? = null, enabled: Boolean = true, on: () -> Unit) {
-    val kind = if (kind == "p" && App.role == "courier") "y" else kind; val bg = when (kind) { "p" -> C.blue; "d" -> C.redSoft; "y" -> C.yellow; "g" -> C.go; else -> C.soft }; val fg = when (kind) { "p", "g" -> Color.White; "d" -> C.red; "y" -> C.navy; else -> C.ink }
+    val bg = when (kind) { "p" -> C.blue; "d" -> C.redSoft; "y" -> C.yellow; "g" -> C.go; else -> C.soft }; val fg = when (kind) { "p", "g" -> Color.White; "d" -> C.red; "y" -> C.navy; else -> C.ink }
     Button(on, m.heightIn(min = 52.dp), enabled, RoundedCornerShape(14.dp), ButtonDefaults.buttonColors(bg, fg, bg.copy(alpha = .5f), fg.copy(alpha = .6f)), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
         if (icon != null) { Ico(icon, 20.dp); Spacer(Modifier.width(8.dp)) }; Txt(s, size = 16.sp, w = FontWeight.SemiBold)
     }
 }
 @Composable fun IcoBtn(n: String, label: String, m: Modifier = Modifier, bg: Color = C.card, tint: Color = C.ink, dot: Boolean = false, on: () -> Unit) =
-    Surface(on, m.size(48.dp).semantics { contentDescription = label }, shape = if (n == "menu" && C.client) RoundedCornerShape(15.dp) else CircleShape, color = bg, contentColor = tint, shadowElevation = if (bg == C.card) 3.dp else 0.dp) { Box(contentAlignment = Alignment.Center) { Ico(n); if (dot) Box(Modifier.align(Alignment.TopEnd).padding(12.dp).size(9.dp).background(C.red, CircleShape)) } }
+    Surface(on, m.size(48.dp).semantics { contentDescription = label }, shape = if (n == "menu") RoundedCornerShape(15.dp) else CircleShape, color = bg, contentColor = tint, shadowElevation = if (bg == C.card) 3.dp else 0.dp) { Box(contentAlignment = Alignment.Center) { Ico(n); if (dot) Box(Modifier.align(Alignment.TopEnd).padding(12.dp).size(9.dp).background(C.red, CircleShape)) } }
 @Composable fun Tile(m: Modifier = Modifier, bg: Color = C.soft, pad: Dp = 16.dp, on: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
     Column(m.clip(RoundedCornerShape(16.dp)).background(bg).then(if (on != null) Modifier.clickable(role = Role.Button, onClick = on) else Modifier).padding(pad), content = content)
 @Composable fun Chip(s: String, sel: Boolean = false, m: Modifier = Modifier, on: () -> Unit) =
@@ -122,10 +120,10 @@ private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "m
     OutlinedTextField(v, on, m.fillMaxWidth(), label = { Text(label, letterSpacing = 0.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = lines == 1, minLines = lines, keyboardOptions = KeyboardOptions(keyboardType = type), shape = RoundedCornerShape(14.dp), textStyle = TextStyle(fontSize = 16.sp, color = C.ink, fontFamily = INTER),
         colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = C.card, unfocusedContainerColor = C.field, focusedBorderColor = C.blue, unfocusedBorderColor = Color.Transparent, focusedLabelColor = C.blue, unfocusedLabelColor = C.muted))
 @Composable fun Toggle(s: String, v: Boolean, sub: String = "", on: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-    Column(Modifier.weight(1f)) { Txt(s, w = FontWeight.Medium); if (sub.isNotEmpty()) Muted(sub) }; Switch(v, on, Modifier.semantics { contentDescription = s }, colors = SwitchDefaults.colors(checkedTrackColor = C.blue, uncheckedTrackColor = if (C.client) (if (C.dark) C.line else Color(0xFFC3C6CC)) else C.field, uncheckedBorderColor = if (C.client) Color.Transparent else C.muted, uncheckedThumbColor = if (C.client) Color.White else C.muted))
+    Column(Modifier.weight(1f)) { Txt(s, w = FontWeight.Medium); if (sub.isNotEmpty()) Muted(sub) }; Switch(v, on, Modifier.semantics { contentDescription = s }, colors = SwitchDefaults.colors(checkedTrackColor = C.blue, uncheckedTrackColor = if (C.dark) C.line else Color(0xFFC3C6CC), uncheckedBorderColor = Color.Transparent, uncheckedThumbColor = Color.White))
 }
 @Composable fun KV(k: String, v: String, strong: Boolean = false) = Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { Txt(k, Modifier.weight(1f), color = C.muted); Txt(v, w = if (strong) FontWeight.Bold else FontWeight.Normal) }
-@Composable fun Dot(end: Boolean) = if (!C.client) Ico(if (end) "end" else "hail", 20.dp, C.ink) else
+@Composable fun Dot(end: Boolean) =
     Box(Modifier.size(30.dp).background(if (end) C.soft else C.pickup, RoundedCornerShape(if (end) 15.dp else 9.dp)), Alignment.Center) { Ico(if (end) "flags" else "man", if (end) 20.dp else 18.dp, if (end) C.ink else Color.White) }
 /** Oq karta */
 @Composable fun Card(m: Modifier = Modifier, pad: Dp = 16.dp, gap: Dp = 10.dp, content: @Composable ColumnScope.() -> Unit) = Column(m.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.card).padding(pad), Arrangement.spacedBy(gap), content = content)
@@ -145,11 +143,11 @@ private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "m
     }
 }
 /** Ikki manzil: kulrang doiradagi belgilar, orasida punktir */
-@Composable fun Way(from: String, stops: List<String>, to: String?, small: Boolean = false, more: (@Composable () -> Unit)? = null) = Column { val all = listOf(from) + stops + listOfNotNull(to); val ink = C.muted; val w = if (!small) 38.dp else if (C.client) 30.dp else 20.dp; val at = w / 2; val y0 = if (!small) 44.dp else if (C.client) 38.dp else 30.dp
+@Composable fun Way(from: String, stops: List<String>, to: String?, small: Boolean = false, more: (@Composable () -> Unit)? = null) = Column { val all = listOf(from) + stops + listOfNotNull(to); val ink = C.muted; val w = if (small) 30.dp else 38.dp; val at = w / 2; val y0 = if (small) 38.dp else 44.dp
     all.forEachIndexed { i, x -> val last = i == all.lastIndex && to != null; val go = i < all.lastIndex
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             Box(Modifier.width(w).fillMaxHeight().drawBehind { if (go) drawLine(ink.copy(alpha = .55f), Offset(at.toPx(), y0.toPx()), Offset(at.toPx(), size.height - 2.dp.toPx()), 1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))) }) {
-                if (small) Box(Modifier.padding(top = if (C.client) 5.dp else 8.dp)) { Dot(last) } else Box(Modifier.size(38.dp).background(C.soft, CircleShape), Alignment.Center) { Dot(last) } }
+                if (small) Box(Modifier.padding(top = 5.dp)) { Dot(last) } else Box(Modifier.size(38.dp).background(C.soft, CircleShape), Alignment.Center) { Dot(last) } }
             Column(Modifier.padding(start = 14.dp, bottom = if (go) 14.dp else 0.dp)) { Txt(T(if (last) "Qayerga" else if (i == 0) "Qayerdan" else "To‘xtash joyi"), size = 13.sp, color = C.muted); Txt(x, size = 16.sp, max = 2); if (i == 0) more?.invoke() } } }
 }
 /** Mijozda: yashil va kulrang belgi, orasida ingichka chiziq, faqat manzil matni */
@@ -199,13 +197,10 @@ fun Modifier.lap() = layout { m, c -> val up = LAP.roundToPx(); val p = m.measur
 
 /** Pastdan chiqadigan oyna */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun Sheet(title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = if (C.client)
+@Composable fun Sheet(title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
     ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true), containerColor = C.page, contentColor = C.ink, dragHandle = null, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), Alignment.Center) { Txt(title, Modifier.padding(horizontal = 48.dp), 18.sp, FontWeight.Medium, max = 1); Round("x", T("Yopish"), Modifier.align(Alignment.CenterEnd), 36.dp, 18.dp, C.line, on = close) }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(C.card).verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 18.dp, vertical = 16.dp).navigationBarsPadding(), Arrangement.spacedBy(12.dp), content = content)
-    } else
-    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true), containerColor = C.card, contentColor = C.ink) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(start = 18.dp, end = 18.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp)) { H(title, size = 21.sp); content() }
     }
 @Composable fun Ask(title: String, yes: String, close: () -> Unit, danger: Boolean = false, on: () -> Unit) = AlertDialog(close, { Btn(yes, kind = if (danger) "d" else "p") { close(); on() } }, dismissButton = { Btn(T("Yo‘q"), kind = "s", on = close) }, title = { Txt(title, size = 18.sp, w = FontWeight.SemiBold) }, containerColor = C.card)
 

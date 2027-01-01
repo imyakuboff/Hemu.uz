@@ -155,6 +155,7 @@ func (s *server) cors(w http.ResponseWriter) {
 type session struct {
 	id    int64
 	staff bool
+	role  string
 }
 
 // auth PHP bilan bir xil sessiyalar jadvalidan tekshiradi (bazada faqat hash).
@@ -170,7 +171,7 @@ func (s *server) auth(r *http.Request) (session, bool) {
 	}
 	h := sha256.Sum256([]byte(t))
 	var u session
-	err := s.db.QueryRowContext(r.Context(), s.q(`SELECT u.id, u.role='staff' FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.blocked=0 AND u.deleted_at IS NULL`), hex.EncodeToString(h[:]), now(0)).Scan(&u.id, &u.staff)
+	err := s.db.QueryRowContext(r.Context(), s.q(`SELECT u.id, u.role='staff', u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.blocked=0 AND u.deleted_at IS NULL`), hex.EncodeToString(h[:]), now(0)).Scan(&u.id, &u.staff, &u.role)
 	return u, err == nil
 }
 
@@ -182,7 +183,7 @@ func (s *server) events(w http.ResponseWriter, r *http.Request) {
 	if sh := r.URL.Query().Get("share"); shareRe.MatchString(sh) {
 		chs = []string{"share:" + sh}
 	} else if u, ok := s.auth(r); ok {
-		chs = []string{"user:" + strconv.FormatInt(u.id, 10)}
+		chs = []string{"user:" + strconv.FormatInt(u.id, 10), "role:" + u.role}
 		if u.staff {
 			chs = append(chs, "staff")
 		}

@@ -1,12 +1,17 @@
 package uz.yogo.app
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,7 +31,9 @@ import uz.yogo.core.ApiException
 import uz.yogo.core.Live
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); App.init(this); enableEdgeToEdge(); setContent { YogoTheme { Root() } } }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); page(intent) }
+    private fun page(i: Intent) { i.getStringExtra(uz.yogo.core.Notices.GO)?.takeIf { it.matches(Regex("home|notices|ride/\\d{1,10}")) }?.let { App.open = it } }
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); App.init(this); if (savedInstanceState == null) page(intent); enableEdgeToEdge(); setContent { YogoTheme { Root() } } }
 }
 
 /** Sahifalar to'plami: "home", "ride/12", "wallet"... */
@@ -38,7 +45,8 @@ fun share(s: String) = App.ctx.startActivity(Intent.createChooser(Intent(Intent.
 @Composable fun Root(nav: Nav = remember { Nav() }) {
     var err by remember { mutableStateOf<String?>(null) }; var tryNo by remember { mutableIntStateOf(0) }; val scope = rememberCoroutineScope()
     LaunchedEffect(tryNo) { err = null; try { App.load() } catch (e: ApiException) { err = e.message } }
-    if (App.logged) Listen()
+    if (App.logged) { Listen(); AskPush() }
+    LaunchedEffect(App.open, App.logged) { val p = App.open; if (p.isNotEmpty() && App.logged) { App.open = ""; if (p == "home" || (App.role != "client" && p != "notices")) nav.home() else nav.go(p) } }
     BackHandler(nav.stack.size > 1) { nav.back() }
     Box(Modifier.fillMaxSize().background(C.page)) {
         when {
@@ -53,11 +61,18 @@ fun share(s: String) = App.ctx.startActivity(Intent.createChooser(Intent(Intent.
     }
 }
 
+/** Bildirishnoma ruxsati bir marta so'raladi */
+@Composable private fun AskPush() {
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(Unit) { if (Build.VERSION.SDK_INT >= 33 && App.ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && App.once("push_asked")) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
+}
+
 /** Ekran ochiq paytda jonli hodisalarni eshitadi */
 @Composable private fun Listen() {
     val scope = rememberCoroutineScope(); val id = App.me?.l("id") ?: 0; val rt = App.rt
     LifecycleStartEffect(id, rt) { val l = if (rt.isEmpty()) null else Live(App.api, rt) { e, d -> runCatching { JSONObject(d) }.getOrNull()?.let { App.events.tryEmit(e to it) } }; onStopOrDispose { l?.close() } }
-    LaunchedEffect(id) { App.events.collect { (e, x) -> if (e == "notice") { App.toast = x.s("title"); scope.launch { quiet { App.refresh() } } } } }
+    LaunchedEffect(id) { App.notices("") }
+    LaunchedEffect(id) { App.events.collect { (e, x) -> if (e == "notice") scope.launch { App.notices(x.s("title")); quiet { App.refresh() } } } }
 }
 
 /** Kirish: telefon va SMS kodi */

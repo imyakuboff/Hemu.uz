@@ -38,6 +38,7 @@ import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import uz.yogo.core.ApiException
+import uz.yogo.core.TripService
 
 /** Yig'ilayotgan buyurtma. Har o'zgarishda yangi nusxa yaratiladi va narx qayta so'raladi */
 data class Order(
@@ -237,6 +238,7 @@ private val PAY = mapOf("cash" to "Naqd", "wallet" to "Hamyon", "company" to "Ko
     LaunchedEffect(id) { App.events.collect { (e, x) -> val v = r; if (e == "ride") quiet { load() } else if (e == "message") App.toast = T("Xabar") + ": " + x.s("text") else if (e == "car" && v?.o("driver")?.l("id") == x.l("id")) car = carPin(x.put("transport", v!!.o("driver")!!.s("transport")), v.o("class")!!.s("code")) } }
     val v = r ?: return Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = C.blue) }
     val a = v.point("from")!!; val b = v.point("to"); val st = v.s("status"); val d = v.o("driver"); val live = st in listOf("accepted", "arrived", "started"); val can = st in listOf("scheduled", "searching", "accepted", "arrived")
+    LaunchedEffect(live || st == "searching") { if (live || st == "searching") TripService.start(App.ctx, id) else TripService.stop(App.ctx) }
     LaunchedEffect(id) { if (b != null) quiet { line = App.obj("/route?a=${a.lat},${a.lng}&b=${b.lat},${b.lng}").line("line") } }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) { OsmMap(Modifier.fillMaxSize(), listOfNotNull(Pin(a.lat, a.lng, "a"), b?.let { Pin(it.lat, it.lng, "b", label = "${v.i("minutes")} ${T("daqiqa")}", sub = "${km1(v.optDouble("km"))} ${T("km")}") }, car.takeIf { live }), line, fit = line.size to id); IcoBtn("back", T("Orqaga"), Modifier.statusBarsPadding().padding(14.dp)) { nav.home() } }

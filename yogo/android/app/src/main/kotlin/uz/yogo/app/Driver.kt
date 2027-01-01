@@ -38,6 +38,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import uz.yogo.core.ApiException
 import uz.yogo.core.LineService
+import uz.yogo.core.Ring
 
 private val DOC = mapOf("license" to "Haydovchilik guvohnomasi", "passport" to "Pasport", "selfie" to "Selfi", "car_reg" to "Texpasport", "insurance" to "Sug‘urta", "car_photo" to "Mashina surati")
 
@@ -142,7 +143,7 @@ internal fun fine() = App.ctx.checkSelfPermission(Manifest.permission.ACCESS_FIN
         else Panel(Modifier.heightIn(max = 520.dp), white = x == null) {
             if (on && gps == "fake_gps") Tile(Modifier.fillMaxWidth(), C.redSoft, 12.dp) { Txt(T("Joylashuv ishonchsiz. Soxta GPS ni o‘chiring"), color = C.red) }
             if (on && !fine()) Tile(Modifier.fillMaxWidth(), C.redSoft, 12.dp, { ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }) { Txt(T("Aniq joylashuvga ruxsat bering"), color = C.red) }
-            if (o != null) Offer(o, pic) { s -> scope.act({ up() }) { App.post("/driver/offers/${o.o("ride")!!.l("id")}/$s") } }
+            if (o != null) Offer(o, pic) { s -> Ring.stop(); scope.act({ up() }) { App.post("/driver/offers/${o.o("ride")!!.l("id")}/$s") } }
             else if (r != null) { val st = r.s("status"); val cl = r.o("client")!!
                 Card { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { H(som(r.l("total")), size = 26.sp); Muted(T(mapOf("cash" to "Naqd olasiz", "wallet" to "Hisobdan to‘langan", "company" to "Kompaniya to‘laydi")[r.s("pay")] ?: "") + if (r.l("change_from") > 0) " · ${som(r.l("change_from"))} ${T("dan qaytim")}" else "", size = 14.sp) }; statusTag(st) }
                     Way(a!!.title, r.optJSONArray("stops").objects().map { it.s("title") }, b?.title, true); if (r.s("comment").isNotEmpty()) Tile(Modifier.fillMaxWidth(), pad = 12.dp) { Txt(r.s("comment")) } }
@@ -171,7 +172,7 @@ internal fun fine() = App.ctx.checkSelfPermission(Manifest.permission.ACCESS_FIN
 /** Yangi buyurtma taklifi: vaqt tugaguncha javob beriladi */
 @Composable private fun Offer(o: JSONObject, pic: String, answer: (String) -> Unit) {
     val r = o.o("ride")!!; var left by remember(r.l("id")) { mutableIntStateOf(o.i("left")) }; val total = remember(r.l("id")) { o.i("left").coerceAtLeast(1) }
-    LaunchedEffect(r.l("id")) { buzz(); while (left > 0) { delay(1000); left-- } }
+    Ringing(r.l("id"), o.i("left")); LaunchedEffect(r.l("id")) { while (left > 0) { delay(1000); left-- } }
     val hot = r.optDouble("surge", 1.0)
     Column(Modifier.fillMaxWidth().background(C.card)) {
         Row(Modifier.fillMaxWidth().background(C.soft).padding(16.dp)) { Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
@@ -230,7 +231,8 @@ fun km1(v: Double): String = if (v >= 10) "${Math.round(v)}" else (Math.round(v 
         Tile(Modifier.weight(1f), pad = 13.dp) { Row { Txt(way?.let { "${it.i("min")} ${T("daqiqa")}" } ?: "—", size = 17.sp, w = FontWeight.Medium); if (way != null) Txt(" • ${km1(way.optDouble("km"))} ${T("km")}", size = 17.sp, color = C.muted, max = 1) }; Txt(T("yo‘lda"), size = 13.sp) } }
     Btn(T(if (drawn) "Navigator" else "Yo‘l chizish"), Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = way != null || drawn, on = go)
 }
-internal fun buzz() { runCatching { android.media.RingtoneManager.getRingtone(App.ctx, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION))?.play() } }
+/** Taklif ekranda turguncha musiqa chalinadi */
+@Composable internal fun Ringing(id: Long, left: Int) = DisposableEffect(id) { if (left > 0) Ring.start(App.ctx, left * 1000L); onDispose { Ring.stop() } }
 
 /** Oldindan berilgan buyurtmalar taxtasi */
 @Composable internal fun Board(back: () -> Unit, up: () -> Unit) {

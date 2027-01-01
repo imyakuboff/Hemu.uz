@@ -19,6 +19,17 @@ final class Notify {
             foreach (Db::all('SELECT * FROM bot_chats WHERE user_id=?', [$id]) as $c) if ($c['channel'] !== 'sms') Bot::send($c['channel'], $c['chat_id'], trim("$title\n$text"));
         });
     }
+    /** Ommaviy push: har bir odamga bildirishnoma yoziladi, ochiq ilovalarga darhol boradi. Nechta odamga ketgani qaytadi */
+    public static function broadcast(int $by, string $to, string $title, string $text): int {
+        if (Db::val('SELECT 1 FROM broadcasts WHERE title=? AND text=? AND audience=? AND at>? LIMIT 1', [$title, $text, $to, now(-120)])) fail('already'); // ikki marta bosilsa
+        $roles = $to === 'all' ? ['client', 'driver', 'courier'] : [$to]; $in = implode(',', array_fill(0, count($roles), '?'));
+        return Db::tx(function () use ($by, $to, $title, $text, $roles, $in) {
+            $n = Db::run("INSERT INTO notices (user_id,title,text) SELECT id,?,? FROM users WHERE role IN ($in) AND blocked=0 AND deleted_at IS NULL", [$title, $text, ...$roles])->rowCount();
+            Db::insert('broadcasts', ['title' => $title, 'text' => $text, 'audience' => $to, 'cnt' => $n, 'user_id' => $by]); Auth::audit($by, 'push', "$to $n: $title");
+            foreach ($roles as $r) self::push("role:$r", 'notice', ['title' => $title, 'text' => $text, 'ride_id' => null]);
+            return $n;
+        });
+    }
     /** Resend. Lokalda (kalit "test") xat yuborilmaydi, logga yoziladi */
     public static function mail(string $to, string $subject, string $text): bool {
         if (is_dev() && env('RESEND_API_KEY') === 'test') { error_log("MAIL $to: $subject"); return true; }

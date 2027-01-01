@@ -21,7 +21,7 @@ val shared = tasks.register("sharedAssets") {
 android {
     namespace = "uz.yogo.app"
     compileSdk = 36
-    defaultConfig { minSdk = 26; targetSdk = 36; versionCode = 1; versionName = "1.0.0"; buildConfigField("String", "BASE_URL", "\"$url\"") }
+    defaultConfig { minSdk = 26; targetSdk = 36; versionCode = 2; versionName = "1.1.0"; buildConfigField("String", "BASE_URL", "\"$url\"") }
     flavorDimensions += "kim"
     productFlavors {
         listOf("client", "driver", "courier").forEach { create(it) { dimension = "kim"; applicationId = "uz.yogo.$it"; buildConfigField("String", "ROLE", "\"$it\"") } }
@@ -31,7 +31,7 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     sourceSets["main"].assets.srcDir(shared.map { it.outputs.files.singleFile })
-    lint { disable += "NotificationPermission" } // LineService faqat haydovchi va kuryerda ishlaydi, ruxsat o'sha manifestlarda
+    lint { disable += "NotificationPermission" } // ruxsat MainActivity (AskPush) da so'raladi
     testOptions.unitTests { isIncludeAndroidResources = true; all { it.maxHeapSize = "2g"; it.systemProperty("robolectric.graphicsMode", "NATIVE") } }
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

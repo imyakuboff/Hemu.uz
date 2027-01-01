@@ -121,7 +121,7 @@ private fun transport(code: String) = App.config!!.list("transports").firstOrNul
             Box(Modifier.align(Alignment.CenterHorizontally).size(38.dp, 4.dp).background(C.line, CircleShape))
             if (on && gps == "fake_gps") Tile(Modifier.fillMaxWidth(), C.redSoft, 12.dp) { Txt(T("Joylashuv ishonchsiz. Soxta GPS ni o‘chiring"), color = C.red) }
             if (on && !fine()) Tile(Modifier.fillMaxWidth(), C.redSoft, 12.dp, { ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }) { Txt(T("Aniq joylashuvga ruxsat bering"), color = C.red) }
-            when { o != null -> Offer(o) { s -> scope.act({ up() }) { App.post("/driver/offers/${o.o("ride")!!.l("id")}/$s") } }; r != null -> Job(nav, r, at, up); else -> Idle(d, on, open, go, ::online, ::start) }
+            when { o != null -> Offer(o) { s -> uz.yogo.core.Ring.stop(); scope.act({ up() }) { App.post("/driver/offers/${o.o("ride")!!.l("id")}/$s") } }; r != null -> Job(nav, r, at, up); else -> Idle(d, on, open, go, ::online, ::start) }
         }
     }
 }
@@ -145,7 +145,7 @@ private fun transport(code: String) = App.config!!.list("transports").firstOrNul
 
 /** Yangi buyurtma: vaqt tugaguncha javob beriladi */
 @Composable private fun Offer(o: JSONObject, answer: (String) -> Unit) {
-    val r = o.o("ride")!!; var left by remember(r.l("id")) { mutableIntStateOf(o.i("left")) }; val total = remember(r.l("id")) { o.i("left").coerceAtLeast(1) }; LaunchedEffect(r.l("id")) { buzz(); while (left > 0) { delay(1000); left-- } }
+    val r = o.o("ride")!!; var left by remember(r.l("id")) { mutableIntStateOf(o.i("left")) }; val total = remember(r.l("id")) { o.i("left").coerceAtLeast(1) }; Ringing(r.l("id"), o.i("left")); LaunchedEffect(r.l("id")) { while (left > 0) { delay(1000); left-- } }
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(16.dp)) {
         Row { Column(Modifier.weight(1f)) { Txt(T("Yangi yetkazish") + " · ${km1(r.optDouble("km"))} ${T("km")}", size = 15.sp, color = C.muted); H(som(r.l("price")), size = 32.sp); Txt("${T("Sizga")} ${som(r.l("net"))}", size = 15.sp) }
             Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(C.soft).clickable(role = Role.Button) { answer("decline") }.semantics { contentDescription = T("Yo‘q") }, Alignment.Center) { Ico("x", 22.dp) } }

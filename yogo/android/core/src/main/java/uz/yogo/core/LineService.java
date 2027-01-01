@@ -1,10 +1,7 @@
 package uz.yogo.core;
 
 import android.Manifest;
-import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -21,6 +18,8 @@ import android.os.HandlerThread;
 import android.os.IBinder;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Haydovchi liniyada: ekran o'chiq bo'lsa ham joylashuv yuboriladi, yangi buyurtma jiringlaydi. */
 public final class LineService extends Service implements LocationListener {
@@ -43,6 +42,23 @@ public final class LineService extends Service implements LocationListener {
         }
     };
 
+    /** Mijoz bekor qilsa yoki taklif boshqa haydovchiga o'tsa musiqa to'xtaydi. */
+    private final Runnable watch = new Runnable() {
+        @Override public void run() {
+            if (Ring.isOn()) try {
+                Object d = api.call("GET", "/driver", null);
+                if (d instanceof JSONObject && ((JSONObject) d).isNull("offer")) Ring.stop();
+            } catch (ApiException e) { /* tarmoq yo'q: vaqti tugaganda o'zi to'xtaydi */ }
+            if (Ring.isOn()) bg.postDelayed(this, 3000);
+            else getSystemService(NotificationManager.class).cancel(2);
+        }
+    };
+
+    /** Taklifga javob berish uchun qolgan soniya. */
+    static int left(String json) {
+        try { return Math.max(3, Math.min(120, new JSONObject(json).optInt("left", 15))); } catch (JSONException e) { return 15; }
+    }
+
     public static void start(Context c) { c.startForegroundService(new Intent(c, LineService.class)); }
     public static void stop(Context c) { c.stopService(new Intent(c, LineService.class)); }
 
@@ -50,13 +66,12 @@ public final class LineService extends Service implements LocationListener {
     @Override public int onStartCommand(Intent intent, int flags, int id) {
         if (thread != null) return START_STICKY;
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("line", "Liniya", NotificationManager.IMPORTANCE_LOW));
-        nm.createNotificationChannel(new NotificationChannel("offer", "Yangi buyurtma", NotificationManager.IMPORTANCE_HIGH));
+        Notices.channels(this);
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             stopSelf();
             return START_NOT_STICKY;
         }
-        ServiceCompat.startForeground(this, 1, note("line", "Siz liniyadasiz", "Buyurtma kutilmoqda", true),
+        ServiceCompat.startForeground(this, 1, Notices.note(this, "line", "Siz liniyadasiz", "Buyurtma kutilmoqda", "").setOngoing(true).setAutoCancel(false).setPriority(NotificationCompat.PRIORITY_LOW).setCategory(NotificationCompat.CATEGORY_SERVICE).build(),
             Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0);
         SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
         api = new Api(p.getString("base", ""));
@@ -70,19 +85,16 @@ public final class LineService extends Service implements LocationListener {
             if (lm.getAllProviders().contains(pr)) lm.requestLocationUpdates(pr, 3000, 5, this, thread.getLooper());
         bg.postDelayed(tick, 20000);
         live = new Live(api, rt, (e, d) -> {
-            if (e.equals("offer")) nm.notify(2, note("offer", "Yangi buyurtma", "Ochish uchun bosing", false));
-            else if (e.equals("message")) nm.notify(3, note("offer", "Yangi xabar", "Ochish uchun bosing", false));
+            if (e.equals("offer")) {
+                int left = left(d);
+                Ring.start(this, left * 1000L);
+                nm.notify(2, Notices.note(this, "offer2", "Yangi buyurtma!", "Qabul qilish uchun bosing", "home").setCategory(NotificationCompat.CATEGORY_CALL).setTimeoutAfter(left * 1000L).build());
+                bg.removeCallbacks(watch);
+                bg.postDelayed(watch, 3000);
+            } else if (e.equals("notice")) Notices.check(this);
+            else if (e.equals("message")) nm.notify(3, Notices.note(this, "push", "Yangi xabar", "Ochish uchun bosing", "home").build());
         });
         return START_STICKY;
-    }
-
-    private Notification note(String ch, String title, String text, boolean ongoing) {
-        Intent i = getPackageManager().getLaunchIntentForPackage(getPackageName());
-        PendingIntent pi = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        return new NotificationCompat.Builder(this, ch).setSmallIcon(android.R.drawable.ic_menu_mylocation).setContentTitle(title).setContentText(text)
-            .setContentIntent(pi).setOngoing(ongoing).setAutoCancel(!ongoing)
-            .setPriority(ongoing ? NotificationCompat.PRIORITY_LOW : NotificationCompat.PRIORITY_MAX)
-            .setCategory(ongoing ? NotificationCompat.CATEGORY_SERVICE : NotificationCompat.CATEGORY_CALL).build();
     }
 
     @SuppressWarnings("deprecation")
@@ -105,6 +117,7 @@ public final class LineService extends Service implements LocationListener {
 
     @Override public void onDestroy() {
         getSystemService(LocationManager.class).removeUpdates(this);
+        Ring.stop();
         if (live != null) live.close();
         if (thread != null) thread.quitSafely();
         last = null;

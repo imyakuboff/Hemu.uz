@@ -75,6 +75,9 @@ t('email kodi: yangi hisob, qayta kirish, begona raqam, xodim', function () {
         $c = Auth::sendMail('ali2@gmail.com')['dev_code']; err('code_old', fn() => Auth::verify('+998935550014', $c, 'client', '', '', 'boshqa@gmail.com')); err('bad_email', fn() => Http::email('ali@'));
     } finally { putenv('RESEND_API_KEY'); }
 });
+t('ommaviy push: faqat tanlangan guruhga, ikki marta ketmaydi', function () { $c = client(); $d = driver(); Db::update('users', ['role' => 'driver'], 'id=?', [$d]); $b = client(); Db::update('users', ['blocked' => 1], 'id=?', [$b]); $s = Db::insert('users', ['role' => 'staff', 'staff_role' => 'owner', 'email' => 'push@gmail.com', 'name' => 'Ega']);
+    $has = fn($u) => (int)Db::val("SELECT COUNT(*) FROM notices WHERE user_id=? AND title='Aksiya'", [$u]); $n = Notify::broadcast($s, 'client', 'Aksiya', '20%'); eq([$has($c), $has($d), $has($b), $has($s)], [1, 0, 0, 0]); eq($n, (int)Db::val("SELECT COUNT(*) FROM users WHERE role='client' AND blocked=0 AND deleted_at IS NULL"));
+    err('already', fn() => Notify::broadcast($s, 'client', 'Aksiya', '20%')); Notify::broadcast($s, 'all', 'Aksiya', '20%'); eq([$has($c), $has($d), $has($b)], [2, 1, 0]); });
 t('demo faqat o\'zini o\'chiradi', function () { $u = (int)Db::val('SELECT COUNT(*) FROM users'); $r = (int)Db::val('SELECT COUNT(*) FROM rides'); Demo::fill(); eq(count(Tips::list()) > 0, true); Demo::wipe(); eq([(int)Db::val('SELECT COUNT(*) FROM users'), (int)Db::val('SELECT COUNT(*) FROM rides')], [$u, $r]); });
 t('balans har doim daftar yig\'indisiga teng', fn() => eq(Db::all('SELECT b.owner,b.owner_id FROM balances b LEFT JOIN (SELECT owner,owner_id,account,SUM(amount) s FROM ledger GROUP BY owner,owner_id,account) l USING(owner,owner_id,account) WHERE b.amount<>COALESCE(l.s,0)'), []));
 echo "\n$pass ta o'tdi, " . count($bad) . " ta yiqildi\n"; exit($bad ? 1 : 0);

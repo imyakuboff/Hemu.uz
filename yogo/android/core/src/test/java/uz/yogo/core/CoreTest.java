@@ -22,6 +22,18 @@ public class CoreTest {
         assertEquals("server", assertThrows(ApiException.class, () -> Api.parse("<html>502")).code);
     }
 
+    @Test public void taklifVaqti() {
+        assertEquals(25, LineService.left("{\"ride_id\":7,\"left\":25}"));
+        assertEquals(15, LineService.left("buzuq"));
+        assertEquals(3, LineService.left("{\"left\":0}"));
+    }
+
+    @Test public void safarTugadi() {
+        org.junit.Assert.assertTrue(TripService.over("{\"id\":7,\"status\":\"done\"}", 7));
+        org.junit.Assert.assertFalse(TripService.over("{\"id\":8,\"status\":\"done\"}", 7));
+        org.junit.Assert.assertFalse(TripService.over("{\"id\":7,\"status\":\"arrived\"}", 7));
+    }
+
     @Test public void sse() {
         List<String> got = new ArrayList<>();
         Live.Parser p = new Live.Parser((e, d) -> got.add(e + "=" + d));

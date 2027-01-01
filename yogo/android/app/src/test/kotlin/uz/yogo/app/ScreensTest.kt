@@ -11,6 +11,9 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import org.json.JSONArray
 import org.json.JSONObject
+import uz.yogo.core.Ring
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -94,6 +97,13 @@ class ScreensTest {
         admin("GET", "/api/admin/drivers/$id").o("data")!!.list("docs").forEach { admin("POST", "/api/admin/documents/${it.l("id")}", json("status" to "ok")) }; admin("POST", "/api/admin/drivers/$id/approve", JSONObject())
     }
     /** Taklif kelguncha joylashuvni yuborib turadi */
+    /** Admin hammaga push yuboradi: telefonda bildirishnoma chiqadi, bosilsa xabarlar sahifasi ochiladi */
+    private fun push(title: String) {
+        admin("POST", "/api/admin/push", json("to" to "client", "title" to title, "text" to "20% chegirma")); val nm = shadowOf(App.ctx.getSystemService(android.app.NotificationManager::class.java))
+        val end = System.currentTimeMillis() + 15000; val q = { nm.allNotifications.filter { it.extras.getString("android.title") == title } }
+        while (q().isEmpty()) { if (System.currentTimeMillis() > end) throw AssertionError("Push kelmadi"); settle(200) }
+        settle(1500); assertEquals(1, q().size); assertEquals("push", q()[0].channelId); assertEquals("notices", shadowOf(q()[0].contentIntent).savedIntent.getStringExtra(uz.yogo.core.Notices.GO))
+    }
     private fun offer(a: Api, rt: String, id: Long) { val end = System.currentTimeMillis() + 25000; while (System.currentTimeMillis() < end) { a.position(rt, 41.3270, 69.2355, 90, false); if (a.g("/driver").o("offer")?.o("ride")?.l("id") == id) return; Thread.sleep(1000) }; throw AssertionError("Taklif kelmadi") }
     private fun order(a: Api, service: String, at: P = chorsu, leave: Boolean = false): Long { val b = json("service" to service, "from" to at.json(), "to" to station.json(), "parcel_size" to "small", "receiver_name" to "Aziz", "receiver_phone" to "+998901234567"); val q = a.p("/quote", b) as JSONObject; val c = q.list("classes").let { l -> l.firstOrNull { it.s("kind") == "courier" } ?: l.first() }; return (a.p("/rides", b.put("quote_id", q.s("quote_id")).put("class_id", c.l("class_id")).put("pay", "cash").put("leave_door", leave)) as JSONObject).l("id") }
 
@@ -105,7 +115,7 @@ class ScreensTest {
             val nav = Nav(); ui.setContent { YogoTheme { Root(nav) } }; see("Qayerga boramiz?"); shot("1-bosh")
             tap("Qayerdan"); type("Manzilni yozing", "Chorsu"); settle(1500); tap("Chorsu", true); tap("Qayerga boramiz?"); type("Manzilni yozing", "aeroport"); settle(1500); tap("aeroporti", true)
             see("Buyurtma berish"); shot("2-narx"); desc("Qo‘shimcha"); see("Izoh"); shot("3-qoshimcha"); type("Izoh", "Sinov"); tap("Saqlash"); see("Buyurtma berish")
-            tap("Buyurtma berish", true); signIn("+99890$n"); type("Ismi", "Madina"); shot("4-kirish"); tap("Kod olish"); tap("Tasdiqlash"); tap("Buyurtma berish", true); see("Mashina qidiryapmiz")
+            tap("Buyurtma berish", true); signIn("+99890$n"); type("Ismi", "Madina"); shot("4-kirish"); tap("Kod olish"); tap("Tasdiqlash"); tap("Buyurtma berish", true); see("Mashina qidiryapmiz"); push("Aksiya $n")
             val id = nav.top.removePrefix("ride/").toLong(); shot("5-qidiruv"); offer(d, rt, id); d.p("/driver/offers/$id/accept"); see("Chevrolet Cobalt"); shot("6-haydovchi")
             val r = d.g("/rides/$id"); assertEquals("Sinov", r.s("comment"))
             desc("Yozish"); type("Xabar", "Salom"); ui.onNodeWithContentDescription("Yuborish").performClick(); settle(1500); see("Salom", false); assertEquals("Salom", (d.call("GET", "/chat/ride/$id", null) as JSONArray).getJSONObject(0).s("text")); ui.onNodeWithContentDescription("Orqaga").performClick(); see("Chevrolet Cobalt")
@@ -129,7 +139,7 @@ class ScreensTest {
         }
         val c = api("+99897$n", "client"); val id = order(c, if (App.role == "driver") "taxi" else "delivery")
         try {
-            offer(App.api, rt, id); see("olaman"); shot("4-taklif"); tap("olaman", true); see("Yetib keldim"); shot("5-safar"); tap("Yetib keldim"); tap("Safarni boshlash")
+            offer(App.api, rt, id); see("olaman"); assertTrue("musiqa chalinmadi", Ring.isOn()); shot("4-taklif"); tap("olaman", true); see("Yetib keldim"); assertFalse("musiqa to'xtamadi", Ring.isOn()); shot("5-safar"); tap("Yetib keldim"); tap("Safarni boshlash")
             c.g("/rides/$id").s("pin").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }; see("Yakunlash"); shot("6-yolda"); tap("Yakunlash")
             c.g("/rides/$id").s("receiver_code").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }; see("ta safar"); assertEquals("done", c.g("/rides/$id").s("status"))
             desc("Menyu"); shot("7-menyu"); tap("Daromad"); see("Komissiya"); shot("7-daromad"); desc("Orqaga"); if ((App.api.call("GET", "/driver/goals", null) as JSONArray).length() > 0) { desc("Menyu"); tap("Maqsadlar"); see("Mening maqsadlarim"); see("/ 5 ta buyurtma"); shot("8-maqsad"); see("Go yig‘ish"); tapTask(); shot("8-go"); tap("Qanday ishlaydi"); see("Bitta mijoz"); shot("8-qoida"); ui.onAllNodesWithContentDescription("Orqaga").onFirst().performClick(); settle(500); see("Kunlik maqsad") }; if (App.on("board")) { desc("Menyu"); tap("Oldindan"); see("Meniki"); desc("Orqaga") }; desc("Menyu"); tap("Sozlama"); see("Kunlik maqsad"); shot("9-sozlama")
@@ -145,7 +155,7 @@ class ScreensTest {
         slide("Liniyaga chiqish"); see("Buyurtma qidirilmoqda"); val rt = App.rt; uz.yogo.core.LineService.last = android.location.Location("t").apply { latitude = 41.3270; longitude = 69.2355; bearing = 40f }; settle(2500); shot("3-navbatda")
         val c = api("+99897$n", "client"); val id = order(c, "delivery")
         try {
-            offer(App.api, rt, id); see("olaman"); see("Posilka: kichik"); shot("4-taklif"); tap("olaman", true); see("Posilkani olishga boring"); see("Yuboruvchi"); shot("5-olish"); slide("Yetib keldim"); slide("Posilkani oldim")
+            offer(App.api, rt, id); see("olaman"); see("Posilka: kichik"); assertTrue("musiqa chalinmadi", Ring.isOn()); shot("4-taklif"); tap("olaman", true); see("Posilkani olishga boring"); assertFalse("musiqa to'xtamadi", Ring.isOn()); see("Yuboruvchi"); shot("5-olish"); slide("Yetib keldim"); slide("Posilkani oldim")
             c.g("/rides/$id").s("pin").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }; see("Posilkani yetkazing"); see("Aziz"); shot("6-topshirish"); slide("Topshirdim")
             c.g("/rides/$id").s("receiver_code").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }; see("1 ta buyurtma"); assertEquals("done", c.g("/rides/$id").s("status"))
             // Eshik oldiga: suratsiz yakunlanmaydi

@@ -22,6 +22,8 @@ import uz.yogo.core.Api
 import uz.yogo.core.ApiException
 import uz.yogo.core.LineService
 import uz.yogo.core.Money
+import uz.yogo.core.Notices
+import uz.yogo.core.TripService
 
 /** Nuqta: manzil nomi va koordinata */
 data class P(val title: String, val lat: Double, val lng: Double) {
@@ -71,6 +73,10 @@ object App {
     var lang by mutableStateOf("uz"); private set
     var dark by mutableStateOf<Boolean?>(null); private set
     var toast by mutableStateOf<String?>(null)
+    /** Bildirishnoma bosilganda ochiladigan sahifa */
+    var open by mutableStateOf("")
+    /** Push xabarlarni telefon bildirishnomasiga chiqaradi; ruxsat bo'lmasa ilova ichida ko'rsatamiz */
+    suspend fun notices(title: String) { withContext(Dispatchers.IO) { Notices.check(ctx) }; if (title.isNotEmpty() && !ctx.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()) toast = title }
     /** Go xizmatidan kelgan jonli hodisalar */
     val events = MutableSharedFlow<Pair<String, JSONObject>>(extraBufferCapacity = 64)
 
@@ -83,6 +89,7 @@ object App {
         setLanguage(prefs.getString("lang", null) ?: Locale.getDefault().language.takeIf { it in listOf("uz", "ru", "en") } ?: "uz")
         dark = if (prefs.contains("dark")) prefs.getBoolean("dark", false) else null
         prefs.edit().putString("base", base).apply()
+        Notices.schedule(ctx)
     }
 
     val logged get() = me != null
@@ -107,11 +114,13 @@ object App {
         prefs.edit().putString("rt", rt).apply()
         if (hasToken) try { me = obj("/me") } catch (e: ApiException) { if (e.code != "net" && e.code != "server") forget() else throw e }
     }
+    /** Shu kalit birinchi marta so'ralsa true */
+    fun once(k: String): Boolean = !prefs.getBoolean(k, false).also { prefs.edit().putBoolean(k, true).apply() }
     suspend fun refresh() { me = obj("/me") }
 
-    fun enter(r: JSONObject) { api.token = r.s("token"); prefs.edit().putString("token", r.s("token")).apply(); me = r.o("user") }
+    fun enter(r: JSONObject) { Notices.reset(ctx); api.token = r.s("token"); prefs.edit().putString("token", r.s("token")).apply(); me = r.o("user") }
     suspend fun logout() { try { post("/auth/logout") } catch (_: ApiException) { /* server o'chiq bo'lsa ham chiqamiz */ }; forget() }
-    fun forget() { if (role != "client") LineService.stop(ctx); api.token = ""; prefs.edit().remove("token").apply(); me = null }
+    fun forget() { if (role != "client") LineService.stop(ctx) else TripService.stop(ctx); Notices.reset(ctx); api.token = ""; prefs.edit().remove("token").apply(); me = null }
 
     internal fun forgetForTest() { config = null; forget() }
     fun setLanguage(l: String) { lang = l; api.setLang(l); prefs.edit().putString("lang", l).apply() }

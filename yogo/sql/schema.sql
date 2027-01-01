@@ -17,7 +17,7 @@ CREATE TABLE cities (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(80
 CREATE TABLE zones (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, city_id INT UNSIGNED, name VARCHAR(80) NOT NULL, kind ENUM('work','special','closed') NOT NULL, polygon JSON NOT NULL, active TINYINT NOT NULL DEFAULT 1);
 CREATE TABLE landmarks (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, title VARCHAR(160) NOT NULL, aliases VARCHAR(400) NOT NULL DEFAULT '', lat DOUBLE NOT NULL, lng DOUBLE NOT NULL);
 CREATE TABLE classes (
-  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code VARCHAR(20) NOT NULL UNIQUE, kind ENUM('taxi','courier') NOT NULL DEFAULT 'taxi',
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code VARCHAR(20) NOT NULL UNIQUE, kind ENUM('taxi','courier','cargo') NOT NULL DEFAULT 'taxi',
   name_uz VARCHAR(60) NOT NULL, name_ru VARCHAR(60) NOT NULL, name_en VARCHAR(60) NOT NULL,
   seats TINYINT NOT NULL DEFAULT 4, bags TINYINT NOT NULL DEFAULT 2, min_year SMALLINT NOT NULL DEFAULT 2005,
   rank_no TINYINT NOT NULL, sort INT NOT NULL DEFAULT 0, active TINYINT NOT NULL DEFAULT 1);
@@ -51,7 +51,7 @@ CREATE TABLE close_people (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id I
 CREATE TABLE points (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code CHAR(7) NOT NULL UNIQUE, name VARCHAR(100) NOT NULL, address VARCHAR(160) NOT NULL, spot VARCHAR(100) NOT NULL DEFAULT '', lat DOUBLE NOT NULL, lng DOUBLE NOT NULL, sites VARCHAR(300) NOT NULL DEFAULT '', opens INT NOT NULL DEFAULT 0, active TINYINT NOT NULL DEFAULT 1);
 CREATE TABLE quotes (id CHAR(24) PRIMARY KEY, user_id INT UNSIGNED, data JSON NOT NULL, expires_at DATETIME NOT NULL, KEY(expires_at));
 CREATE TABLE rides (
-  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, service ENUM('taxi','delivery','rental','intercity','return') NOT NULL DEFAULT 'taxi',
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, service ENUM('taxi','delivery','rental','intercity','return','cargo') NOT NULL DEFAULT 'taxi',
   source ENUM('app','site','desk','telegram','whatsapp','sms','qr','widget','api','regular') NOT NULL DEFAULT 'app',
   status ENUM('scheduled','searching','accepted','arrived','started','done','cancelled','no_car') NOT NULL,
   client_id INT UNSIGNED NOT NULL, driver_id INT UNSIGNED, class_id INT UNSIGNED NOT NULL, tariff_id INT UNSIGNED, zone_id INT UNSIGNED,

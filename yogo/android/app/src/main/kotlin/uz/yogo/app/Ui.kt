@@ -47,7 +47,8 @@ import androidx.compose.ui.unit.sp
 /** Ranglar: kulrang fon, oq kartalar, yorqin ko'k va yashil tugmalar */
 class Colors(val dark: Boolean) {
     private val co = App.role == "courier" // kuryer: sariq tugmalar, iliq kulrang kartalar
-    val blue = Color(if (co) 0xFF3F60E3 else 0xFF406FE5); val navy = Color(0xFF14172B); val yellow = Color(if (co) 0xFFFFE135 else 0xFFFEC50C); val cyan = if (co) blue else Color(0xFF38C8EA); val go = Color(0xFF3F9A22)
+    val client = !co // mijoz va haydovchi: to'yingan ko'k, yashil olib ketish belgisi
+    val blue = Color(if (co) 0xFF3F60E3 else if (client) 0xFF0A5FE0 else 0xFF406FE5); val pickup = Color(0xFF0B9E74); val navy = Color(0xFF14172B); val yellow = Color(if (co) 0xFFFFE135 else 0xFFFEC50C); val cyan = if (co) blue else Color(0xFF38C8EA); val go = Color(0xFF3F9A22)
     val hero = Brush.linearGradient(listOf(Color(0xFF7440AE), Color(0xFF3F63D8), Color(0xFF137FA6)))
     /** Safar sarlavhasi: havo rangdan binafshaga; hamyon: ko'k */
     val ride = Brush.linearGradient(listOf(Color(0xFF1C7E9A), Color(0xFF4A5AA0), Color(0xFF6A3F9C)))
@@ -97,7 +98,7 @@ private val vectors = HashMap<String, ImageVector>()
 
 private val cars = HashMap<String, ImageBitmap>()
 private val PIC = mapOf("courier" to "scooter", "moto" to "scooter", "small" to "bike", "medium" to "scooter", "big" to "van", "foot" to "bike", "car" to "economy")
-private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "minivan", "van", "scooter", "bike")
+private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "minivan", "van", "truck", "scooter", "bike")
 /** Mashina surati: klass, transport yoki posilka o'lchami kodi bo'yicha */
 @Composable fun Car(code: String, m: Modifier) {
     val f = (PIC[code] ?: code).takeIf { it in PICS } ?: "economy"; val a = LocalContext.current.assets
@@ -111,7 +112,7 @@ private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "m
     }
 }
 @Composable fun IcoBtn(n: String, label: String, m: Modifier = Modifier, bg: Color = C.card, tint: Color = C.ink, dot: Boolean = false, on: () -> Unit) =
-    Surface(on, m.size(48.dp).semantics { contentDescription = label }, shape = CircleShape, color = bg, contentColor = tint, shadowElevation = if (bg == C.card) 3.dp else 0.dp) { Box(contentAlignment = Alignment.Center) { Ico(n); if (dot) Box(Modifier.align(Alignment.TopEnd).padding(12.dp).size(9.dp).background(C.red, CircleShape)) } }
+    Surface(on, m.size(48.dp).semantics { contentDescription = label }, shape = if (n == "menu" && C.client) RoundedCornerShape(15.dp) else CircleShape, color = bg, contentColor = tint, shadowElevation = if (bg == C.card) 3.dp else 0.dp) { Box(contentAlignment = Alignment.Center) { Ico(n); if (dot) Box(Modifier.align(Alignment.TopEnd).padding(12.dp).size(9.dp).background(C.red, CircleShape)) } }
 @Composable fun Tile(m: Modifier = Modifier, bg: Color = C.soft, pad: Dp = 16.dp, on: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
     Column(m.clip(RoundedCornerShape(16.dp)).background(bg).then(if (on != null) Modifier.clickable(role = Role.Button, onClick = on) else Modifier).padding(pad), content = content)
 @Composable fun Chip(s: String, sel: Boolean = false, m: Modifier = Modifier, on: () -> Unit) =
@@ -121,10 +122,11 @@ private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "m
     OutlinedTextField(v, on, m.fillMaxWidth(), label = { Text(label, letterSpacing = 0.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = lines == 1, minLines = lines, keyboardOptions = KeyboardOptions(keyboardType = type), shape = RoundedCornerShape(14.dp), textStyle = TextStyle(fontSize = 16.sp, color = C.ink, fontFamily = INTER),
         colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = C.card, unfocusedContainerColor = C.field, focusedBorderColor = C.blue, unfocusedBorderColor = Color.Transparent, focusedLabelColor = C.blue, unfocusedLabelColor = C.muted))
 @Composable fun Toggle(s: String, v: Boolean, sub: String = "", on: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-    Column(Modifier.weight(1f)) { Txt(s, w = FontWeight.Medium); if (sub.isNotEmpty()) Muted(sub) }; Switch(v, on, Modifier.semantics { contentDescription = s }, colors = SwitchDefaults.colors(checkedTrackColor = C.blue, uncheckedTrackColor = C.field, uncheckedBorderColor = C.muted, uncheckedThumbColor = C.muted))
+    Column(Modifier.weight(1f)) { Txt(s, w = FontWeight.Medium); if (sub.isNotEmpty()) Muted(sub) }; Switch(v, on, Modifier.semantics { contentDescription = s }, colors = SwitchDefaults.colors(checkedTrackColor = C.blue, uncheckedTrackColor = if (C.client) (if (C.dark) C.line else Color(0xFFC3C6CC)) else C.field, uncheckedBorderColor = if (C.client) Color.Transparent else C.muted, uncheckedThumbColor = if (C.client) Color.White else C.muted))
 }
 @Composable fun KV(k: String, v: String, strong: Boolean = false) = Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { Txt(k, Modifier.weight(1f), color = C.muted); Txt(v, w = if (strong) FontWeight.Bold else FontWeight.Normal) }
-@Composable fun Dot(end: Boolean) = Ico(if (end) "end" else "hail", 20.dp, C.ink)
+@Composable fun Dot(end: Boolean) = if (!C.client) Ico(if (end) "end" else "hail", 20.dp, C.ink) else
+    Box(Modifier.size(30.dp).background(if (end) C.soft else C.pickup, RoundedCornerShape(if (end) 15.dp else 9.dp)), Alignment.Center) { Ico(if (end) "flags" else "man", if (end) 20.dp else 18.dp, if (end) C.ink else Color.White) }
 /** Oq karta */
 @Composable fun Card(m: Modifier = Modifier, pad: Dp = 16.dp, gap: Dp = 10.dp, content: @Composable ColumnScope.() -> Unit) = Column(m.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.card).padding(pad), Arrangement.spacedBy(gap), content = content)
 /** Bo'lakli tanlagich */
@@ -132,8 +134,8 @@ private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "m
 @Composable fun Stop(p: P, end: Boolean) = Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) { Dot(end); Spacer(Modifier.width(12.dp)); Txt(p.title, max = 2) }
 @Composable fun Kpi(k: String, v: String, m: Modifier = Modifier, bg: Color = C.soft) = Tile(m, bg, 14.dp) { Muted(k); H(v, size = 20.sp) }
 /** O'zbekiston raqami: hudud | raqam | bayroq. Tanib bo'lmasa bitta qutida */
-@Composable fun Plate(s: String) {
-    val m = Regex("^(\\d{2})\\s*([A-Z]?)\\s*(\\d{3})\\s*([A-Z]{2,3})$").find(s.uppercase().trim()); val box = Modifier.background(if (C.dark) C.page else C.card, RoundedCornerShape(8.dp)).height(36.dp)
+@Composable fun Plate(s: String, bg: Color = if (C.dark) C.page else C.card) {
+    val m = Regex("^(\\d{2})\\s*([A-Z]?)\\s*(\\d{3})\\s*([A-Z]{2,3})$").find(s.uppercase().trim()); val box = Modifier.background(bg, RoundedCornerShape(8.dp)).height(36.dp)
     if (m == null) return Box(box.padding(horizontal = 10.dp), Alignment.Center) { Txt(s, size = 17.sp, w = FontWeight.SemiBold, max = 1) }
     val (reg, a, n, z) = m.destructured
     Row(box.semantics(true) { contentDescription = s }, verticalAlignment = Alignment.CenterVertically) {
@@ -143,16 +145,31 @@ private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "m
     }
 }
 /** Ikki manzil: kulrang doiradagi belgilar, orasida punktir */
-@Composable fun Way(from: String, stops: List<String>, to: String?, small: Boolean = false, more: (@Composable () -> Unit)? = null) = Column { val all = listOf(from) + stops + listOfNotNull(to); val ink = C.muted; val at = if (small) 10.dp else 19.dp
+@Composable fun Way(from: String, stops: List<String>, to: String?, small: Boolean = false, more: (@Composable () -> Unit)? = null) = Column { val all = listOf(from) + stops + listOfNotNull(to); val ink = C.muted; val w = if (!small) 38.dp else if (C.client) 30.dp else 20.dp; val at = w / 2
     all.forEachIndexed { i, x -> val last = i == all.lastIndex && to != null; val go = i < all.lastIndex
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            Box(Modifier.width(if (small) 20.dp else 38.dp).fillMaxHeight().drawBehind { if (go) drawLine(ink.copy(alpha = .55f), Offset(at.toPx(), (if (small) 30.dp else 44.dp).toPx()), Offset(at.toPx(), size.height - 2.dp.toPx()), 1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))) }) {
-                if (small) Box(Modifier.padding(top = 8.dp)) { Dot(last) } else Box(Modifier.size(38.dp).background(C.soft, CircleShape), Alignment.Center) { Dot(last) } }
+            Box(Modifier.width(w).fillMaxHeight().drawBehind { if (go) drawLine(ink.copy(alpha = .55f), Offset(at.toPx(), (if (!small) 44.dp else if (C.client) 38.dp else 30.dp).toPx()), Offset(at.toPx(), size.height - 2.dp.toPx()), 1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))) }) {
+                if (small) Box(Modifier.padding(top = if (C.client) 5.dp else 8.dp)) { Dot(last) } else Box(Modifier.size(38.dp).background(C.soft, CircleShape), Alignment.Center) { Dot(last) } }
             Column(Modifier.padding(start = 14.dp, bottom = if (go) 14.dp else 0.dp)) { Txt(T(if (last) "Qayerga" else if (i == 0) "Qayerdan" else "To‘xtash joyi"), size = 13.sp, color = C.muted); Txt(x, size = 16.sp, max = 2); if (i == 0) more?.invoke() } } }
 }
+/** Mijozda: yashil va kulrang belgi, orasida ingichka chiziq, faqat manzil matni */
+@Composable fun Path2(from: String, stops: List<String>, to: String?) = Column { val all = listOf(from) + stops + listOfNotNull(to); val line = C.line
+    all.forEachIndexed { i, x -> val go = i < all.lastIndex; Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Box(Modifier.width(30.dp).fillMaxHeight().drawBehind { if (go) drawLine(line, Offset(15.dp.toPx(), 30.dp.toPx()), Offset(15.dp.toPx(), size.height), 1.5.dp.toPx()) }) { Dot(i == all.lastIndex && to != null) }
+        Txt(x, Modifier.padding(start = 16.dp, top = 4.dp, bottom = if (go) 20.dp else 4.dp), 16.sp, max = 2) } } }
+/** Oynaning tepaga chiqib, xarita ustiga tushib turgan qismi */
+val LAP = 22.dp
+fun Modifier.lap() = layout { m, c -> val up = LAP.roundToPx(); val p = m.measure(c.copy(maxHeight = if (c.hasBoundedHeight) c.maxHeight + up else c.maxHeight)); layout(p.width, (p.height - up).coerceAtLeast(0)) { p.place(0, -up) } }
+
 /** Kulrang doirada belgi, ikki qator matn, o'ngda qiymat yoki strelka */
 @Composable fun Line2(icon: String, a: String, b: String = "", v: String = "", tint: Color = C.ink, on: (() -> Unit)? = null) = Row(Modifier.fillMaxWidth().then(if (on != null) Modifier.clickable(role = Role.Button, onClick = on) else Modifier).padding(vertical = 5.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
     Box(Modifier.size(38.dp).background(C.soft, CircleShape), Alignment.Center) { Ico(icon, 20.dp, tint) }; Column(Modifier.weight(1f)) { Txt(a, size = 16.sp); if (b.isNotEmpty()) Muted(b) }; if (v.isNotEmpty()) Txt(v, size = 16.sp, w = FontWeight.SemiBold) else if (on != null) Ico("next", 18.dp)
+}
+/** Soyasiz doira tugma */
+@Composable fun Round(icon: String, label: String, m: Modifier = Modifier, size: Dp = 44.dp, ico: Dp = 20.dp, bg: Color = C.soft, tint: Color = C.ink, on: () -> Unit) = Box(m.size(size).clip(CircleShape).background(bg).clickable(role = Role.Button, onClick = on).semantics { contentDescription = label }, Alignment.Center) { Ico(icon, ico, tint) }
+/** Ko'k belgi, nom va o'ngda qiymat, strelka yoki tumbler: tafsilotlar ro'yxati */
+@Composable fun Go(icon: String, s: String, v: String = "", sub: String = "", tint: Color = C.blue, tail: (@Composable () -> Unit)? = null, on: () -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button, onClick = on).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (icon.isNotEmpty()) { Ico(icon, 24.dp, tint); Spacer(Modifier.width(18.dp)) }; Column(Modifier.weight(1f)) { Txt(s, size = 16.sp, color = if (tint == C.red) C.red else Color.Unspecified, max = 2); if (sub.isNotEmpty()) Muted(sub, size = 14.sp) }; if (v.isNotEmpty()) Txt(v, Modifier.padding(start = 10.dp).widthIn(max = 150.dp), 15.sp, color = if (tail != null) C.ink else C.muted, max = 1); Spacer(Modifier.width(8.dp)); if (tail != null) tail() else Ico("next", 18.dp)
 }
 /** Aylana ko'rsatkichli kichik karta */
 @Composable fun Ring(icon: String, tint: Color, part: Float, mid: String, a: String, b: String, tag: String, on: () -> Unit) = Column(Modifier.width(124.dp).clip(RoundedCornerShape(16.dp)).background(C.soft).clickable(role = Role.Button, onClick = on).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -182,7 +199,11 @@ private val PICS = setOf("economy", "comfort", "plus", "business", "premier", "m
 
 /** Pastdan chiqadigan oyna */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun Sheet(title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+@Composable fun Sheet(title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = if (C.client)
+    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true), containerColor = C.page, contentColor = C.ink, dragHandle = null, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), Alignment.Center) { Txt(title, Modifier.padding(horizontal = 48.dp), 18.sp, FontWeight.Medium, max = 1); Round("x", T("Yopish"), Modifier.align(Alignment.CenterEnd), 36.dp, 18.dp, C.line, on = close) }
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(C.card).verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 18.dp, vertical = 16.dp).navigationBarsPadding(), Arrangement.spacedBy(12.dp), content = content)
+    } else
     ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true), containerColor = C.card, contentColor = C.ink) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(start = 18.dp, end = 18.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp)) { H(title, size = 21.sp); content() }
     }

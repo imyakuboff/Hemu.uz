@@ -13,8 +13,8 @@ final class Fare {
     /** To'rtburchakdagi javobsiz buyurtmalar va bo'sh haydovchilar joyi */
     private static function demand(float $lat, float $lng, float $km): array {
         $x = $km / 111.2; $y = $x / cos(deg2rad($lat)); $b = [$lat - $x, $lat + $x, $lng - $y, $lng + $y];
-        return [Db::all("SELECT from_lat a,from_lng b FROM rides WHERE status='searching' AND from_lat BETWEEN ? AND ? AND from_lng BETWEEN ? AND ? LIMIT 2000", $b),
-            Db::all("SELECT lat a,lng b FROM drivers d WHERE online=1 AND status='approved' AND pos_at>? AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? AND NOT EXISTS (SELECT 1 FROM rides r WHERE r.driver_id=d.user_id AND r.status IN ('accepted','arrived','started')) LIMIT 2000", [now(-90), ...$b])];
+        return [Db::all("SELECT from_lat a,from_lng b FROM rides WHERE status='searching' AND service<>'cargo' AND from_lat BETWEEN ? AND ? AND from_lng BETWEEN ? AND ? LIMIT 2000", $b),
+            Db::all("SELECT lat a,lng b FROM drivers d WHERE online=1 AND status='approved' AND pos_at>? AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? AND NOT EXISTS (SELECT 1 FROM classes k WHERE k.id=d.class_id AND k.kind='cargo') AND NOT EXISTS (SELECT 1 FROM rides r WHERE r.driver_id=d.user_id AND r.status IN ('accepted','arrived','started')) LIMIT 2000", [now(-90), ...$b])];
     }
     private static function rate(float $lat, float $lng, array $need, array $free): float {
         $n = fn(array $l) => count(array_filter($l, fn($p) => self::gap($lat, $lng, (float)$p['a'], (float)$p['b']) <= self::REACH)); $k = $n($need);
@@ -73,7 +73,7 @@ final class Fare {
     /** Barcha mos klasslar narxi. $in: from,to,stops,options,service,at,rental_id,parcel_size */
     public static function quote(array $in, ?int $user): array {
         $service = $in['service'] ?? 'taxi';
-        if (!in_array($service, ['taxi', 'delivery', 'rental', 'intercity'], true)) fail('bad_field', 422, ['field' => 'service']);
+        if (!in_array($service, ['taxi', 'delivery', 'rental', 'intercity', 'cargo'], true)) fail('bad_field', 422, ['field' => 'service']);
         if ($service !== 'taxi') Settings::need($service);
         $from = Geo::point($in['from'] ?? null, 'from');
         $to = $service === 'rental' ? null : Geo::point($in['to'] ?? null, 'to');
@@ -89,6 +89,7 @@ final class Fare {
         $surge = $at || $service !== 'taxi' ? 1.0 : self::surge($from);
         $size = $in['parcel_size'] ?? 'small'; $list = [];
         foreach (Db::all('SELECT * FROM classes WHERE active=1 ORDER BY sort') as $c) {
+            if (($c['kind'] === 'cargo') !== ($service === 'cargo')) continue;
             if ($c['kind'] === 'courier') {
                 if ($service !== 'delivery' || !Settings::on('couriers')) continue;
                 if ($r['km'] > (int)Db::val('SELECT MAX(max_km) FROM transports WHERE active=1' . ($size === 'big' ? ' AND big=1' : ''))) continue;

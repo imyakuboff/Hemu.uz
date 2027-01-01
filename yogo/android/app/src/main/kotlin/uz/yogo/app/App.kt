@@ -96,6 +96,8 @@ object App {
     val hasToken get() = api.token.isNotEmpty()
     fun on(f: String): Boolean = config?.o("features")?.b(f) == true
     fun classes(kind: String): List<JSONObject> = config?.list("classes").orEmpty().filter { it.s("kind") == kind }
+    /** Haydovchi mashinasi klasslari: yengil va yuk mashinalari */
+    fun carClasses() = classes("taxi") + classes("cargo")
     fun name(x: JSONObject): String = x.s(lang).ifEmpty { x.s("name_$lang") }.ifEmpty { x.s("uz") }.ifEmpty { x.s("name_uz") }
 
     /** Jonli xizmat manzili. Lokal sinovda 127.0.0.1 o'rniga server kompyuteri olinadi */

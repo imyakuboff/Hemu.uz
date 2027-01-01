@@ -118,11 +118,14 @@ class ScreensTest {
         try {
             val nav = Nav(); ui.setContent { YogoTheme { Root(nav) } }; see("Qayerga boramiz?"); shot("1-bosh")
             tap("Qayerdan"); type("Manzilni yozing", "Chorsu"); settle(1500); tap("Chorsu", true); tap("Qayerga boramiz?"); type("Manzilni yozing", "aeroport"); settle(1500); tap("aeroporti", true)
-            see("Buyurtma berish"); shot("2-narx"); desc("Qo‘shimcha"); see("Izoh"); shot("3-qoshimcha"); type("Izoh", "Sinov"); tap("Saqlash"); see("Buyurtma berish")
-            tap("Buyurtma berish", true); signIn("+99890$n"); type("Ismi", "Madina"); shot("4-kirish"); tap("Kod olish"); tap("Tasdiqlash"); tap("Buyurtma berish", true); see("Mashina qidiryapmiz"); push("Aksiya $n")
-            val id = nav.top.removePrefix("ride/").toLong(); shot("5-qidiruv"); offer(d, rt, id); d.p("/driver/offers/$id/accept"); see("Chevrolet Cobalt"); shot("6-haydovchi")
+            see("Buyurtma berish"); repeat(4) { d.position(rt, 41.3270, 69.2355, 90, false); settle(3500) }; shot("2-narx"); tap("Naqd"); see("Hamyonni to‘ldirish"); shot("2-tolov"); tap("Naqd"); settle(600)
+            tap("Yuk tashish"); see("Furgon, 1,5 t"); settle(500); shot("2-yuk"); tap("Xizmatlar"); see("Ijara"); shot("2-xizmat"); desc("Yopish"); settle(600); tap("Yetkazish"); see("Qabul qiluvchi"); shot("2-posilka"); tap("Taksi"); see("Ekonom")
+            tap("Tafsilotlar"); see("Bolalar o'rindig'i"); shot("3-tafsilot"); desc("Keyingi tarif"); see("Komfort"); settle(400); shot("3-tarif2"); tap("Haydovchiga izoh"); type("Izoh", "Sinov"); tap("Saqlash"); settle(600); see("Sinov"); tap("Qidiruvni tezlashtirish"); tap("+2", true); settle(600)
+            repeat(5) { desc("Keyingi tarif"); settle(200) }; see("Ekonom"); desc("Yopish"); settle(400); see("Buyurtma berish")
+            tap("Buyurtma berish", true); signIn("+99890$n"); type("Ismi", "Madina"); shot("4-kirish"); tap("Kod olish"); tap("Tasdiqlash"); tap("Buyurtma berish", true); see("Mashina qidiryapmiz")
+            val id = nav.top.removePrefix("ride/").toLong(); shot("5-qidiruv"); settle(500); assertEquals(2000, App.api.g("/rides/$id").i("raised")); offer(d, rt, id); d.p("/driver/offers/$id/accept"); see("Chevrolet Cobalt"); shot("6-haydovchi")
             val r = d.g("/rides/$id"); assertEquals("Sinov", r.s("comment"))
-            desc("Yozish"); type("Xabar", "Salom"); ui.onNodeWithContentDescription("Yuborish").performClick(); settle(1500); see("Salom", false); assertEquals("Salom", (d.call("GET", "/chat/ride/$id", null) as JSONArray).getJSONObject(0).s("text")); ui.onNodeWithContentDescription("Orqaga").performClick(); see("Chevrolet Cobalt")
+            tap("Haydovchi bilan aloqa"); see("Yozish"); shot("6-aloqa"); tap("Yozish"); type("Xabar", "Salom"); ui.onNodeWithContentDescription("Yuborish").performClick(); settle(1500); see("Salom", false); assertEquals("Salom", (d.call("GET", "/chat/ride/$id", null) as JSONArray).getJSONObject(0).s("text")); ui.onNodeWithContentDescription("Orqaga").performClick(); see("Chevrolet Cobalt"); push("Aksiya $n"); see("Chevrolet Cobalt")
             d.p("/driver/rides/$id/arrived"); see("Yetib keldi"); d.p("/driver/rides/$id/start", json("pin" to App.api.g("/rides/$id").s("pin"))); see("Safarda"); d.p("/driver/rides/$id/done"); see("Safar qanday o‘tdi?"); shot("7-baho")
             ui.onNodeWithContentDescription("5").performClick(); tap("Yuborish"); settle(1000); assertEquals(true, App.api.g("/rides/$id").b("rated"))
             for ((p, s) in listOf("rides" to "Safarlar", "wallet" to "Harakatlar", "me" to "Manzillarim", "help" to "Yangi murojaat", "returns" to "Qaytish reyslari")) { ui.runOnIdle { nav.home(); nav.go(p) }; see(s); shot("8-$p") }
@@ -140,9 +143,8 @@ class ScreensTest {
 
     @Test fun workerRide() {
         assumeTrue(App.role == "driver" && live.isNotEmpty()); val phone = "+99893$n"
-        ui.setContent { YogoTheme { Root() } }; signIn(phone); type("Ismi", "Bobur"); shot("1-kirish"); tap("Kod olish"); tap("Tasdiqlash"); see("Hujjatlar"); shot("2-ariza")
-        if (App.role == "driver") { type("Marka va model", "Chevrolet Cobalt"); type("Rangi", "Oq"); type("Yili", "2023"); type("Davlat raqami", "01A${n.takeLast(3)}BC") }
-        tap("Saqlash"); see("Saqlandi"); apply(App.api, App.role); see("Yuklandi"); tap("Tekshiruvga yuborish"); see("Ariza tekshirilmoqda"); approve(App.api); see("Liniyaga chiqish"); shot("3-liniya"); push("Aksiya $n"); see("Liniyaga chiqish")
+        ui.setContent { YogoTheme { Root() } }; signIn(phone); type("Ismi", "Bobur"); shot("1-kirish"); tap("Kod olish"); tap("Tasdiqlash"); see("Qanday ishlaysiz?"); tap("Komfort"); tap("Ekonom"); shot("2-ariza"); tap("Davom etish")
+        tap("Chevrolet Cobalt"); desc("Oq"); type("Yili", "2023"); type("Davlat raqami", "01A${n.takeLast(3)}BC"); shot("2-mashina"); tap("Davom etish"); see("Texpasport"); shot("2-hujjat"); apply(App.api, App.role); see("6/6"); tap("Davom etish"); see("Ma’lumotlarni tekshiring"); shot("2-tekshir"); tap("Tekshiruvga yuborish"); see("Ariza tekshirilmoqda"); shot("2-kutish"); approve(App.api); see("Liniyaga chiqish"); shot("3-liniya"); push("Aksiya $n"); see("Liniyaga chiqish")
         tap("Liniyaga chiqish"); see("Buyurtma qidirilmoqda"); shot("3-navbatda"); val rt = App.rt; radar()
         if (App.role == "driver") { // javobsiz 6 ta posilka: talab zonasi paydo bo'ladi
             App.api.p("/driver/profile", json("take_delivery" to false)); App.api.position(rt, 41.3270, 69.2355, 90, false); uz.yogo.core.LineService.last = android.location.Location("t").apply { latitude = 41.3270; longitude = 69.2355; bearing = 40f }
@@ -160,8 +162,8 @@ class ScreensTest {
 
     @Test fun courierRide() {
         assumeTrue(App.role == "courier" && live.isNotEmpty()); val nav = Nav()
-        ui.setContent { YogoTheme { Root(nav) } }; signIn("+99894$n"); type("Ismi", "Bobur"); shot("1-kirish"); tap("Kod olish"); tap("Tasdiqlash"); see("Hujjatlar"); tap("Mototsikl"); shot("2-ariza")
-        tap("Saqlash"); see("Saqlandi"); apply(App.api, App.role); see("Yuklandi"); tap("Tekshiruvga yuborish"); see("Ariza tekshirilmoqda"); approve(App.api); see("Liniyaga chiqish"); settle(5000); shot("3-liniya"); push("Aksiya $n"); see("Liniyaga chiqish")
+        ui.setContent { YogoTheme { Root(nav) } }; signIn("+99894$n"); type("Ismi", "Bobur"); shot("1-kirish"); tap("Kod olish"); tap("Tasdiqlash"); see("Nimada yetkazasiz?"); tap("Mototsikl"); shot("2-ariza")
+        tap("Davom etish"); see("Selfi"); apply(App.api, App.role); see("2/2"); tap("Davom etish"); tap("Tekshiruvga yuborish"); see("Ariza tekshirilmoqda"); approve(App.api); see("Liniyaga chiqish"); settle(5000); shot("3-liniya"); push("Aksiya $n"); see("Liniyaga chiqish")
         // Oxirigacha surilmasa hech narsa bo'lmaydi
         ui.onAllNodes(hasText("Liniyaga chiqish") and hasClickAction()).onLast().performTouchInput { swipe(centerLeft, center, 300) }; settle(1500); assertEquals(false, App.api.g("/driver").b("online"))
         slide("Liniyaga chiqish"); see("Buyurtma qidirilmoqda"); val rt = App.rt; uz.yogo.core.LineService.last = android.location.Location("t").apply { latitude = 41.3270; longitude = 69.2355; bearing = 40f }; settle(2500); shot("3-navbatda"); radar()

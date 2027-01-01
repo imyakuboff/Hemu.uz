@@ -26,6 +26,9 @@ func TestFits(t *testing.T) {
 		{"velosiped 8 km", del, Driver{Kind: "courier", MaxKm: 8}, true},
 		{"taksi kuryer buyurtmasini olmaydi", del, Driver{Kind: "taxi"}, false},
 		{"posilka istamagan taksi", Ride{Kind: "taxi", Class: 1, Service: "delivery"}, Driver{Kind: "taxi", Class: 1}, false},
+		{"yuk mashinasi yukni oladi", Ride{Kind: "cargo", Class: 20, Rank: 1, Service: "cargo"}, Driver{Kind: "cargo", Class: 20, Rank: 1}, true},
+		{"biznes yukni olmaydi", Ride{Kind: "cargo", Class: 20, Rank: 1, Service: "cargo"}, Driver{Kind: "taxi", Class: 3, Rank: 4, TakeLower: true}, false},
+		{"yuk mashinasi yo'lovchi olmaydi", eco, Driver{Kind: "cargo", Class: 21, Rank: 2, TakeLower: true}, false},
 		{"katta posilka", Ride{Kind: "courier", Size: "big"}, Driver{Kind: "courier", MaxKm: 25}, false},
 	}
 	for _, c := range cases {

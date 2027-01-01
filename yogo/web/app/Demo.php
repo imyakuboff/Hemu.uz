@@ -33,6 +33,14 @@ final class Demo {
             foreach ([['yordam', 'uz', 'faq', "Ko'p so'raladigan savollar", "## Qanday buyurtma beraman?\nManzilni yozing yoki bir jumlada ayting. Narx darhol ko'rinadi.\n## Naqd to'lasam bo'ladimi?\nHa. Hisobni Payme yoki Click orqali to'ldirish ham mumkin.\n## Bekor qilish pullikmi?\nHaydovchi topilgandan keyin bir necha daqiqa bepul."], ['maxfiylik', 'uz', 'page', 'Maxfiylik siyosati', "Bu matnni xizmat egasi o'z yuristi bilan to'ldirishi kerak."], ['shartlar', 'uz', 'page', 'Foydalanish shartlari', "Bu matnni xizmat egasi o'z yuristi bilan to'ldirishi kerak."]] as $p) Db::insert('pages', array_combine(['slug', 'lang', 'kind', 'title', 'body'], $p));
         });
     }
+    /** Yuk mashinasi klasslari: yo'q bo'lsagina qo'shiladi, narxini egasi panelda o'zgartiradi */
+    public static function cargo(): void {
+        if (Db::val("SELECT 1 FROM classes WHERE kind='cargo' LIMIT 1")) return;
+        Db::tx(function () { foreach ([['van', 'Furgon, 1,5 t', 'Фургон, 1,5 т', 'Van, 1.5 t', 1, 1990, 1, 25000, 3500, 400, 50000, 20], ['truck', 'Katta yuk, 5 t', 'Грузовик, 5 т', 'Truck, 5 t', 1, 1980, 2, 50000, 6000, 700, 110000, 21]] as [$c, $u, $r, $e, $s, $y, $rk, $ba, $km, $mi, $mn, $so]) {
+            $id = Db::insert('classes', ['code' => $c, 'kind' => 'cargo', 'name_uz' => $u, 'name_ru' => $r, 'name_en' => $e, 'seats' => $s, 'bags' => 0, 'min_year' => $y, 'rank_no' => $rk, 'sort' => $so]);
+            Db::insert('tariffs', ['class_id' => $id, 'base' => $ba, 'per_km' => $km, 'per_min' => $mi, 'min_price' => $mn, 'free_wait' => 15]);
+        } });
+    }
     /** Demo: 12 haydovchi, 3 kuryer, 6 mijoz va 2 haftalik safarlar. Raqamlar +99800... — haqiqiy abonentlarga tegishli emas */
     public static function fill(): void {
         if (Db::val('SELECT 1 FROM users WHERE is_demo=1 LIMIT 1')) return;

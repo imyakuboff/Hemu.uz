@@ -11,7 +11,11 @@ switch ($argv[1] ?? '') {
         // Eski bazada "go" hisobi yo'q bo'lsa qo'shiladi
         foreach (['balances', 'ledger'] as $t) if (!str_contains((string)Db::val(Db::pg() ? "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname=? AND connamespace='yogo'::regnamespace" : "SELECT column_type FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name='account'", [Db::pg() ? "{$t}_account_check" : $t]), "'go'"))
             Db::pdo()->exec(Db::pg() ? "ALTER TABLE $t DROP CONSTRAINT {$t}_account_check, ADD CONSTRAINT {$t}_account_check CHECK (account IN ('money','bonus','go'))" : "ALTER TABLE $t MODIFY account ENUM('money','bonus','go') NOT NULL" . ($t === 'balances' ? " DEFAULT 'money'" : ''));
-        Demo::seed(); echo "Baza tayyor\n"; break;
+        // Yuk tashish: klass turi va xizmat ro'yxatiga "cargo" qo'shiladi
+        foreach ([['classes', 'kind', ['taxi', 'courier', 'cargo']], ['rides', 'service', ['taxi', 'delivery', 'rental', 'intercity', 'return', 'cargo']]] as [$t, $c, $l]) { $in = "'" . implode("','", $l) . "'";
+            if (!str_contains((string)Db::val(Db::pg() ? "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname=? AND connamespace='yogo'::regnamespace" : "SELECT column_type FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name='$c'", [Db::pg() ? "{$t}_{$c}_check" : $t]), "'cargo'"))
+                Db::pdo()->exec(Db::pg() ? "ALTER TABLE $t DROP CONSTRAINT IF EXISTS {$t}_{$c}_check, ADD CONSTRAINT {$t}_{$c}_check CHECK ($c IN ($in))" : "ALTER TABLE $t MODIFY $c ENUM($in) NOT NULL DEFAULT 'taxi'"); }
+        Demo::seed(); Demo::cargo(); echo "Baza tayyor\n"; break;
     case 'owner':
         $e = mb_strtolower($argv[2] ?? ''); if (!filter_var($e, FILTER_VALIDATE_EMAIL)) exit("Email kerak\n");
         $p = getenv('OWNER_PASSWORD') ?: ''; if ($p === '') { fwrite(STDERR, 'Parol (kamida 10 belgi): '); $p = trim((string)fgets(STDIN)); } if (mb_strlen($p) < 10) exit("Parol kamida 10 belgi\n");

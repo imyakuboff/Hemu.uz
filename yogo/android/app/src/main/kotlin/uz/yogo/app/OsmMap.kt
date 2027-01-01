@@ -39,10 +39,10 @@ import org.osmdroid.views.overlay.Polyline
 /** Yo'l uchlari: xarita shularga moslab yaqinlashadi */
 private val KEY = setOf("a", "b", "ak", "bk", "here")
 /** Xaritadagi belgi. kind: "here" olib ketish joyi, "a"/"b" yo'l uchlari (haydovchida "ak"/"bk"), "me" o'zim yoki mashina surati (t-taxi, t-black, t-van, t-moto) */
-data class Pin(val lat: Double, val lng: Double, val kind: String, val heading: Float = 0f, val label: String = "", val sub: String = "")
+data class Pin(val lat: Double, val lng: Double, val kind: String, val heading: Float = 0f, val label: String = "", val sub: String = "", val min: Int = 0)
 
 fun carPin(x: org.json.JSONObject, code: String = x.s("code")): Pin? = if (x.isNull("lat")) null else Pin(x.optDouble("lat"), x.optDouble("lng"),
-    when { x.s("kind") == "courier" || x.s("transport").let { it.isNotEmpty() && it != "car" } -> "t-moto"; code in listOf("business", "premier") -> "t-black"; code == "minivan" -> "t-van"; else -> "t-taxi" }, x.optDouble("heading", 0.0).toFloat())
+    when { x.s("kind") == "courier" || x.s("transport").let { it.isNotEmpty() && it != "car" } -> "t-moto"; code in listOf("business", "premier") -> "t-black"; code in listOf("minivan", "van", "truck") -> "t-van"; else -> "t-taxi" }, x.optDouble("heading", 0.0).toFloat())
 
 /** Boshqaruv panelida ko'rsatilgan OpenStreetMap manzili ({z}/{x}/{y}) */
 private class Tiles(val url: String) : OnlineTileSourceBase("yogo" + url.hashCode(), 1, 19, 256, ".png", arrayOf(url), "© OpenStreetMap", TileSourcePolicy(2, TileSourcePolicy.FLAG_NO_BULK or TileSourcePolicy.FLAG_NO_PREVENTIVE or TileSourcePolicy.FLAG_USER_AGENT_MEANINGFUL)) {
@@ -62,14 +62,14 @@ private fun tint(t: android.graphics.drawable.Drawable?) { val b = (t as? Bitmap
 /** Tungi xarita: kulrangga o'tkazib, teskari qilamiz va to'q ko'k tusga keltiramiz */
 private val NIGHT = ColorMatrixColorFilter(floatArrayOf(-.62f, 0f, 0f, 0f, 178f, 0f, -.6f, 0f, 0f, 178f, 0f, 0f, -.56f, 0f, 186f, 0f, 0f, 0f, 1f, 0f))
 private val icons = HashMap<String, BitmapDrawable>()
-private const val CYAN = 0xFF38C8EA.toInt(); private const val BLUE = 0xFF406FE5.toInt(); private const val INK = 0xFF16181D.toInt()
+private const val CYAN = 0xFF38C8EA.toInt(); private val CLIENT = App.role == "client"; private val BLUE = (if (App.role == "courier") 0xFF406FE5 else 0xFF0A5FE0).toInt(); private const val PICK = 0xFF0B9E74.toInt(); private const val INK = 0xFF16181D.toInt()
 private fun paint(c: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c }
 private fun face(c: Context, id: Int) = androidx.core.content.res.ResourcesCompat.getFont(c, id)
 /** Kattalashtirilgan belgi (24x24) */
 private fun glyph(cv: Canvas, n: String, x: Float, y: Float, size: Float, color: Int) { cv.save(); cv.translate(x, y); cv.scale(size / 24, size / 24); cv.drawPath(androidx.core.graphics.PathParser.createPathFromPathData(SOLID.getValue(n)).apply { fillType = android.graphics.Path.FillType.EVEN_ODD }, paint(color)); cv.restore() }
 private fun icon(c: Context, k: String): BitmapDrawable = icons.getOrPut(k) {
     val d = c.resources.displayMetrics.density
-    if (k in listOf("a", "b", "ak", "bk")) { val s = (24 * d).toInt(); val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val cv = Canvas(b); val r = s / 2f; cv.drawCircle(r, r, r, paint(when (k) { "a" -> CYAN; "b" -> BLUE; else -> INK })); cv.drawCircle(r, r, r * .38f, paint(-1)); BitmapDrawable(c.resources, b) }
+    if (k in listOf("a", "b", "ak", "bk")) { val s = (24 * d).toInt(); val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val cv = Canvas(b); val r = s / 2f; cv.drawCircle(r, r, r, paint(when (k) { "a" -> if (CLIENT) BLUE else CYAN; "b" -> if (CLIENT) INK else BLUE; else -> INK })); cv.drawCircle(r, r, r * .38f, paint(-1)); BitmapDrawable(c.resources, b) }
     else if (k.startsWith("cam")) { val s = (30 * d).toInt(); val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val cv = Canvas(b); val r = s / 2f; cv.drawCircle(r, r, r, paint(0xFFD63A3F.toInt())); cv.drawCircle(r, r, r * .72f, paint(-1)) // tezlik belgisi
         val t = android.text.TextPaint(paint(INK)).apply { textSize = (if (k.length > 5) 10 else 12) * d; typeface = face(c, R.font.inter_semibold); textAlign = Paint.Align.CENTER }; cv.drawText(k.drop(3).ifEmpty { "?" }, r, r - (t.ascent() + t.descent()) / 2, t); BitmapDrawable(c.resources, b) }
     else if (k == "me") { val s = (44 * d).toInt(); val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val cv = Canvas(b); cv.scale(s / 44f, s / 44f) // yo'nalish strelkasi: chap yuzi och, o'ng yuzi to'q
@@ -82,7 +82,7 @@ private fun icon(c: Context, k: String): BitmapDrawable = icons.getOrPut(k) {
 private class Tag2(val d: BitmapDrawable, val y: Float)
 private val bubbles = android.util.LruCache<String, Tag2>(24)
 /** Nuqta ustidagi oq pufak: rangli kvadratda belgi va ikki qator matn. "here": tayoqchali katta pufak, atrofida doira */
-private fun bubble(c: Context, p: Pin): Tag2 = bubbles.get(p.kind + p.label + "|" + p.sub) ?: run {
+private fun bubble(c: Context, p: Pin): Tag2 = bubbles.get(p.kind + p.label + "|" + p.sub + p.min) ?: if (CLIENT && p.kind != "b") pickup(c, p).also { bubbles.put(p.kind + p.label + "|" + p.sub + p.min, it) } else run {
     val d = c.resources.displayMetrics.density; val here = p.kind == "here"; val plain = p.kind == "b"; val two = p.sub.isNotEmpty(); val dark = p.kind.endsWith("k")
     val a = android.text.TextPaint(paint(INK)).apply { textSize = (if (here) 15 else 14) * d; typeface = face(c, if (here || plain) R.font.inter_regular else R.font.inter_medium) }; val s = android.text.TextPaint(paint(if (here) BLUE else 0xFF8A8F99.toInt())).apply { textSize = 13 * d; typeface = face(c, R.font.inter_regular) }
     val name = android.text.TextUtils.ellipsize(p.label, a, 190 * d, android.text.TextUtils.TruncateAt.END).toString(); val sq = if (plain) 0f else (if (here) 46 else 40) * d; val tx = if (plain) 12 * d else sq + 14 * d
@@ -94,7 +94,19 @@ private fun bubble(c: Context, p: Pin): Tag2 = bubbles.get(p.kind + p.label + "|
     cv.drawPath(body, paint(-1).apply { setShadowLayer(4 * d, 0f, d, 0x38000000) })
     if (!plain) { val o = 3 * d; cv.drawRoundRect(x0 + o, m + o, x0 + o + sq, m + o + sq, 11 * d, 11 * d, paint(if (dark) INK else CYAN)); val g = sq * .52f; glyph(cv, if (p.kind == "bk") "end" else if (App.role == "courier") "boxf" else "hail", x0 + o + (sq - g) / 2, m + o + (sq - g) / 2, g, if (dark) -1 else INK) }
     val mid = m + h / 2; if (p.sub.isEmpty()) cv.drawText(name, x0 + tx, mid + 5 * d, a) else if (here) { cv.drawText(p.sub, x0 + tx, mid - 5 * d, s); cv.drawText(name, x0 + tx, mid + 14 * d, a) } else { cv.drawText(name, x0 + tx, mid - 3 * d, a); cv.drawText(p.sub, x0 + tx, mid + 14 * d, s) }
-    Tag2(BitmapDrawable(c.resources, b), if (here) dot / b.height else 1f).also { bubbles.put(p.kind + p.label + "|" + p.sub, it) }
+    Tag2(BitmapDrawable(c.resources, b), if (here) dot / b.height else 1f).also { bubbles.put(p.kind + p.label + "|" + p.sub + p.min, it) }
+}
+/** Mijozda olib ketish joyi: yashil kvadratda necha daqiqa qolgani, qora tayoqcha, ko'k nuqta. Yozuv berilsa kvadrat oq pufak ichida turadi */
+private fun pickup(c: Context, p: Pin): Tag2 {
+    val d = c.resources.displayMetrics.density; val pill = p.sub.isNotEmpty(); val sq = 46 * d; val o = if (pill) 3 * d else 0f; val m = 6 * d; val txt = { s: Float, f: Int, k: Int -> android.text.TextPaint(paint(k)).apply { textSize = s * d; typeface = face(c, f) } }
+    val a = txt(14f, R.font.inter_medium, INK); val s = txt(12f, R.font.inter_regular, 0xFF70757F.toInt()); val name = android.text.TextUtils.ellipsize(p.label, a, 150 * d, android.text.TextUtils.TruncateAt.END).toString()
+    val w = if (pill) sq + 2 * o + 9 * d + maxOf(a.measureText(name), s.measureText(p.sub)) + 14 * d else sq; val h = sq + 2 * o; val dot = m + h + 26 * d; val b = Bitmap.createBitmap((w + 2 * m).toInt() + 1, (dot + 13 * d).toInt(), Bitmap.Config.ARGB_8888); val cv = Canvas(b); val cx = m + w / 2
+    cv.drawCircle(cx, dot, 11 * d, paint(-1).apply { setShadowLayer(3 * d, 0f, d, 0x40000000) }); cv.drawCircle(cx, dot, 8 * d, paint(BLUE)); cv.drawRoundRect(cx - 1.5f * d, m + h - d, cx + 1.5f * d, dot, d, d, paint(INK))
+    if (pill) cv.drawRoundRect(m, m, m + w, m + h, 17 * d, 17 * d, paint(-1).apply { setShadowLayer(4 * d, 0f, d, 0x38000000) })
+    cv.drawRoundRect(m + o, m + o, m + o + sq, m + o + sq, 14 * d, 14 * d, paint(PICK)); val sx = m + o + sq / 2
+    if (p.min > 0) { val n = txt(20f, R.font.inter_bold, -1).apply { textAlign = Paint.Align.CENTER }; val u = txt(11.5f, R.font.inter_semibold, -1).apply { textAlign = Paint.Align.CENTER }; cv.drawText("${p.min}", sx, m + o + 23 * d, n); cv.drawText(T("daq"), sx, m + o + 37 * d, u) } else glyph(cv, "man", sx - 12 * d, m + o + 11 * d, 24 * d, -1)
+    if (pill) { val tx = m + 2 * o + sq + 7 * d; cv.drawText(name, tx, m + h / 2 - 3 * d, a); cv.drawText(p.sub, tx, m + h / 2 + 14 * d, s) }
+    return Tag2(BitmapDrawable(c.resources, b), dot / b.height)
 }
 
 /** Talab yuqori joylar: serverdagi narx formulasidan. cells: kenglik, uzunlik, koeffitsiyent, zona raqami */
@@ -130,7 +142,7 @@ class MapCtl { internal var view: MapView? = null
 /**
  * OpenStreetMap xaritasi. fit o'zgarganda belgilar va yo'l ekranga sig'diriladi.
  */
-@Composable fun OsmMap(modifier: Modifier, pins: List<Pin>, line: List<P> = emptyList(), pre: List<P> = emptyList(), fit: Any? = null, near: Double = 16.0, heat: Heat? = null, zone: Int? = null, onZone: ((Int) -> Unit)? = null, ctl: MapCtl? = null, onPin: ((Pin) -> Unit)? = null, onTap: ((Double, Double) -> Unit)? = null, onCenter: ((Double, Double) -> Unit)? = null) {
+@Composable fun OsmMap(modifier: Modifier, pins: List<Pin>, line: List<P> = emptyList(), pre: List<P> = emptyList(), fit: Any? = null, near: Double = 16.0, heat: Heat? = null, zone: Int? = null, onZone: ((Int) -> Unit)? = null, ctl: MapCtl? = null, low: androidx.compose.ui.unit.Dp = 0.dp, onPin: ((Pin) -> Unit)? = null, onTap: ((Double, Double) -> Unit)? = null, onCenter: ((Double, Double) -> Unit)? = null) {
     val tap by rememberUpdatedState(onTap); val pick by rememberUpdatedState(onZone); val hit by rememberUpdatedState(onPin); val dark = C.dark; val city = App.config?.optJSONArray("cities")?.optJSONObject(0); var view by remember { mutableStateOf<MapView?>(null) }; val last = remember { arrayOf<Any?>(Unit) }
     Box(modifier.clipToBounds()) {
         AndroidView({ c ->
@@ -146,10 +158,10 @@ class MapCtl { internal var view: MapView? = null
             val d = m.resources.displayMetrics.density
             if (heat != null) m.overlays.add(HeatLayer(heat, zone, dark))
             // pre: haydovchidan mijozgacha, kulrang
-            listOf(pre to 0xFF8A8D94.toInt(), line to (if (App.role == "courier") INK else 0xFF3F9A22.toInt())).filter { it.first.size > 1 }.forEach { (l, k) -> listOf(0xE6FFFFFF.toInt() to 8f, k to 5f).forEach { (c, w) -> m.overlays.add(Polyline(m).apply { setPoints(l.map { GeoPoint(it.lat, it.lng) }); outlinePaint.color = c; outlinePaint.strokeWidth = w * d; outlinePaint.strokeCap = Paint.Cap.ROUND; outlinePaint.strokeJoin = Paint.Join.ROUND; setInfoWindow(null); setOnClickListener { _, _, _ -> false } }) } }
+            listOf(pre to 0xFF8A8D94.toInt(), line to (if (App.role == "courier") INK else BLUE)).filter { it.first.size > 1 }.forEach { (l, k) -> listOf(0xE6FFFFFF.toInt() to 8f, k to 5f).forEach { (c, w) -> m.overlays.add(Polyline(m).apply { setPoints(l.map { GeoPoint(it.lat, it.lng) }); outlinePaint.color = c; outlinePaint.strokeWidth = w * d; outlinePaint.strokeCap = Paint.Cap.ROUND; outlinePaint.strokeJoin = Paint.Join.ROUND; setInfoWindow(null); setOnClickListener { _, _, _ -> false } }) } }
             if (heat != null) heat.zones.forEachIndexed { i, z -> m.overlays.add(Marker(m).apply { position = GeoPoint(z.at.lat, z.at.lng); icon = bolt(m.context, z.x, i == zone); setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER); setInfoWindow(null); setOnMarkerClickListener { _, _ -> pick?.invoke(i); true } }) }
             pins.filter { it.kind != "here" }.forEach { p -> m.overlays.add(Marker(m).apply { position = GeoPoint(p.lat, p.lng); icon = icon(m.context, p.kind); setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER); rotation = -p.heading; setInfoWindow(null); setOnMarkerClickListener { _, _ -> false } }) }
-            pins.filter { it.label.isNotEmpty() }.forEach { p -> m.overlays.add(Marker(m).apply { val b = bubble(m.context, p); position = GeoPoint(p.lat, p.lng); icon = b.d; setAnchor(Marker.ANCHOR_CENTER, b.y); setInfoWindow(null); setOnMarkerClickListener { _, _ -> hit?.invoke(p); hit != null } }) }
+            pins.filter { it.label.isNotEmpty() || it.kind == "here" }.forEach { p -> m.overlays.add(Marker(m).apply { val b = bubble(m.context, p); position = GeoPoint(p.lat, p.lng); icon = b.d; setAnchor(Marker.ANCHOR_CENTER, b.y); setInfoWindow(null); setOnMarkerClickListener { _, _ -> hit?.invoke(p); hit != null } }) }
             if (last[0] != fit) { last[0] = fit
                 val pts = ((line + pre).map { GeoPoint(it.lat, it.lng) } + pins.filter { it.kind in KEY || line.isEmpty() && fit != null && !it.kind.startsWith("cam") }.map { GeoPoint(it.lat, it.lng) })
                 val go = { if (pts.size == 1) { m.controller.setZoom(near); m.controller.setCenter(pts[0]) } else if (pts.size > 1) { val bb = BoundingBox.fromGeoPointsSafe(pts); val up = bb.latitudeSpan * .22; m.zoomToBoundingBox(BoundingBox(bb.latNorth + up, bb.lonEast, bb.latSouth, bb.lonWest), false, ((if (pins.any { it.label.isNotEmpty() } || heat != null) 78 else 48) * d).toInt(), 17.0, null) } }
@@ -157,7 +169,7 @@ class MapCtl { internal var view: MapView? = null
             }
             m.invalidate()
         }
-        Txt("© OpenStreetMap", Modifier.align(Alignment.BottomStart).padding(horizontal = 8.dp, vertical = 2.dp), 9.sp, color = if (dark) Color(0xFFC3C8D4) else Color(0xFF5A606C))
+        Txt("© OpenStreetMap", Modifier.align(Alignment.BottomStart).padding(bottom = low).padding(horizontal = 8.dp, vertical = 2.dp), 9.sp, color = if (dark) Color(0xFFC3C8D4) else Color(0xFF5A606C))
     }
     LaunchedEffect(view) { val m = view ?: return@LaunchedEffect; while (onCenter != null) { m.mapCenter.let { onCenter(it.latitude, it.longitude) }; kotlinx.coroutines.delay(12000) } }
     LifecycleResumeEffect(view) { view?.onResume(); onPauseOrDispose { view?.onPause() } }

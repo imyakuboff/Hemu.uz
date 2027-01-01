@@ -76,7 +76,7 @@ func (s *server) candidates(ctx context.Context, r Ride, radius float64, limit i
 	dLng := radius / 80
 	debt := s.num(ctx, "debt_limit", 100000)
 	// Bo'sh, joylashuvi yangi, qarzi limitdan oshmagan, bu buyurtmani hali ko'rmagan haydovchilar
-	rows, err := s.db.QueryContext(ctx, s.q(`SELECT d.user_id,COALESCE(d.class_id,0),COALESCE(c.rank_no,0),CASE WHEN d.kind='courier' THEN 'courier' ELSE 'taxi' END,d.transport,d.lat,d.lng,COALESCE(d.home_lat,0),COALESCE(d.home_lng,0),d.take_lower,d.take_delivery,d.home_on,COALESCE(t.max_km,0),COALESCE(t.big,0)
+	rows, err := s.db.QueryContext(ctx, s.q(`SELECT d.user_id,COALESCE(d.class_id,0),COALESCE(c.rank_no,0),CASE WHEN d.kind='courier' THEN 'courier' ELSE COALESCE(c.kind,'taxi') END,d.transport,d.lat,d.lng,COALESCE(d.home_lat,0),COALESCE(d.home_lng,0),d.take_lower,d.take_delivery,d.home_on,COALESCE(t.max_km,0),COALESCE(t.big,0)
 		FROM drivers d LEFT JOIN classes c ON c.id=d.class_id LEFT JOIN transports t ON t.code=d.transport LEFT JOIN fleets f ON f.id=d.fleet_id AND f.status='active'
 		LEFT JOIN balances b ON b.owner=CASE WHEN f.id IS NULL THEN 'user' ELSE 'fleet' END AND b.owner_id=COALESCE(f.id,d.user_id) AND b.account='money'
 		WHERE d.online=1 AND d.status='approved' AND d.pos_at>? AND (d.gps_bad_until IS NULL OR d.gps_bad_until<?) AND d.lat BETWEEN ? AND ? AND d.lng BETWEEN ? AND ? AND d.user_id<>?

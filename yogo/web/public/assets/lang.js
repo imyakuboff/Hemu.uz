@@ -8,6 +8,65 @@ Qayerga boramiz?|Куда едем?|Where to?
 Narx safardan oldin ma’lum|Цена известна до поездки|Price known before the ride
 dan|и выше|and up
 Manzilni yozing yoki xaritani bosing|Введите адрес или нажмите на карту|Type an address or tap the map
+Yuk tashish|Грузовые|Cargo
+Xizmatlar|Услуги|Services
+Olib ketish joyi|Место подачи|Pickup point
+Tafsilotlar|Детали|Details
+Keyingi tarif|Следующий тариф|Next class
+≈ {n} daqiqada keladi|Через ≈ {n} мин приедет|Arrives in ≈ {n} min
+Qidiruvni tezlashtirish|Ускорить поиск|Speed up the search
+Yuqori narx haydovchini tezroq topadi|Высокая цена ускоряет поиск водителя|A higher price finds a driver faster
+Haydovchiga izoh|Комментарий водителю|Note for the driver
+Safarni rejalashtirish|Запланировать поездку|Schedule the ride
+Boshqa odamga buyurtma|Заказать другому человеку|Order for someone else
+Hamyonni to‘ldirish|Пополнить кошелёк|Top up the wallet
+Haydovchi bilan aloqa|Связь с водителем|Contact the driver
+Safarni ulashish|Поделиться поездкой|Share the ride
+Mashina haydovchisi bilan, soatlab|Машина с водителем, по часам|Car with a driver, by the hour
+Boshqa shaharga, narxi oldindan ma’lum|В другой город, цена известна заранее|To another city at a known price
+Tarif|Тариф|Class
+Ish turi|Вид работы|Type of work
+Ismingiz kim?|Как вас зовут?|What is your name?
+Qanday ishlaysiz?|Как вы работаете?|How do you work?
+Nimada yetkazasiz?|На чём доставляете?|How do you deliver?
+Yo‘lovchi tashish|Перевозка пассажиров|Passengers
+{n}-yildan yangi mashina|Машина с {n} года|Car from {n} or newer
+Har birini suratga oling: yorug‘ joyda, to‘liq va yaltiramasin.|Сфотографируйте каждый: при свете, целиком и без бликов.|Take a photo of each: in good light, in full, without glare.
+Old tomoni, muddati ko‘rinsin|Лицевая сторона, срок виден|Front side, expiry date visible
+Surat va ism yozilgan sahifa|Страница с фото и именем|The page with photo and name
+Yuzingiz aniq ko‘rinsin|Лицо видно чётко|Your face clearly visible
+Old tomoni, raqami o‘qilsin|Лицевая сторона, номер читается|Front side, number readable
+Amaldagi polis|Действующий полис|Valid policy
+Oldidan, raqami ko‘rinsin|Спереди, номер виден|From the front, plate visible
+Ma’lumotlarni tekshiring|Проверьте данные|Check your details
+Hammasi to‘g‘ri bo‘lsa, arizani yuboring. Xodimlar hujjatlarni ko‘rib chiqadi.|Если всё верно, отправьте заявку. Сотрудники проверят документы.|If everything is correct, send it. Our staff will check the documents.
+O‘zgartirish|Изменить|Edit
+Ariza yuborildi|Заявка отправлена|Application sent
+Ma’lumot va hujjatlaringiz bizda|Данные и документы получены|We have your details and documents
+Hujjatlar tekshirilmoqda|Документы проверяются|Checking the documents
+Liniyaga chiqasiz|Выходите на линию|You go online
+Tasdiqlangach shu ekran o‘zi ochiladi|После одобрения экран откроется сам|This screen opens by itself once approved
+Oq|Белый|White
+Qora|Чёрный|Black
+Kumush|Серебристый|Silver
+Kulrang|Серый|Grey
+Ko‘k|Синий|Blue
+Qizil|Красный|Red
+Sariq|Жёлтый|Yellow
+Yashil|Зелёный|Green
+Yogo bilan ishlang|Работайте с Yogo|Work with Yogo
+Onlayn ro‘yxatdan o‘ting, ofisga kelish shart emas|Регистрация онлайн, приезжать в офис не нужно|Sign up online, no office visit needed
+Taksi haydovchisi, o‘z mashinangizda|Водитель такси на своей машине|Taxi driver in your own car
+Furgon yoki yuk mashinasi|Фургон или грузовик|Van or truck
+Kuryer|Курьер|Courier
+Piyoda, velosiped, samokat yoki mototsikl|Пешком, на велосипеде, самокате или мотоцикле|On foot, by bike, scooter or motorcycle
+Telefon raqami bilan kirasiz|Входите по номеру телефона|Sign in with your phone number
+Kod keladi, parol kerak emas|Придёт код, пароль не нужен|You get a code, no password needed
+Mashina va hujjatlarni kiritasiz|Добавляете машину и документы|Add your car and documents
+Telefoningizda suratga olasiz|Фотографируете телефоном|Take photos with your phone
+Tasdiqlangach ishlaysiz|После одобрения начинаете работать|Start working once approved
+Javob bildirishnomada keladi|Ответ придёт в уведомлении|The answer comes as a notification
+Mashina rangini tanlang|Выберите цвет машины|Choose the car color
 Taksi|Такси|Taxi
 Yetkazish|Доставка|Delivery
 Shaharlararo|Межгород|Intercity

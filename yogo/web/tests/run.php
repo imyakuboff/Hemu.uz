@@ -7,7 +7,7 @@ require __DIR__ . '/../app/boot.php';
 if (!str_ends_with((string)Db::val('SELECT ' . (Db::pg() ? 'current_database()' : 'DATABASE()') . ''), '_test')) exit("Faqat *_test bazasida ishlaydi\n");
 if (Db::pg()) Db::pdo()->exec('DROP SCHEMA IF EXISTS yogo CASCADE'); else { Db::pdo()->exec('SET FOREIGN_KEY_CHECKS=0'); foreach (Db::all('SHOW TABLES') as $t) Db::pdo()->exec('DROP TABLE `' . array_values($t)[0] . '`'); }
 foreach (preg_split('/;\s*\n/', preg_replace('/^--.*$/m', '', file_get_contents(__DIR__ . '/../../sql/' . (Db::pg() ? 'schema.pg.sql' : 'schema.sql')))) as $q) if (trim($q) !== '') Db::pdo()->exec($q);
-Demo::seed(); Bot::$sent = []; Settings::set('router_url', ''); Settings::set('geocoder_url', ''); // testlar tashqi tarmoqqa chiqmaydi
+Demo::seed(); Demo::cargo(); Bot::$sent = []; Settings::set('router_url', ''); Settings::set('geocoder_url', ''); // testlar tashqi tarmoqqa chiqmaydi
 $pass = 0; $bad = [];
 function t(string $n, callable $f): void { global $pass, $bad; try { $f(); $pass++; echo "  ok  $n\n"; } catch (Throwable $e) { $bad[] = $n; echo "  XATO $n: " . $e->getMessage() . ' @' . basename($e->getFile()) . ':' . $e->getLine() . "\n"; } }
 function eq(mixed $a, mixed $b, string $m = ''): void { if ($a != $b) throw new Exception("$m kutilgan " . json_encode($b, JSON_UNESCAPED_UNICODE) . ', keldi ' . json_encode($a, JSON_UNESCAPED_UNICODE)); }
@@ -83,6 +83,11 @@ t('radarlar: xaritadan olinadi, admin tuzatgani saqlanadi', function () {
     eq(Radars::save([$n(11, '60'), $n(12, null), $n(13, '70', 39.65), ['type' => 'way', 'id' => 5], $n(14, 'signals')]), ['new' => 4, 'off' => 0, 'all' => 4]); eq($at(), [[41.31, 69.28, 60], [41.31, 69.28, 0], [41.31, 69.28, 0]]);
     Db::update('radars', ['kmh' => 50, 'edited' => 1], 'osm_id=?', ['12']); eq(Radars::save([$n(11, '80'), $n(12, '90'), $n(13, '70', 39.65)]), ['new' => 0, 'off' => 1, 'all' => 3]); eq(array_column($at(), 2), [80, 50]);
     eq(Radars::save([$n(11, '80')])['off'], 0); eq(count($at()), 2); Settings::set('f.radar', ''); eq($at(), []); Settings::set('f.radar', '1');
+});
+t('yuk tashish: faqat yuk klasslari, taksida ko\'rinmaydi', function () use ($bal) {
+    global $CH, $AT; $q = fn($s) => array_column(Fare::quote(['service' => $s, 'from' => $CH, 'to' => $AT], null)['classes'], 'kind'); eq(array_unique($q('cargo')), ['cargo']); eq(count($q('cargo')), 2); eq(in_array('cargo', $q('taxi'), true), false); eq(in_array('cargo', $q('delivery'), true), false);
+    $v = (int)Db::val("SELECT id FROM classes WHERE code='van'"); $c = client(); $d = driver($v); $r = ride($c, $d, ['service' => 'cargo', 'class_id' => $v]); $x = Db::one('SELECT service,status,price,surge FROM rides WHERE id=?', [$r]); eq([$x['service'], $x['status'], (float)$x['surge']], ['cargo', 'done', 1.0]); eq($x['price'] >= 50000, true); eq($bal($d), -(int)round($x['price'] * .12));
+    err('need_field', fn() => order($c, ['service' => 'taxi', 'class_id' => $v])); Settings::set('f.cargo', ''); try { err('feature_off', fn() => $q('cargo')); } finally { Settings::set('f.cargo', '1'); } Demo::cargo(); eq((int)Db::val("SELECT COUNT(*) FROM classes WHERE kind='cargo'"), 2);
 });
 t('demo buyurtma: taklif, povisheniya, komissiyasiz, balans o\'zgarmaydi', function () {
     Db::update('drivers', ['online' => 0], '1=1'); $d = driver(2); $o = driver(2); Db::update('drivers', ['lat' => 40.6846, 'lng' => 72.067], 'user_id IN (?,?)', [$d, $o]); Demo::order($d); $r = Demo::order($d);

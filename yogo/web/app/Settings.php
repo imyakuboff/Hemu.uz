@@ -19,6 +19,7 @@ final class Settings {
         'receiver_code' => ['Yetkazish va xizmatlar', 'Qabul qiluvchi kodi', 'Posilka faqat kod bilan beriladi', 1],
         'delivery_photo' => ['Yetkazish va xizmatlar', 'Topshirish surati', 'Kuryer albatta surat oladi', 0],
         'leave_door' => ['Yetkazish va xizmatlar', 'Eshik oldiga qoldirish', 'Kod o\'rniga surat', 1],
+        'cargo' => ['Yetkazish va xizmatlar', 'Yuk tashish', 'Furgon va yuk mashinasi buyurtma qilinadi', 1],
         'rental' => ['Yetkazish va xizmatlar', 'Haydovchi bilan ijara', 'Soat va kilometr paketlari', 1],
         'intercity' => ['Yetkazish va xizmatlar', 'Shaharlararo', 'Narxi oldindan ma\'lum yo\'nalishlar', 1],
         'telegram' => ['Ilovasiz buyurtma', 'Telegram', 'Buyurtma bot ichida', 1],

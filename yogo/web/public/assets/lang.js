@@ -308,6 +308,7 @@ To‘lov usuli|Способ оплаты|Payment method
 Buyurtma qidirilmoqda|Ищем заказы|Looking for orders
 {n} da yetib borasiz|Прибытие в {n}|Arrive at {n}
 {n} daqiqada yetib keladi|Приедет через {n} мин|Arrives in {n} min
+Qabul qilish uchun suring|Проведите, чтобы принять|Swipe to accept
 {s}ga olaman|Принять за {s}|Accept for {s}
 Bonuslar|Бонусы|Bonuses
 daq|мин|min

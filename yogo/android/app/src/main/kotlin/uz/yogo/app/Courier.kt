@@ -55,9 +55,11 @@ private val DARK = Color(0xFF21201F)
 private fun transport(code: String) = App.config!!.list("transports").firstOrNull { it.s("code") == code }
 
 /** Surib tasdiqlanadigan tugma. Ekran o'quvchi uchun oddiy bosish ham ishlaydi */
-@Composable fun Slide(s: String, sub: String = "", bg: Color = C.yellow, fg: Color = DARK, on: () -> Unit) {
+/** part: qolgan vaqt ulushi (1..0), rest: o'tib ketgan vaqt rangi */
+@Composable fun Slide(s: String, sub: String = "", bg: Color = C.yellow, fg: Color = DARK, part: Float = 1f, rest: Color = bg, on: () -> Unit) {
     val x = remember(s) { Animatable(0f) }; val scope = rememberCoroutineScope(); val den = LocalDensity.current
-    BoxWithConstraints(Modifier.fillMaxWidth().height(68.dp).clip(CircleShape).background(bg)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(68.dp).clip(CircleShape).background(rest)) {
+        if (part > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(part.coerceAtMost(1f)).background(bg))
         val max = with(den) { (maxWidth - 68.dp).toPx() }.coerceAtLeast(1f)
         Box(Modifier.fillMaxSize().semantics(mergeDescendants = true) { role = Role.Button; onClick { on(); true } }
             .draggable(rememberDraggableState { d -> scope.launch { x.snapTo((x.value + d).coerceIn(0f, max)) } }, Orientation.Horizontal, onDragStopped = {
@@ -153,7 +155,7 @@ private fun transport(code: String) = App.config!!.list("transports").firstOrNul
         Parcel(r); Spot("boxf", T("Olish"), r.point("from")!!.title, "${km1(o.optDouble("km"))} ${T("km")}"); r.optJSONArray("stops").objects().forEach { Spot("spot", T("To‘xtash joyi"), it.s("title")) }; r.point("to")?.let { Spot("end", T("Topshirish"), it.title, "${km1(r.optDouble("km"))} ${T("km")}") }
         if (r.s("comment").isNotEmpty()) Tile(Modifier.fillMaxWidth(), pad = 12.dp) { Txt(r.s("comment")) }
         // Tugma foni qolgan vaqtni ko'rsatadi
-        Box(Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(18.dp)).background(if (C.dark) Color(0xFFB8A95A) else Color(0xFFFFF4B0)).clickable(left > 0, role = Role.Button) { answer("accept") }) { Box(Modifier.fillMaxHeight().fillMaxWidth((left / total.toFloat()).coerceIn(0f, 1f)).background(C.yellow)); Txt(T("{s}ga olaman").replace("{s}", som(r.l("price"))), Modifier.align(Alignment.Center), 18.sp, FontWeight.SemiBold, DARK) } }
+        Slide(T("{s}ga olaman").replace("{s}", som(r.l("price"))), T("Qabul qilish uchun suring"), part = left / total.toFloat(), rest = if (C.dark) Color(0xFFB8A95A) else Color(0xFFFFF4B0)) { if (left > 0) answer("accept") } }
 }
 
 /** Faol yetkazish: olish, so'ng topshirish. Har bosqichda faqat kerakli odam va manzil ko'rinadi */

@@ -186,7 +186,7 @@ internal fun fine() = App.ctx.checkSelfPermission(Manifest.permission.ACCESS_FIN
             Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(if (C.dark) C.card else Color(0xFFE1E3E7)).clickable(role = Role.Button) { answer("decline") }.semantics { contentDescription = T("Yo‘q") }, Alignment.Center) { Ico("x", 22.dp) } }
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) { Way(r.point("from")!!.title, r.optJSONArray("stops").objects().map { it.s("title") }, r.point("to")?.title, true); if (r.s("comment").isNotEmpty()) Tile(Modifier.fillMaxWidth(), pad = 12.dp) { Txt(r.s("comment")) }
             // Tugma foni qolgan vaqtni ko'rsatadi
-            Box(Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF9C9EA3)).clickable(left > 0, role = Role.Button) { answer("accept") }) { Box(Modifier.fillMaxHeight().fillMaxWidth((left / total.toFloat()).coerceIn(0f, 1f)).background(Color(0xFF50B82D))); Txt(T("{s}ga olaman").replace("{s}", som(r.l("price"))), Modifier.align(Alignment.Center), 18.sp, FontWeight.SemiBold, Color.White) } }
+            Slide(T("{s}ga olaman").replace("{s}", som(r.l("price"))), T("Qabul qilish uchun suring"), Color(0xFF3F9A22), Color.White, left / total.toFloat(), Color(0xFF85888E)) { if (left > 0) answer("accept") } }
     }
 }
 private val TASKS = mapOf("telegram" to "Telegram kanalga a’zo bo‘ling", "instagram" to "Instagram sahifaga a’zo bo‘ling", "friends_sms" to "Do‘stlarga SMS orqali", "friends_tg" to "Do‘stlarga Telegram orqali", "drivers_sms" to "Haydovchilarga SMS orqali", "drivers_tg" to "Haydovchilarga Telegram orqali")

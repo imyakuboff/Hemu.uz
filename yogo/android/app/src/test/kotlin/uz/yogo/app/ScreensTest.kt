@@ -65,7 +65,9 @@ class ScreensTest {
         val x = ui.onAllNodes(m).onLast(); runCatching { x.performScrollTo() }; settle(100); x.performClick(); settle(200)
     }
     /** Surib tasdiqlanadigan tugma: haqiqiy barmoq harakati */
-    private fun slide(s: String) { see(s, false); val x = ui.onAllNodes(hasText(s) and hasClickAction()).onLast(); runCatching { x.performScrollTo() }; settle(200); x.performTouchInput { swipeRight(durationMillis = 400) }; settle(600) }
+    /** Oddiy bosish va yarmigacha surish qabul qilmaydi */
+    private fun poke() { val x = ui.onAllNodes(hasText("olaman", true) and hasClickAction()).onLast(); x.performTouchInput { click() }; x.performTouchInput { swipe(centerLeft, center, 200) }; settle(900); see("olaman"); assertTrue("surilmasdan qabul qilindi", Ring.isOn()) }
+    private fun slide(s: String, sub: Boolean = false) { see(s, sub); val x = ui.onAllNodes(hasText(s, sub) and hasClickAction()).onLast(); runCatching { x.performScrollTo() }; settle(200); x.performTouchInput { swipeRight(durationMillis = 400) }; settle(600) }
     private fun desc(s: String) { val end = System.currentTimeMillis() + 15000; while (ui.onAllNodesWithContentDescription(s).fetchSemanticsNodes().isEmpty()) { if (System.currentTimeMillis() > end) throw AssertionError("Belgi yo'q: $s"); settle(100) }; ui.onAllNodesWithContentDescription(s).onLast().let { runCatching { it.performScrollTo() }; it.performClick() }; settle(500) }
     private fun hasClick() = hasClickAction() or hasAnyAncestor(hasClickAction())
     private fun type(label: String, s: String) { see(label); ui.onAllNodes(hasSetTextAction() and hasText(label, true)).onFirst().performTextReplacement(s); settle(100) }
@@ -149,7 +151,7 @@ class ScreensTest {
         }
         val c = api("+99897$n", "client"); val id = order(c, if (App.role == "driver") "taxi" else "delivery")
         try {
-            offer(App.api, rt, id); see("olaman"); assertTrue("musiqa chalinmadi", Ring.isOn()); shot("4-taklif"); tap("olaman", true); see("Yetib keldim"); assertFalse("musiqa to'xtamadi", Ring.isOn()); shot("5-safar"); tap("Yetib keldim"); tap("Safarni boshlash")
+            offer(App.api, rt, id); see("olaman"); assertTrue("musiqa chalinmadi", Ring.isOn()); shot("4-taklif"); poke(); slide("olaman", true); see("Yetib keldim"); assertFalse("musiqa to'xtamadi", Ring.isOn()); shot("5-safar"); tap("Yetib keldim"); tap("Safarni boshlash")
             c.g("/rides/$id").s("pin").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }; see("Yakunlash"); shot("6-yolda"); tap("Yakunlash")
             c.g("/rides/$id").s("receiver_code").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }; see("ta safar"); assertEquals("done", c.g("/rides/$id").s("status"))
             desc("Menyu"); shot("7-menyu"); tap("Daromad"); see("Komissiya"); shot("7-daromad"); desc("Orqaga"); if ((App.api.call("GET", "/driver/goals", null) as JSONArray).length() > 0) { desc("Menyu"); tap("Maqsadlar"); see("Mening maqsadlarim"); see("/ 5 ta buyurtma"); shot("8-maqsad"); see("Go yig‘ish"); tapTask(); shot("8-go"); tap("Qanday ishlaydi"); see("Bitta mijoz"); shot("8-qoida"); ui.onAllNodesWithContentDescription("Orqaga").onFirst().performClick(); settle(500); see("Kunlik maqsad") }; if (App.on("board")) { desc("Menyu"); tap("Oldindan"); see("Meniki"); desc("Orqaga") }; desc("Menyu"); tap("Sozlama"); see("Kunlik maqsad"); shot("9-sozlama")
@@ -165,11 +167,11 @@ class ScreensTest {
         slide("Liniyaga chiqish"); see("Buyurtma qidirilmoqda"); val rt = App.rt; uz.yogo.core.LineService.last = android.location.Location("t").apply { latitude = 41.3270; longitude = 69.2355; bearing = 40f }; settle(2500); shot("3-navbatda"); radar()
         val c = api("+99897$n", "client"); val id = order(c, "delivery")
         try {
-            offer(App.api, rt, id); see("olaman"); see("Posilka: kichik"); assertTrue("musiqa chalinmadi", Ring.isOn()); shot("4-taklif"); tap("olaman", true); see("Posilkani olishga boring"); assertFalse("musiqa to'xtamadi", Ring.isOn()); see("Yuboruvchi"); shot("5-olish"); slide("Yetib keldim"); slide("Posilkani oldim")
+            offer(App.api, rt, id); see("olaman"); see("Posilka: kichik"); assertTrue("musiqa chalinmadi", Ring.isOn()); shot("4-taklif"); poke(); slide("olaman", true); see("Posilkani olishga boring"); assertFalse("musiqa to'xtamadi", Ring.isOn()); see("Yuboruvchi"); shot("5-olish"); slide("Yetib keldim"); slide("Posilkani oldim")
             c.g("/rides/$id").s("pin").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }; see("Posilkani yetkazing"); see("Aziz"); shot("6-topshirish"); slide("Topshirdim")
             c.g("/rides/$id").s("receiver_code").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }; see("1 ta buyurtma"); assertEquals("done", c.g("/rides/$id").s("status"))
             // Eshik oldiga: suratsiz yakunlanmaydi
-            val two = order(c, "delivery", leave = true); offer(App.api, rt, two); see("Eshik oldiga qoldirish"); tap("olaman", true); see("Posilkani olishga boring"); slide("Yetib keldim"); slide("Posilkani oldim"); c.g("/rides/$two").s("pin").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }
+            val two = order(c, "delivery", leave = true); offer(App.api, rt, two); see("Eshik oldiga qoldirish"); slide("olaman", true); see("Posilkani olishga boring"); slide("Yetib keldim"); slide("Posilkani oldim"); c.g("/rides/$two").s("pin").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }
             see("Yakunlash uchun surat kerak"); shot("6-surat"); slide("Topshirdim"); settle(1500); assertEquals("started", c.g("/rides/$two").s("status"))
             val o = java.io.ByteArrayOutputStream(); Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 80, o); App.api.upload("/driver/rides/$two/photo", o.toByteArray(), emptyMap()); see("Surat olindi"); slide("Topshirdim"); see("2 ta buyurtma"); assertEquals("done", c.g("/rides/$two").s("status"))
             tap("Pul"); see("Bugun"); see("Hisob"); shot("7-pul"); tap("Bugun"); see("Komissiya"); shot("7-daromad"); desc("Orqaga")

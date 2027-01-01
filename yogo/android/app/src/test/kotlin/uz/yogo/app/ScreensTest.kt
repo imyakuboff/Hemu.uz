@@ -128,12 +128,20 @@ class ScreensTest {
         } finally { d.p("/driver/online", json("on" to false)) }
     }
 
+    /** Admin qo'shgan radar: ilova oladi, ovoz bilan aytadi, ekranda belgi chiqadi */
+    private fun radar() {
+        val at = 41.3270 to 69.2355; admin("POST", "/api/admin/table/radars", json("name" to "Sinov", "lat" to at.first + .0027, "lng" to at.second, "kmh" to 60, "active" to 1))
+        val l = android.location.Location("gps").apply { latitude = at.first; longitude = at.second; bearing = 0f; accuracy = 5f; speed = 20f; time = System.currentTimeMillis() }; val old = uz.yogo.core.LineService.last; uz.yogo.core.LineService.last = l
+        val r = uz.yogo.core.Radar(); r.load(App.ctx, App.api, l); r.move(App.ctx, l); assertEquals("60", uz.yogo.core.Radar.said); see("Radar 300 m"); see("72 km/soat"); settle(2500); shot("3-radar")
+        r.move(App.ctx, l.apply { latitude += .004; speed = 14f }); assertEquals(null, uz.yogo.core.Radar.hit); settle(1500); assertTrue("radar belgisi qoldi", ui.onAllNodesWithText("Radar 300 m", true).fetchSemanticsNodes().isEmpty()); uz.yogo.core.LineService.last = old
+    }
+
     @Test fun workerRide() {
         assumeTrue(App.role == "driver" && live.isNotEmpty()); val phone = "+99893$n"
         ui.setContent { YogoTheme { Root() } }; signIn(phone); type("Ismi", "Bobur"); shot("1-kirish"); tap("Kod olish"); tap("Tasdiqlash"); see("Hujjatlar"); shot("2-ariza")
         if (App.role == "driver") { type("Marka va model", "Chevrolet Cobalt"); type("Rangi", "Oq"); type("Yili", "2023"); type("Davlat raqami", "01A${n.takeLast(3)}BC") }
         tap("Saqlash"); see("Saqlandi"); apply(App.api, App.role); see("Yuklandi"); tap("Tekshiruvga yuborish"); see("Ariza tekshirilmoqda"); approve(App.api); see("Liniyaga chiqish"); shot("3-liniya"); push("Aksiya $n"); see("Liniyaga chiqish")
-        tap("Liniyaga chiqish"); see("Buyurtma qidirilmoqda"); shot("3-navbatda"); val rt = App.rt
+        tap("Liniyaga chiqish"); see("Buyurtma qidirilmoqda"); shot("3-navbatda"); val rt = App.rt; radar()
         if (App.role == "driver") { // javobsiz 6 ta posilka: talab zonasi paydo bo'ladi
             App.api.p("/driver/profile", json("take_delivery" to false)); App.api.position(rt, 41.3270, 69.2355, 90, false); uz.yogo.core.LineService.last = android.location.Location("t").apply { latitude = 41.3270; longitude = 69.2355; bearing = 40f }
             val o = listOf(41.327 to 69.235, 41.335 to 69.27, 41.30 to 69.24, 41.285 to 69.21, 41.29 to 69.30, 41.31 to 69.33, 41.35 to 69.32, 41.28 to 69.22).chunked(3).flatMapIndexed { i, l -> val c = api("+9989$i${n.takeLast(7)}", "client"); l.map { (la, ln) -> c to order(c, "delivery", P("Sinov joyi", la, ln)) } }
@@ -154,7 +162,7 @@ class ScreensTest {
         tap("Saqlash"); see("Saqlandi"); apply(App.api, App.role); see("Yuklandi"); tap("Tekshiruvga yuborish"); see("Ariza tekshirilmoqda"); approve(App.api); see("Liniyaga chiqish"); settle(5000); shot("3-liniya"); push("Aksiya $n"); see("Liniyaga chiqish")
         // Oxirigacha surilmasa hech narsa bo'lmaydi
         ui.onAllNodes(hasText("Liniyaga chiqish") and hasClickAction()).onLast().performTouchInput { swipe(centerLeft, center, 300) }; settle(1500); assertEquals(false, App.api.g("/driver").b("online"))
-        slide("Liniyaga chiqish"); see("Buyurtma qidirilmoqda"); val rt = App.rt; uz.yogo.core.LineService.last = android.location.Location("t").apply { latitude = 41.3270; longitude = 69.2355; bearing = 40f }; settle(2500); shot("3-navbatda")
+        slide("Liniyaga chiqish"); see("Buyurtma qidirilmoqda"); val rt = App.rt; uz.yogo.core.LineService.last = android.location.Location("t").apply { latitude = 41.3270; longitude = 69.2355; bearing = 40f }; settle(2500); shot("3-navbatda"); radar()
         val c = api("+99897$n", "client"); val id = order(c, "delivery")
         try {
             offer(App.api, rt, id); see("olaman"); see("Posilka: kichik"); assertTrue("musiqa chalinmadi", Ring.isOn()); shot("4-taklif"); tap("olaman", true); see("Posilkani olishga boring"); assertFalse("musiqa to'xtamadi", Ring.isOn()); see("Yuboruvchi"); shot("5-olish"); slide("Yetib keldim"); slide("Posilkani oldim")

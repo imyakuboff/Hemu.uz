@@ -315,6 +315,10 @@ Yana buyurtma|Заказать ещё|Order another
 Yaqinlaringiz uchun|Для близких и знакомых|For family and friends
 Buyurtmani bekor qilish|Отменить заказ|Cancel order
 Manzilni saqlash|Сохранить адрес|Save address
+Radar|Радар|Radar
+Radar ovozi|Голос о радарах|Radar voice
+km/soat|км/ч|km/h
+m|м|m
 Talab xaritasi|Карта спроса|Demand map
 Yaqinlashtirish|Приблизить|Zoom in
 Uzoqlashtirish|Отдалить|Zoom out

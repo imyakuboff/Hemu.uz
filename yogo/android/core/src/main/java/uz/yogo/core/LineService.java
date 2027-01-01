@@ -34,6 +34,7 @@ public final class LineService extends Service implements LocationListener {
     private Api api;
     private Live live;
     private String rt = "";
+    private final Radar radar = new Radar();
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             Location l = last;
@@ -108,7 +109,9 @@ public final class LineService extends Service implements LocationListener {
         Location p = last; // GPS bor paytda tarmoqdan kelgan qo'pol nuqtani olmaymiz
         if (p != null && l.getAccuracy() > 100 && p.getAccuracy() < 50 && l.getTime() - p.getTime() < 30000) return;
         last = l;
+        radar.move(this, l);
         push(l);
+        radar.load(this, api, l);
     }
 
     @Override public void onProviderEnabled(String p) {}
@@ -118,6 +121,7 @@ public final class LineService extends Service implements LocationListener {
     @Override public void onDestroy() {
         getSystemService(LocationManager.class).removeUpdates(this);
         Ring.stop();
+        Radar.reset();
         if (live != null) live.close();
         if (thread != null) thread.quitSafely();
         last = null;

@@ -124,6 +124,7 @@ NGX
   fi
   mv $R/local.env.new $R/local.env; rm -f /opt/yogo/site.live
 fi
+cli radars || echo "radarlar: hozircha olinmadi"
 if [ -s /root/yogo-admin ]; then
   export OWNER_PASSWORD; OWNER_PASSWORD=$(cat /root/yogo-admin)
   cli owner "admin@$D" Ega 2>&1 | grep -E 'Ega yaratildi|Parol' || echo "ega avvaldan bor"

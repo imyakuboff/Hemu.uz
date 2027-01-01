@@ -125,6 +125,8 @@ Http::on('GET', "$A/driver/day", function () { $d = Auth::driver(false); $id = (
 Http::on('GET', "$A/driver/go", fn() => Go::view((int)Auth::driver(false)['user_id']));
 Http::on('POST', "$A/driver/go/{task}", function ($p) { $d = (int)Auth::driver()['user_id']; Http::limit("go:$d", 20, 60); return $p['task'] === 'exchange' ? Go::exchange($d) : Go::claim($d, $p['task']); });
 Http::on('GET', "$A/driver/goals", fn() => array_map(function ($g) { foreach ($g['tiers'] as &$t) unset($t['key']); return $g; }, Goals::list((int)Auth::driver(false)['user_id'])));
+// Atrofdagi tezlik radarlari: [[kenglik, uzunlik, tezlik], ...]
+Http::on('GET', "$A/driver/radars", function () { $d = Auth::driver(false); Http::limit('radars:' . $d['user_id'], 30, 60); $n = fn($k, $m) => is_numeric($_GET[$k] ?? null) && abs((float)$_GET[$k]) <= $m ? (float)$_GET[$k] : fail('bad_field', 422, ['field' => $k]); return Radars::near($n('lat', 90), $n('lng', 180)); });
 // Talab yuqori joylar xaritasi
 Http::on('GET', "$A/driver/heat", function () { $d = Auth::driver(false); Http::limit('heat:' . $d['user_id'], 30, 60); $f = fn($k, $x, $m) => is_numeric($_GET[$k] ?? null) && abs((float)$_GET[$k]) <= $m ? (float)$_GET[$k] : (float)($d[$k] ?? $x); return Fare::heat($f('lat', 41.3111, 80), $f('lng', 69.2797, 180)); });
 Http::on('GET', "$A/driver/payouts", fn() => Db::all("SELECT id,amount,details,status,at FROM payouts WHERE owner='user' AND owner_id=? ORDER BY id DESC LIMIT 30", [Auth::driver(false)['user_id']]));

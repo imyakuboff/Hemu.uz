@@ -32,6 +32,7 @@ final class Settings {
         'sos' => ['Muloqot va xavfsizlik', 'SOS tugmasi', 'Xodimlarga signal va joylashuv', 1],
         'pin' => ['Muloqot va xavfsizlik', 'Safar kodi', 'Haydovchi yo\'lovchi kodisiz boshlay olmaydi', 0],
         'fake_gps' => ['Muloqot va xavfsizlik', 'Soxta GPS himoyasi', 'Joyni soxtalashtirgan haydovchiga buyurtma yo\'q', 1],
+        'radar' => ['Muloqot va xavfsizlik', 'Tezlik radari ogohlantirishi', 'Haydovchi radarga yaqinlashganda ilova ovoz bilan aytadi', 1],
         'hours_limit' => ['Muloqot va xavfsizlik', 'Liniya soat limiti', 'Charchagan haydovchi dam oladi', 1],
         'promos' => ['Targ\'ibot', 'Promokodlar', 'Kod bo\'yicha va avtomatik chegirmalar', 1],
         'goals' => ['Targ\'ibot', 'Maqsadlar va Yogo Go', 'Haydovchi safar, obuna va ulashish uchun Go yig\'adi, komissiyasiz kunga almashtiradi', 1],
@@ -59,7 +60,7 @@ final class Settings {
         'sms_provider' => ['log', 0], 'eskiz_token' => ['', 1], 'sms_from' => ['4546', 0], 'sms_in_secret' => ['', 1], 'test_phones' => ['', 0],
         'tg_token' => ['', 1], 'tg_secret' => ['', 1], 'wa_phone_id' => ['', 0], 'wa_token' => ['', 1], 'wa_app_secret' => ['', 1], 'wa_verify' => ['', 1],
         'payme_id' => ['', 0], 'payme_key' => ['', 1], 'click_service' => ['', 0], 'click_merchant' => ['', 0], 'click_key' => ['', 1],
-        'ai_url' => ['', 0], 'ai_key' => ['', 1], 'ai_model' => ['', 0],
+        'ai_url' => ['', 0], 'ai_key' => ['', 1], 'ai_model' => ['', 0], 'radar_at' => ['0', 0], // radarlar keyingi yangilanadigan vaqt
     ];
     private static ?array $c = null;
     private static function load(): array {

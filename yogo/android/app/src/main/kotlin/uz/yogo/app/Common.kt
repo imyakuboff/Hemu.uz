@@ -1,6 +1,7 @@
 package uz.yogo.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -8,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,8 +25,10 @@ import java.net.URLEncoder
 import java.util.Calendar
 import java.util.Date
 import java.util.TimeZone
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import org.json.JSONObject
+import uz.yogo.core.Radar
 
 val KINDS = mapOf("topup" to "To‘ldirish", "hold" to "Safar uchun band", "unhold" to "Bandlik qaytdi", "ride" to "Safar", "ride_fix" to "Safar farqi", "commission" to "Komissiya", "cancel_fee" to "Bekor qilish haqi", "payout" to "Pul yechish", "payout_back" to "Yechish qaytdi", "tip" to "Choychaqa", "cashback" to "Safar bonusi", "bonus_pay" to "Bonus bilan to‘lov", "bonus_back" to "Bonus qaytdi", "referral" to "Do‘st uchun", "promise" to "Kechikkanimiz uchun", "refund" to "Pul qaytarish", "manual" to "Qo‘lda", "subscription" to "Obuna", "pass" to "Doimiy narx", "fleet_fee" to "Avtopark badali", "goal" to "Maqsad uchun", "go_task" to "Obuna va ulashish", "go_day" to "Komissiyasiz kun")
 /** Narx tarkibi */
@@ -85,6 +89,15 @@ suspend fun reverse(la: Double, ln: Double): P { val r = App.obj("/places/revers
 
 @Composable fun Notices(nav: Nav) { var l by remember { mutableStateOf<List<JSONObject>?>(null) }; LaunchedEffect(Unit) { quiet { l = App.get("/me/notices").rows(); App.post("/me/notices/seen"); App.refresh() } }
     Page(T("Bildirishnomalar"), nav::back) { l?.forEach { x -> Tile(Modifier.fillMaxWidth(), if (x.b("seen")) C.field else C.soft, on = { nav.go("notice/${x.l("id")}") }) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Txt(x.s("title"), w = FontWeight.SemiBold, max = 2); if (x.s("text").isNotEmpty()) Txt(x.s("text"), color = C.muted, max = 2); Muted(whenAt(x.s("at"))) }; Ico("next", 18.dp, C.muted) } } }; if (l?.isEmpty() == true) Muted(T("Hali yo‘q")) } }
+
+/** Atrofdagi radarlar xaritada: 4 km ichida, eng ko'pi 60 ta */
+fun cams(me: Pin?): List<Pin> = if (me == null || !App.on("radar")) emptyList() else Radar.all.asSequence().filter { abs(it[0] - me.lat) < .036 && abs(it[1] - me.lng) < .048 }.take(60).map { Pin(it[0], it[1], "cam" + it[2].toInt().let { k -> if (k > 0) "$k" else "" }) }.toList()
+
+/** Oldinda radar: belgi, masofa, oshirilgan bo'lsa haydovchining tezligi */
+@Composable fun RadarSign(m: Modifier) { var h by remember { mutableStateOf<Radar.Hit?>(null) }; LaunchedEffect(Unit) { while (true) { h = Radar.hit?.takeIf { it.fresh() && App.on("radar") }; kotlinx.coroutines.delay(700) } }
+    h?.let { v -> val bad = v.fast(); Row(m.background(if (bad) C.red else C.card, CircleShape).padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 6.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(46.dp).background(Color(0xFFD63A3F), CircleShape).then(if (bad) Modifier.border(2.dp, Color.White, CircleShape) else Modifier).padding(6.dp).background(Color.White, CircleShape), Alignment.Center) { Txt(if (v.kmh > 0) "${v.kmh}" else "?", size = if (v.kmh > 99) 14.sp else 17.sp, w = FontWeight.Bold, color = Color(0xFF15171C)) }
+        Column { Txt("${T("Radar")} ${(v.meters / 10) * 10} ${T("m")}", size = 17.sp, w = FontWeight.SemiBold, color = if (bad) Color.White else C.ink, max = 1); Txt("${v.speed} ${T("km/soat")}", size = 14.sp, color = if (bad) Color.White else C.muted, max = 1) } } } }
 
 /** Bitta xabar to'liq: ro'yxatdan yoki telefon bildirishnomasidan ochiladi */
 @Composable fun NoticePage(nav: Nav, id: Long) {

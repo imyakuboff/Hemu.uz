@@ -70,6 +70,8 @@ private fun glyph(cv: Canvas, n: String, x: Float, y: Float, size: Float, color:
 private fun icon(c: Context, k: String): BitmapDrawable = icons.getOrPut(k) {
     val d = c.resources.displayMetrics.density
     if (k in listOf("a", "b", "ak", "bk")) { val s = (24 * d).toInt(); val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val cv = Canvas(b); val r = s / 2f; cv.drawCircle(r, r, r, paint(when (k) { "a" -> CYAN; "b" -> BLUE; else -> INK })); cv.drawCircle(r, r, r * .38f, paint(-1)); BitmapDrawable(c.resources, b) }
+    else if (k.startsWith("cam")) { val s = (30 * d).toInt(); val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val cv = Canvas(b); val r = s / 2f; cv.drawCircle(r, r, r, paint(0xFFD63A3F.toInt())); cv.drawCircle(r, r, r * .72f, paint(-1)) // tezlik belgisi
+        val t = android.text.TextPaint(paint(INK)).apply { textSize = (if (k.length > 5) 10 else 12) * d; typeface = face(c, R.font.inter_semibold); textAlign = Paint.Align.CENTER }; cv.drawText(k.drop(3).ifEmpty { "?" }, r, r - (t.ascent() + t.descent()) / 2, t); BitmapDrawable(c.resources, b) }
     else if (k == "me") { val s = (44 * d).toInt(); val b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val cv = Canvas(b); cv.scale(s / 44f, s / 44f) // yo'nalish strelkasi: chap yuzi och, o'ng yuzi to'q
         val l = android.graphics.Path().apply { moveTo(22f, 3f); lineTo(7f, 38f); quadTo(6f, 41f, 9f, 40f); lineTo(22f, 34f); close() }; val r = android.graphics.Path().apply { moveTo(22f, 3f); lineTo(37f, 38f); quadTo(38f, 41f, 35f, 40f); lineTo(22f, 34f); close() }
         cv.drawPath(l, paint(-1).apply { setShadowLayer(3f, 0f, 1f, 0x55000000) }); val co = App.role == "courier"; cv.drawPath(l, paint((if (co) 0xFFFFC21A else 0xFF4FA3FF).toInt())); cv.drawPath(r, paint((if (co) 0xFFE08A00 else 0xFF1D5FE0).toInt())); BitmapDrawable(c.resources, b) }
@@ -149,7 +151,7 @@ class MapCtl { internal var view: MapView? = null
             pins.filter { it.kind != "here" }.forEach { p -> m.overlays.add(Marker(m).apply { position = GeoPoint(p.lat, p.lng); icon = icon(m.context, p.kind); setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER); rotation = -p.heading; setInfoWindow(null); setOnMarkerClickListener { _, _ -> false } }) }
             pins.filter { it.label.isNotEmpty() }.forEach { p -> m.overlays.add(Marker(m).apply { val b = bubble(m.context, p); position = GeoPoint(p.lat, p.lng); icon = b.d; setAnchor(Marker.ANCHOR_CENTER, b.y); setInfoWindow(null); setOnMarkerClickListener { _, _ -> hit?.invoke(p); hit != null } }) }
             if (last[0] != fit) { last[0] = fit
-                val pts = ((line + pre).map { GeoPoint(it.lat, it.lng) } + pins.filter { it.kind in KEY || line.isEmpty() && fit != null }.map { GeoPoint(it.lat, it.lng) })
+                val pts = ((line + pre).map { GeoPoint(it.lat, it.lng) } + pins.filter { it.kind in KEY || line.isEmpty() && fit != null && !it.kind.startsWith("cam") }.map { GeoPoint(it.lat, it.lng) })
                 val go = { if (pts.size == 1) { m.controller.setZoom(near); m.controller.setCenter(pts[0]) } else if (pts.size > 1) { val bb = BoundingBox.fromGeoPointsSafe(pts); val up = bb.latitudeSpan * .22; m.zoomToBoundingBox(BoundingBox(bb.latNorth + up, bb.lonEast, bb.latSouth, bb.lonWest), false, ((if (pins.any { it.label.isNotEmpty() } || heat != null) 78 else 48) * d).toInt(), 17.0, null) } }
                 if (m.isLayoutOccurred) m.post { go() } else m.addOnFirstLayoutListener { _, _, _, _, _ -> go() }
             }

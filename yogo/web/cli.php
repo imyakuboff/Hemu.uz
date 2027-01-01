@@ -22,6 +22,7 @@ switch ($argv[1] ?? '') {
         $id = Db::val("SELECT id FROM users WHERE email=? AND role='staff'", [mb_strtolower($argv[2] ?? '')]); if (!$id) { fwrite(STDERR, "Xodim topilmadi\n"); exit(1); }
         Db::update('users', ['pass_hash' => password_hash($p, PASSWORD_DEFAULT)], 'id=?', [$id]); Db::run('DELETE FROM sessions WHERE user_id=?', [$id]); Db::run('DELETE FROM rate_hits WHERE k=?', ['pass:' . mb_strtolower($argv[2])]); echo "Parol almashtirildi\n"; break;
     case 'demo': Demo::fill(); echo "Demo tayyor\n"; break;
+    case 'radars': $r = (int)Db::val('SELECT COUNT(*) FROM radars') ? null : Radars::sync(); echo 'radarlar: ', (int)Db::val('SELECT COUNT(*) FROM radars WHERE active=1'), ', tezligi yozilgan: ', (int)Db::val('SELECT COUNT(*) FROM radars WHERE active=1 AND kmh>0'), "\n"; break;
     case 'cron': echo json_encode(Cron::run()), "\n"; break;
     default: echo "install | owner EMAIL ISM | password EMAIL | demo | cron\n";
 }

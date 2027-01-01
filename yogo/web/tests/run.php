@@ -78,6 +78,12 @@ t('email kodi: yangi hisob, qayta kirish, begona raqam, xodim', function () {
 t('ommaviy push: faqat tanlangan guruhga, ikki marta ketmaydi', function () { $c = client(); $d = driver(); Db::update('users', ['role' => 'driver'], 'id=?', [$d]); $b = client(); Db::update('users', ['blocked' => 1], 'id=?', [$b]); $s = Db::insert('users', ['role' => 'staff', 'staff_role' => 'owner', 'email' => 'push@gmail.com', 'name' => 'Ega']);
     $has = fn($u) => (int)Db::val("SELECT COUNT(*) FROM notices WHERE user_id=? AND title='Aksiya'", [$u]); $n = Notify::broadcast($s, 'client', 'Aksiya', '20%'); eq([$has($c), $has($d), $has($b), $has($s)], [1, 0, 0, 0]); eq($n, (int)Db::val("SELECT COUNT(*) FROM users WHERE role='client' AND blocked=0 AND deleted_at IS NULL"));
     err('already', fn() => Notify::broadcast($s, 'client', 'Aksiya', '20%')); Notify::broadcast($s, 'all', 'Aksiya', '20%'); eq([$has($c), $has($d), $has($b)], [2, 1, 0]); });
+t('radarlar: xaritadan olinadi, admin tuzatgani saqlanadi', function () {
+    $n = fn($id, $v, $lat = 41.31) => ['type' => 'node', 'id' => $id, 'lat' => $lat, 'lon' => 69.28, 'tags' => $v === null ? [] : ['maxspeed' => $v]]; $at = fn() => Radars::near(41.3, 69.3); Db::run('DELETE FROM radars');
+    eq(Radars::save([$n(11, '60'), $n(12, null), $n(13, '70', 39.65), ['type' => 'way', 'id' => 5], $n(14, 'signals')]), ['new' => 4, 'off' => 0, 'all' => 4]); eq($at(), [[41.31, 69.28, 60], [41.31, 69.28, 0], [41.31, 69.28, 0]]);
+    Db::update('radars', ['kmh' => 50, 'edited' => 1], 'osm_id=?', ['12']); eq(Radars::save([$n(11, '80'), $n(12, '90'), $n(13, '70', 39.65)]), ['new' => 0, 'off' => 1, 'all' => 3]); eq(array_column($at(), 2), [80, 50]);
+    eq(Radars::save([$n(11, '80')])['off'], 0); eq(count($at()), 2); Settings::set('f.radar', ''); eq($at(), []); Settings::set('f.radar', '1');
+});
 t('demo faqat o\'zini o\'chiradi', function () { $u = (int)Db::val('SELECT COUNT(*) FROM users'); $r = (int)Db::val('SELECT COUNT(*) FROM rides'); Demo::fill(); eq(count(Tips::list()) > 0, true); Demo::wipe(); eq([(int)Db::val('SELECT COUNT(*) FROM users'), (int)Db::val('SELECT COUNT(*) FROM rides')], [$u, $r]); });
 t('balans har doim daftar yig\'indisiga teng', fn() => eq(Db::all('SELECT b.owner,b.owner_id FROM balances b LEFT JOIN (SELECT owner,owner_id,account,SUM(amount) s FROM ledger GROUP BY owner,owner_id,account) l USING(owner,owner_id,account) WHERE b.amount<>COALESCE(l.s,0)'), []));
 echo "\n$pass ta o'tdi, " . count($bad) . " ta yiqildi\n"; exit($bad ? 1 : 0);

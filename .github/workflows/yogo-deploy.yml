@@ -26,7 +26,7 @@ jobs:
       - name: Yig'ish
         run: |
           cd yogo; mkdir -p /tmp/p/bin /tmp/p/web; (cd realtime && go vet ./... && go test ./... && CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' -o /tmp/p/bin/yogo-realtime .)
-          cp -r web/app web/public web/cli.php /tmp/p/web/; cp deploy/dbcopy.sh /tmp/p/bin/; cp -r sql /tmp/p/; find /tmp/p -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
+          cp -r web/app web/apps web/public web/cli.php /tmp/p/web/; cp deploy/dbcopy.sh /tmp/p/bin/; cp -r sql /tmp/p/; find /tmp/p -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
           tar czf /tmp/yogo.tgz -C /tmp/p .
       - name: SSH kaliti va baza manzili
         env:

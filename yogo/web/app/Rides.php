@@ -58,6 +58,18 @@ final class Rides {
     }
 
     /** Haydovchi buyurtmani oldi (taklif, doska yoki dispetcher tayinlashi) */
+    /** Dispetcher buyurtmani majburlamay, tanlangan haydovchiga taklif qiladi: rad etsa yoki javob bermasa, qidiruv davom etadi */
+    public static function offer(int $id, int $driver, int $who): array {
+        return Db::tx(function () use ($id, $driver, $who) {
+            $r = self::lock($id); if ($r['status'] !== 'searching') fail('bad_step', 409);
+            $d = Db::one('SELECT * FROM drivers WHERE user_id=? FOR UPDATE', [$driver]) ?? fail('not_driver'); if ($d['status'] !== 'approved') fail('not_approved');
+            if (!(int)$d['online'] || Db::val("SELECT 1 FROM rides WHERE driver_id=? AND status IN ('accepted','arrived','started') LIMIT 1", [$driver]) || Db::val("SELECT 1 FROM offers WHERE driver_id=? AND status='sent' AND ride_id<>? AND expires_at>? LIMIT 1", [$driver, $id, now()])) fail('driver_busy', 409);
+            Db::run("UPDATE offers SET status='expired' WHERE ride_id=? AND status='sent'", [$id]); Db::run('DELETE FROM offers WHERE ride_id=? AND driver_id=?', [$id, $driver]);
+            $s = max(20, (int)Settings::get('offer_seconds')); $km = round(Geo::km((float)($d['lat'] ?? $r['from_lat']), (float)($d['lng'] ?? $r['from_lng']), (float)$r['from_lat'], (float)$r['from_lng']), 2);
+            Db::insert('offers', ['ride_id' => $id, 'driver_id' => $driver, 'km' => $km, 'expires_at' => now($s), 'at' => now()]); Db::run('UPDATE drivers SET offers_cnt=offers_cnt+1 WHERE user_id=?', [$driver]);
+            self::event($id, 'offered', $who, "#$driver"); Notify::push("user:$driver", 'offer', ['ride_id' => $id, 'km' => $km, 'left' => $s]); return ['seconds' => $s];
+        });
+    }
     public static function assign(int $id, int $driver, string $how, ?int $who = null): array {
         return Db::tx(function () use ($id, $driver, $how, $who) {
             $r = self::lock($id);

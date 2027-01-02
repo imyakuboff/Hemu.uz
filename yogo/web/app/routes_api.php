@@ -188,3 +188,7 @@ Http::on('POST', "$A/fleet", function () { Settings::need('fleets'); Settings::n
 Http::on('POST', "$A/fleet/drivers", function () use ($fl) { $f = $fl(); $id = Auth::byPhone(Http::phone(Http::str('phone', 30, true)), Http::str('name', 80)); $d = Db::one('SELECT fleet_id FROM drivers WHERE user_id=?', [$id]); if ($d) fail('already'); /* mavjud haydovchini egasiz roziliksiz olib bo'lmaydi */ Db::insert('drivers', ['user_id' => $id, 'kind' => 'driver', 'fleet_id' => $f['id']]); Db::run("UPDATE users SET role='driver' WHERE id=? AND role='client'", [$id]); return ['id' => $id]; });
 Http::on('DELETE', "$A/fleet/drivers/{id}", fn($p) => Db::update('drivers', ['fleet_id' => null, 'online' => 0], 'user_id=? AND fleet_id=?', [$p['id'], $fl()['id']]));
 Http::on('POST', "$A/fleet/payout", function () use ($fl) { $f = $fl(); $s = Http::int('amount', 10000, 1000000000); $t = Http::str('details', 120, true); return Db::tx(function () use ($f, $s, $t) { $id = Db::insert('payouts', ['owner' => 'fleet', 'owner_id' => $f['id'], 'amount' => $s, 'details' => $t]); Ledger::add('fleet', (int)$f['id'], -$s, 'payout', "payout:$id", null, 'money', '', 0); return ['id' => $id]; }); });
+// Yogo Liniya ilovasi: dispetcher telefoni
+Http::on('POST', "$A/line/pair", fn() => Calls::pair(Http::str('code', 20, true)));
+Http::on('POST', "$A/line/call", fn() => Calls::event(Calls::line(), Http::enum('state', ['ring', 'answered', 'ended']), Http::str('phone', 30)));
+Http::on('GET', "$A/line", function () { $l = Calls::line(); return Calls::wanted($l) + ['name' => $l['name']]; });

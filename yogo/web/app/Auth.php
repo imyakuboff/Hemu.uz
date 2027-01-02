@@ -28,9 +28,12 @@ final class Auth {
         if ($approved && $d['status'] !== 'approved') fail('not_approved', 403);
         return $d + ['user' => $u];
     }
-    public static function can(array $u, string $p): bool { $a = self::PERMS[$u['staff_role'] ?? ''] ?? []; return $u['role'] === 'staff' && ($a === ['*'] || in_array($p, $a, true)); }
+    public static function can(array $u, string $p): bool { $a = self::perms($u); return $u['role'] === 'staff' && ($a === ['*'] || in_array($p, $a, true)); }
     public static function staff(string $perm): array { $u = self::need(); if (!self::can($u, $perm)) fail('no_access', 403); return $u; }
-    public static function perms(array $u): array { return self::PERMS[$u['staff_role'] ?? ''] ?? []; }
+    /** Rol bo'yicha, xodimga alohida belgilangan bo'lsa — o'shalar. Egada doim hammasi */
+    public static function perms(array $u): array { $r = $u['staff_role'] ?? ''; return $r !== 'owner' && ($u['perms'] ?? null) !== null ? array_values(array_intersect(self::PERMS['manager'], explode(',', $u['perms']))) : (self::PERMS[$r] ?? []); }
+    /** Xodim formasidan: ro'yxat berilmasa rolning o'zi */
+    public static function permsIn(mixed $l): ?string { return is_array($l) ? implode(',', array_unique(['view', ...array_intersect(self::PERMS['manager'], $l)])) : null; }
 
     /** Resend kaliti berilgan bo'lsa kod emailga boradi, aks holda SMS */
     public static function byMail(): bool { return env('RESEND_API_KEY') !== ''; }

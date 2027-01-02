@@ -21,7 +21,7 @@ val shared = tasks.register("sharedAssets") {
 android {
     namespace = "uz.yogo.app"
     compileSdk = 36
-    defaultConfig { minSdk = 26; targetSdk = 36; versionCode = 6; versionName = "1.4.0"; buildConfigField("String", "BASE_URL", "\"$url\"") }
+    defaultConfig { minSdk = 26; targetSdk = 36; versionCode = 7; versionName = "1.5.0"; buildConfigField("String", "BASE_URL", "\"$url\"") }
     flavorDimensions += "kim"
     productFlavors {
         listOf("client", "driver").forEach { create(it) { dimension = "kim"; applicationId = "uz.yogo.$it"; buildConfigField("String", "ROLE", "\"$it\"") } }

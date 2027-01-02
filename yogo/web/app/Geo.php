@@ -5,6 +5,8 @@ final class Geo {
         $r = M_PI / 180; $x = sin(($c - $a) * $r / 2) ** 2 + cos($a * $r) * cos($c * $r) * sin(($d - $b) * $r / 2) ** 2;
         return 12742 * asin(min(1, sqrt($x)));
     }
+    /** Eng yaqin faol shahar (filial) */
+    public static function city(float $la, float $ln): ?int { static $c; $c ??= Db::all('SELECT id,lat,lng FROM cities WHERE active=1'); $b = null; $m = INF; foreach ($c as $x) if (($k = self::km($la, $ln, (float)$x['lat'], (float)$x['lng'])) < $m) { $m = $k; $b = (int)$x['id']; } return $b; }
     /** So'rovdagi nuqta: {title, lat, lng} yoki matn (kompaniya API si) */
     public static function point(mixed $p, string $field): array {
         if (is_string($p) && $p !== '') return self::search($p)[0] ?? fail('addr_unknown', 422, ['field' => $field]);

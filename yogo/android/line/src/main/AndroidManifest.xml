@@ -1,0 +1,21 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Kiruvchi raqamni Android faqat shu ruxsat bilan beradi; qo'ng'iroqlar jurnali o'qilmaydi -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.VIBRATE" tools:node="remove" />
+    <uses-feature android:name="android.hardware.telephony" android:required="true" />
+    <application android:label="@string/app" android:icon="@mipmap/ic_launcher" android:allowBackup="false" android:dataExtractionRules="@xml/no_backup" android:supportsRtl="true" android:theme="@style/Yogo">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity>
+        <service android:name=".KeepService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Dispetcher telefonidagi kiruvchi qo'ng'iroq haqida ish paneliga darhol xabar berish" />
+        </service>
+        <receiver android:name=".CallReceiver" android:exported="true" android:permission="android.permission.MODIFY_PHONE_STATE"><intent-filter><action android:name="android.intent.action.PHONE_STATE" /></intent-filter></receiver>
+        <receiver android:name=".BootReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>
+        <service android:name="uz.yogo.core.Notices" tools:node="remove" />
+    </application>
+</manifest>

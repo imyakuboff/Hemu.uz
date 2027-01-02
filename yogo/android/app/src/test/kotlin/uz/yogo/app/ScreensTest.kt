@@ -1,5 +1,6 @@
 package uz.yogo.app
 
+import kotlinx.coroutines.runBlocking
 import android.Manifest
 import android.app.Application
 import android.graphics.Bitmap
@@ -191,5 +192,28 @@ class ScreensTest {
             tap("Voz kechish"); see("Mijoz chiqmadi"); shot("a-sabab"); tap("Mijoz chiqmadi"); ui.onAllNodesWithText("Voz kechish").onLast().performClick(); settle(1500); val end = System.currentTimeMillis() + 10000; while (d.g("/driver").o("next") != null) { if (System.currentTimeMillis() > end) throw AssertionError("Keyingi buyurtma qoldi"); settle(300) }
             runCatching { c2.p("/rides/$b/cancel") }; d.p("/driver/rides/$a/done")
         } finally { hide("work_plans", plan); admin("POST", "/api/admin/settings", json("f.activity" to false, "topup_card" to "")); runCatching { d.p("/driver/online", json("on" to false)) } }
+    }
+
+    /** Shaharlararo reys: mijoz joy oladi, haydovchi doskadan olib, yo'lni yakunlaydi */
+    private fun route(): Long { val c = admin("GET", "/api/admin/table/cities").o("data")!!.list("rows"); val i = if (App.role == "client") 2 else 0; val (x, y) = c[i].l("id") to c[i + 1].l("id"); val k = App.classes("taxi").first().l("id")
+        admin("GET", "/api/admin/table/trip_lines").o("data")!!.list("rows").firstOrNull { it.l("from_city") == x && it.l("to_city") == y && it.l("class_id") == k }?.let { admin("PATCH", "/api/admin/table/trip_lines/${it.l("id")}", json("seat" to 90000, "front_add" to 20000, "car" to 360000, "parcel_s" to 30000, "active" to 1)); return it.l("id") }
+        return row("trip_lines", json("from_city" to x, "to_city" to y, "class_id" to k, "seat" to 90000, "front_add" to 20000, "car" to 360000, "parcel_s" to 30000, "both_ways" to 1, "active" to 1)) }
+    private fun later(h: Int) = iso(java.util.Date(System.currentTimeMillis() + h * 3600000L))
+    @Test fun clientTrips() {
+        assumeTrue(App.role == "client" && live.isNotEmpty()); runBlocking { App.load() }; val d = worker("driver"); val l = route()
+        try {
+            val t = (d.p("/driver/trips", json("line_id" to l, "back" to 0, "leave_at" to later(1), "seats" to 4, "parcels" to 2)) as JSONObject).l("id"); val a = api("+99890$n", "client"); enter(a); runBlocking { App.load() }; val nav = Nav(); ui.setContent { YogoTheme { Root(nav) } }; see("Qayerga boramiz?"); ui.runOnIdle { nav.go("trips") }; see("Shaharlararo reyslar"); settle(800)
+            if (ui.onAllNodesWithText("Joy band qilish").fetchSemanticsNodes().isEmpty()) tap("Ertaga"); see("ta bo‘sh joy"); shot("a-reyslar"); tap("Joy band qilish"); see("Nechta joy"); desc2("+"); see(som(180000)); shot("a-bron"); tap("Joy band qilish"); see("Joy band"); settle(800); shot("a-bronim"); assertEquals(2, (d.g("/driver/trips")).list("trips").first { it.l("id") == t }.list("bookings").first().i("seats"))
+            tap("Bekor qilish"); see("Uzoq kutdim"); tap("Uzoq kutdim"); tap("Bekor qilish"); settle(1500); assertEquals(0, d.g("/driver/trips").list("trips").first { it.l("id") == t }.o("free")!!.i("used")); d.p("/driver/trips/$t/cancel")
+        } finally { hide("trip_lines", l) }
+    }
+    private fun desc2(s: String) { ui.onAllNodes(hasText(s) and hasClick()).onFirst().performScrollTo().performClick(); settle(600) }
+    @Test fun driverTrips() {
+        assumeTrue(App.role == "driver" && live.isNotEmpty()); runBlocking { App.load() }; val d = worker("driver"); val l = route()
+        try {
+            val c = api("+99897$n", "client"); enter(d); runBlocking { App.load() }; ui.setContent { YogoTheme { Root() } }; see("Liniyaga chiqish"); desc("Menyu"); tap("Reyslar"); tap("Reys ochish"); see("Yangi reys"); shot("a-yangi-reys"); tap("Reys ochish"); see("Yo‘lga chiqdim")
+            c.p("/trips/book", json("kind" to "seat", "seats" to 2, "line_id" to l, "back" to 0, "leave_at" to later(3), "note" to "Katta sumka")); desc("Orqaga"); desc("Menyu"); tap("Reyslar"); tap("Olaman"); see("Katta sumka"); tap("+ Bekatdan yo‘lovchi"); see("3/"); shot("a-reysim"); tap("Chiqdi"); see("Mashinada"); tap("Yo‘lga chiqdim"); see("Yetib keldik"); shot("a-reys-yolda"); tap("Tushdi"); settle(600); tap("Yetib keldik"); settle(1500)
+            assertEquals("done", (c.call("GET", "/trips/mine", null) as JSONArray).objects().first().s("status")); assertEquals(0, d.g("/driver/trips").list("trips").size)
+        } finally { hide("trip_lines", l) }
     }
 }

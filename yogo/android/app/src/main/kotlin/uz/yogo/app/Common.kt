@@ -30,7 +30,7 @@ import kotlinx.coroutines.delay
 import org.json.JSONObject
 import uz.yogo.core.Radar
 
-val KINDS = mapOf("topup" to "To‘ldirish", "hold" to "Safar uchun band", "unhold" to "Bandlik qaytdi", "ride" to "Safar", "ride_fix" to "Safar farqi", "commission" to "Komissiya", "cancel_fee" to "Bekor qilish haqi", "payout" to "Pul yechish", "payout_back" to "Yechish qaytdi", "tip" to "Choychaqa", "cashback" to "Safar bonusi", "bonus_pay" to "Bonus bilan to‘lov", "bonus_back" to "Bonus qaytdi", "referral" to "Do‘st uchun", "promise" to "Kechikkanimiz uchun", "refund" to "Pul qaytarish", "manual" to "Qo‘lda", "subscription" to "Obuna", "pass" to "Doimiy narx", "fleet_fee" to "Avtopark badali", "goal" to "Maqsad uchun", "go_task" to "Obuna va ulashish", "go_day" to "Komissiyasiz kun", "plan_bonus" to "Reja bonusi", "plan_fine" to "Reja jarimasi", "short_fine" to "Qisqa safar jarimasi")
+val KINDS = mapOf("topup" to "To‘ldirish", "hold" to "Safar uchun band", "unhold" to "Bandlik qaytdi", "ride" to "Safar", "ride_fix" to "Safar farqi", "commission" to "Komissiya", "cancel_fee" to "Bekor qilish haqi", "payout" to "Pul yechish", "payout_back" to "Yechish qaytdi", "tip" to "Choychaqa", "cashback" to "Safar bonusi", "bonus_pay" to "Bonus bilan to‘lov", "bonus_back" to "Bonus qaytdi", "referral" to "Do‘st uchun", "promise" to "Kechikkanimiz uchun", "refund" to "Pul qaytarish", "manual" to "Qo‘lda", "subscription" to "Obuna", "pass" to "Doimiy narx", "fleet_fee" to "Avtopark badali", "goal" to "Maqsad uchun", "go_task" to "Obuna va ulashish", "go_day" to "Komissiyasiz kun", "trip" to "Reys", "trip_hold" to "Reys uchun to‘lov", "trip_back" to "Reys puli qaytdi", "plan_bonus" to "Reja bonusi", "plan_fine" to "Reja jarimasi", "short_fine" to "Qisqa safar jarimasi")
 /** Narx tarkibi */
 val LINES = mapOf("base" to "Chaqirish", "km" to "Masofa", "min" to "Vaqt", "stops" to "To‘xtashlar", "min_price" to "Minimal narxgacha", "night" to "Tungi vaqt", "surge" to "Yuqori talab", "round" to "Yaxlitlash", "fixed" to "Qat’iy narx")
 
@@ -60,7 +60,7 @@ val LINES = mapOf("base" to "Chaqirish", "km" to "Masofa", "min" to "Vaqt", "sto
 @Composable fun Why(who: String, title: String, yes: String, close: () -> Unit, on: (String) -> Unit) {
     val l = App.config?.o("reasons")?.list(who).orEmpty(); var w by remember { mutableStateOf("") }
     Sheet(title, close) { l.forEach { x -> Chip(App.name(x), w == x.s("uz"), Modifier.fillMaxWidth()) { w = x.s("uz") } }
-        Btn(yes, Modifier.fillMaxWidth(), "d", enabled = l.isEmpty() || w.isNotEmpty()) { close(); on(w) }; Btn(T("Yo‘q"), Modifier.fillMaxWidth(), "s", on = close) }
+        Btn(yes, Modifier.fillMaxWidth(), "d", enabled = l.isEmpty() || w.isNotEmpty()) { on(w); close() }; Btn(T("Yo‘q"), Modifier.fillMaxWidth(), "s", on = close) }
 }
 
 /** Manzil qidirish: ro'yxat, saqlangan joylar, joriy joy yoki xaritadan tanlash */

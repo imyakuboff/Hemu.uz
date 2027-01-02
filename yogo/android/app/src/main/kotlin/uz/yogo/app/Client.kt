@@ -72,6 +72,7 @@ private var again: Order? = null
         p[0] == "notices" -> Notices(nav)
         p[0] == "notice" -> NoticePage(nav, p[1].toLong())
         p[0] == "help" -> Help(nav)
+        p[0] == "trips" -> Trips(nav)
         p[0] == "returns" -> Returns(nav)
         p[0] == "chat" -> ChatPage("${p[1]}/${p[2]}", nav::back)
     }
@@ -154,7 +155,7 @@ private var again: Order? = null
         }
     }
     if (more && sel != null) { val l = q!!.list("classes"); TariffPage(o, x, sel, soon, total, pay, busy, q!!, l.size > 1, saved.any { it.s("title") == o.to?.title }, { more = false }, { cls = l[(l.indexOf(sel) + 1) % l.size].l("class_id") }, { time = true }, { o.to?.let { t -> if (!App.logged) nav.go("login") else scope.act { App.post("/me/places", t.json().put("kind", "other")); saved = App.get("/me/places").rows(); App.toast = T("Saqlandi") } } }, { more = false; order() }) { a, b -> o = a; x = b } } }
-    if (svcs) Sheet(T("Xizmatlar"), { svcs = false }) { if (App.on("rental")) Kind("business", T("Ijara"), T("Mashina haydovchisi bilan, soatlab")) { svcs = false; service("rental") }; if (App.on("intercity")) Kind("minivan", T("Shaharlararo"), T("Boshqa shaharga, narxi oldindan ma’lum")) { svcs = false; service("intercity") } }
+    if (svcs) Sheet(T("Xizmatlar"), { svcs = false }) { if (App.on("rental")) Kind("business", T("Ijara"), T("Mashina haydovchisi bilan, soatlab")) { svcs = false; service("rental") }; if (App.on("intercity")) Kind("minivan", T("Shaharlararo"), T("Boshqa shaharga, narxi oldindan ma’lum")) { svcs = false; service("intercity") }; if (App.on("trips")) Kind("comfort", T("Shaharlararo reyslar"), T("O‘rindiq yoki posilka uchun joy oling")) { svcs = false; nav.go("trips") } }
     if (payOpen) Sheet(T("To‘lov usuli"), { payOpen = false }) { val m = App.me?.l("money") ?: 0; Column {
         PayRow("cash", T("Naqd"), "", pay == "cash") { pay = "cash"; payOpen = false }
         if (App.logged) { PayDiv(); PayRow("purse", T("Hamyon"), som(m), pay == "wallet") { if (m >= total) { pay = "wallet"; payOpen = false } else App.toast = T("Hisob") + ": " + som(m) } }
@@ -170,7 +171,7 @@ private var again: Order? = null
         Txt(T(n), size = 13.sp, w = FontWeight.Medium, max = 1); Car(mapOf("taxi" to "economy", "delivery" to "scooter", "cargo" to "truck").getOrDefault(k, "business"), Modifier.padding(top = 6.dp).fillMaxWidth().height(42.dp)) } } }
 /** Tarif ustidagi bo'limlar */
 @Composable private fun Tabs(sel: String, on: (String) -> Unit) = Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.SpaceBetween) { TABS.filter { it.third() }.forEach { (k, n, _) -> val me = k == tab(sel); Box(Modifier.height(44.dp).clip(RoundedCornerShape(14.dp)).background(if (me) C.soft else Color.Transparent).clickable(role = Role.Tab) { on(k) }.padding(horizontal = 10.dp), Alignment.Center) { Txt(T(n), size = 15.sp, w = FontWeight.Medium, color = if (me) C.ink else C.muted.copy(alpha = .75f), max = 1) } } }
-private val TABS = listOf<Triple<String, String, () -> Boolean>>(Triple("taxi", "Taksi") { true }, Triple("delivery", "Yetkazish") { App.on("delivery") }, Triple("cargo", "Yuk tashish") { App.on("cargo") && App.classes("cargo").isNotEmpty() }, Triple("more", "Xizmatlar") { App.on("rental") || App.on("intercity") })
+private val TABS = listOf<Triple<String, String, () -> Boolean>>(Triple("taxi", "Taksi") { true }, Triple("delivery", "Yetkazish") { App.on("delivery") }, Triple("cargo", "Yuk tashish") { App.on("cargo") && App.classes("cargo").isNotEmpty() }, Triple("more", "Xizmatlar") { App.on("rental") || App.on("intercity") || App.on("trips") })
 private fun tab(s: String) = if (s == "rental" || s == "intercity") "more" else s
 @Composable private fun Kind(car: String, a: String, b: String, on: () -> Unit) = Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.soft).clickable(role = Role.Button, onClick = on).padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Car(car, Modifier.size(92.dp, 48.dp)); Column(Modifier.weight(1f)) { Txt(a, size = 17.sp, w = FontWeight.SemiBold); Muted(b) }; Ico("next", 18.dp) }
 @Composable private fun Pill(icon: String, s: String, m: Modifier, n: Int = 0, on: () -> Unit) = Row(m.height(46.dp).clip(RoundedCornerShape(14.dp)).background(C.soft).clickable(role = Role.Button, onClick = on).padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Ico(icon, 22.dp, if (icon in listOf("cash", "purse")) C.blue else C.ink); Txt(s, Modifier.weight(1f), 15.sp, max = 1); if (n > 0) Box(Modifier.size(20.dp).background(C.blue, CircleShape), Alignment.Center) { Txt("$n", size = 12.sp, color = Color.White) } }
@@ -281,6 +282,7 @@ private val PAY = mapOf("cash" to "Naqd", "wallet" to "Hamyon", "company" to "Ko
     val go = { s: String -> close(); nav.go(s) }; val dark = C.dark
     if (!App.logged) Btn(T("Kirish"), Modifier.fillMaxWidth(), icon = "user") { go("login") } else {
         MenuRow("list", T("Safarlar")) { go("rides") }; MenuRow("purse", T("Hamyon"), som(App.me!!.l("money"))) { go("wallet") }; MenuRow("bell", T("Bildirishnomalar"), App.me!!.i("unread").takeIf { it > 0 }?.toString() ?: "") { go("notices") }; MenuRow("user", T("Profil")) { go("me") } }
+    if (App.on("trips")) MenuRow("road", T("Shaharlararo reyslar")) { go("trips") }
     if (App.on("returns")) MenuRow("swap", T("Qaytish reyslari")) { go("returns") }
     MenuRow("car", T("Haydovchi bo‘ling")) { close(); openUri(App.base + "/drive") }
     if (App.logged) MenuRow("chat", T("Yordam")) { go("help") }

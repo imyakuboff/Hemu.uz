@@ -1,6 +1,9 @@
 // O'zbekcha matn — kalit. Tarjima: [ruscha, inglizcha]
 import { S } from './core.js';
-const D = `
+const D = `Bekor qilinsinmi?|Отменить?|Cancel?
+Boshqa kun|Другой день|Other day
+Navigator|Навигатор|Navigator
+
 Shaharlararo reyslar|Межгород|Intercity trips
 Reyslar|Межгород|Trips
 Reys|Рейс|Trip

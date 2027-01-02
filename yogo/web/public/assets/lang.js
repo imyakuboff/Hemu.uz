@@ -1,6 +1,70 @@
 // O'zbekcha matn — kalit. Tarjima: [ruscha, inglizcha]
 import { S } from './core.js';
 const D = `
+Shaharlararo reyslar|Межгород|Intercity trips
+Reyslar|Межгород|Trips
+Reys|Рейс|Trip
+Reys uchun to‘lov|Оплата рейса|Trip payment
+Reys puli qaytdi|Возврат за рейс|Trip refund
+O‘rindiq yoki posilka uchun joy oling|Место для вас или посылки|Book a seat or send a parcel
+Mashina kutmoqda|Ищем машину|Waiting for a car
+Joy band|Место занято|Booked
+Mashinada|В машине|On board
+Ochiq|Открыт|Open
+o‘rindiq|мест|seats
+oldingi|переднее|front
+Butun mashina|Вся машина|Whole car
+butun mashina|вся машина|whole car
+O‘rindiq|Место|Seat
+Bu reysda joy qolmagan|В этом рейсе мест нет|This trip is full
+Nechta joy|Сколько мест|How many seats
+Oldingi o‘rindiq|Переднее место|Front seat
+Uydan olib ketish|Забрать из дома|Pick up from home
+Manzilgacha eltish|Довезти до адреса|Drop at the address
+Jo‘nash bekati|Место отправления|Departure point
+So‘rov yuborish|Отправить запрос|Send request
+Manzilni ro‘yxatdan tanlang|Выберите адрес из списка|Pick an address from the list
+Joy band qilindi|Место забронировано|Seat booked
+So‘rov doskaga qo‘yildi. Mashina topilsa xabar beramiz|Запрос размещён. Сообщим, когда найдётся машина|Request posted. We will tell you when a car is found
+Hali yo‘nalish yo‘q|Направлений пока нет|No routes yet
+Bekatda|На станции|At the station
+ta bo‘sh joy|свободных мест|free seats
+Joy qolmagan|Мест нет|Full
+Oldi bo‘sh|Переднее свободно|Front seat free
+Posilka yuborish|Отправить посылку|Send a parcel
+Mos reys yo‘qmi?|Нет подходящего рейса?|No suitable trip?
+Bu kunga reys ochilmagan|На этот день рейсов нет|No trips on this day
+Vaqtingizni yozing, haydovchi topilishi bilan xabar beramiz|Укажите время, сообщим, как найдётся водитель|Tell us the time, we will let you know when a driver is found
+So‘rov qoldirish|Оставить запрос|Leave a request
+Olib ketish|Забрать|Pick-up
+Eltish|Довезти|Drop-off
+Ertaga|Завтра|Tomorrow
+Indinga|Послезавтра|In two days
+Teskari yo‘nalish yo‘q|Обратного направления нет|No return route
+Hali bron yo‘q|Пока нет броней|No bookings yet
+Yangi reys|Новый рейс|New trip
+Yo‘nalish|Направление|Route
+Bo‘sh joylar|Свободные места|Free seats
+Nechta posilka olasiz|Сколько посылок возьмёте|How many parcels you take
+Izoh: yuk joyi, to‘xtash joylari|Комментарий: багаж, остановки|Note: luggage, stops
+Reys ochish|Открыть рейс|Open a trip
+Reys ochildi|Рейс открыт|Trip opened
+Mashinangiz klassi uchun yo‘nalish hali yo‘q|Для класса вашей машины направлений пока нет|No routes for your car class yet
+joy band|мест занято|seats taken
+navbatda|в очереди|in the queue
+Chiqdi|Сел|On board
+Kelmadi|Не пришёл|No show
+Tushdi|Вышел|Got off
+Bekatdan yo‘lovchi|Пассажир со станции|Walk-in passenger
+Navbatga turish|Встать в очередь|Join the queue
+Navbatdan chiqish|Выйти из очереди|Leave the queue
+Yo‘lga chiqdim|Выехал|Departed
+Yetib keldik|Приехали|We arrived
+Doska: mashina kutayotganlar|Доска: ждут машину|Board: waiting for a car
+avval reys oching|сначала откройте рейс|open a trip first
+Yo‘lovchi kelmadimi?|Пассажир не пришёл?|Passenger did not come?
+Reys bekor qilinsinmi?|Отменить рейс?|Cancel the trip?
+{n} ta yo‘lovchi chiqmagan. Reys yakunlansinmi?|Не сели пассажиров: {n}. Завершить рейс?|{n} passengers did not board. Finish the trip?
 Reja va faollik|План и активность|Plan and activity
 Ratsiya|Рация|Radio
 Keyingi buyurtma|Следующий заказ|Next order

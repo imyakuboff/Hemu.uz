@@ -21,6 +21,7 @@ final class Settings {
         'cargo' => ['Yetkazish va xizmatlar', 'Yuk tashish', 'Furgon va yuk mashinasi buyurtma qilinadi', 1],
         'rental' => ['Yetkazish va xizmatlar', 'Haydovchi bilan ijara', 'Soat va kilometr paketlari', 1],
         'intercity' => ['Yetkazish va xizmatlar', 'Shaharlararo', 'Narxi oldindan ma\'lum yo\'nalishlar', 1],
+        'trips' => ['Yetkazish va xizmatlar', 'Shaharlararo reyslar', 'Haydovchi reys ochadi, yo\'lovchi o\'rindiq yoki posilka uchun joy oladi', 1],
         'telegram' => ['Ilovasiz buyurtma', 'Telegram', 'Buyurtma bot ichida', 1],
         'whatsapp' => ['Ilovasiz buyurtma', 'WhatsApp', 'Meta Cloud API biznes raqami kerak', 0],
         'sms' => ['Ilovasiz buyurtma', 'SMS', 'Internetsiz odamlar uchun, faqat naqd', 0],
@@ -62,7 +63,7 @@ final class Settings {
         'go_day_price' => ['50', 0], 'go_share' => ['1', 0], 'go_sub' => ['1', 0], 'go_tg' => ['', 0], 'go_ig' => ['', 0],
         'points_start' => ['100', 0], 'points_max' => ['150', 0], 'points_min' => ['50', 0], 'points_accept' => ['1', 0], 'points_decline' => ['-2', 0], 'points_timeout' => ['-3', 0], 'points_cancel' => ['-5', 0], 'points_daily' => ['10', 0],
         'offer_radii' => ['', 0], 'next_km' => ['2', 0], 'ad_first' => ['1', 0], 'ad_discount' => ['0', 0], 'short_m' => ['0', 0], 'short_fine' => ['0', 0], 'short_block' => ['0', 0],
-        'payout_day' => ['0', 0], 'topup_cash' => ['', 0], 'topup_card' => ['', 0], 'radio_secs' => ['30', 0], 'radio_days' => ['7', 0], 'radio_talk' => ['1', 0],
+        'trip_pct' => ['10', 0], 'trip_fee' => ['0', 0], 'trip_door_km' => ['30', 0], 'payout_day' => ['0', 0], 'topup_cash' => ['', 0], 'topup_card' => ['', 0], 'radio_secs' => ['30', 0], 'radio_days' => ['7', 0], 'radio_talk' => ['1', 0],
         'tiles_url' => ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', 0], 'geocoder_url' => ['https://photon.komoot.io', 0], 'router_url' => ['https://router.project-osrm.org', 0],
         'sms_provider' => ['log', 0], 'eskiz_token' => ['', 1], 'sms_from' => ['4546', 0], 'sms_in_secret' => ['', 1], 'test_phones' => ['', 0],
         'tg_token' => ['', 1], 'tg_secret' => ['', 1], 'wa_phone_id' => ['', 0], 'wa_token' => ['', 1], 'wa_app_secret' => ['', 1], 'wa_verify' => ['', 1],
@@ -93,7 +94,7 @@ final class Settings {
     private static function reasons(): array { $o = ['client' => [], 'driver' => [], 'staff' => []]; foreach (Db::all('SELECT who,name_uz,name_ru,name_en FROM reasons WHERE active=1 ORDER BY sort,id') as $r) $o[$r['who']][] = ['uz' => $r['name_uz'], 'ru' => $r['name_ru'] ?: $r['name_uz'], 'en' => $r['name_en'] ?: $r['name_uz']]; return $o; }
     /** Ilova va sayt uchun ochiq sozlamalar */
     public static function publicConfig(): array {
-        $f = []; foreach (self::FEATURES as $k => $_) $f[$k] = self::on($k);
+        $f = []; foreach (self::FEATURES as $k => $_) $f[$k] = self::on($k); $f['trips'] = Trips::ready(); // yo'nalish kiritilmaguncha bo'lim ko'rinmaydi
         return ['name' => self::get('brand_name'), 'color' => self::get('brand_color'), 'phone' => self::get('support_phone'), 'login' => Auth::byMail() ? 'email' : 'phone', 'emergency' => self::get('emergency'), 'tiles' => self::get('tiles_url'),
             'tz' => (int)self::get('tz_offset'), 'rt' => env('RT_PUBLIC'), 'features' => $f, 'pay' => array_values(array_filter(['payme' => self::get('payme_id') ? 'payme' : null, 'click' => self::get('click_service') ? 'click' : null])),
             'reasons' => self::reasons(), 'radio_secs' => (int)self::get('radio_secs'),

@@ -91,7 +91,7 @@ final class Demo {
             Db::run("DELETE FROM ledger WHERE owner='user' AND owner_id IN ($u)"); Db::run("DELETE FROM balances WHERE owner='user' AND owner_id IN ($u)");
             Db::run("DELETE FROM rides WHERE is_demo=1 OR client_id IN ($u) OR driver_id IN ($u)");
             foreach (['sessions', 'places', 'notices', 'close_people', 'regulars', 'passes', 'bot_chats', 'messages', 'tickets'] as $t) Db::run("DELETE FROM $t WHERE user_id IN ($u)");
-            foreach (['drivers' => 'user_id', 'documents' => 'driver_id', 'returns_' => 'driver_id'] as $t => $c) Db::run("DELETE FROM $t WHERE $c IN ($u)");
+            foreach (['drivers' => 'user_id', 'documents' => 'driver_id', 'returns_' => 'driver_id', 'trips' => 'driver_id', 'bookings' => 'client_id'] as $t => $c) Db::run("DELETE FROM $t WHERE $c IN ($u)");
             Db::run("DELETE FROM points WHERE name='Demo mehmonxona'"); Db::run('DELETE FROM users WHERE is_demo=1');
         });
     }

@@ -6,7 +6,7 @@ final class Cron {
         if (!Db::val("SELECT GET_LOCK('yogo_cron',0)")) return ['busy' => true];
         try {
             $o = [];
-            foreach (['scheduled', 'expired', 'regular', 'documents', 'hours', 'subs', 'fleets', 'cleanup', 'radars', 'missed', 'points', 'plans', 'radio'] as $j) { try { $o[$j] = self::$j(); } catch (Throwable $e) { error_log("cron $j: $e"); $o[$j] = 'error'; } }
+            foreach (['scheduled', 'expired', 'regular', 'documents', 'hours', 'subs', 'fleets', 'cleanup', 'radars', 'missed', 'points', 'plans', 'radio', 'trips'] as $j) { try { $o[$j] = self::$j(); } catch (Throwable $e) { error_log("cron $j: $e"); $o[$j] = 'error'; } }
             $o['hooks'] = Business::sendHooks(); return $o;
         } finally { Db::val("SELECT RELEASE_LOCK('yogo_cron')"); }
     }
@@ -84,4 +84,5 @@ final class Cron {
     private static function radio(): int { return Radio::clean(); }
     private static function radars(): int { return Radars::cron(); }
     private static function cleanup(): int { Db::run('DELETE FROM rate_hits WHERE at<?', [now(-7200)]); Db::run('DELETE FROM quotes WHERE expires_at<?', [now(-86400)]); Db::run('DELETE FROM auth_codes WHERE expires_at<?', [now(-3600)]); return Db::run('DELETE FROM sessions WHERE expires_at<?', [now()])->rowCount(); }
+    private static function trips(): int { return Trips::cron(); }
 }

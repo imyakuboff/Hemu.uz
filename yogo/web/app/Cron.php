@@ -6,7 +6,7 @@ final class Cron {
         if (!Db::val("SELECT GET_LOCK('yogo_cron',0)")) return ['busy' => true];
         try {
             $o = [];
-            foreach (['scheduled', 'expired', 'regular', 'documents', 'hours', 'subs', 'fleets', 'cleanup', 'radars'] as $j) { try { $o[$j] = self::$j(); } catch (Throwable $e) { error_log("cron $j: $e"); $o[$j] = 'error'; } }
+            foreach (['scheduled', 'expired', 'regular', 'documents', 'hours', 'subs', 'fleets', 'cleanup', 'radars', 'missed', 'points', 'plans', 'radio'] as $j) { try { $o[$j] = self::$j(); } catch (Throwable $e) { error_log("cron $j: $e"); $o[$j] = 'error'; } }
             $o['hooks'] = Business::sendHooks(); return $o;
         } finally { Db::val("SELECT RELEASE_LOCK('yogo_cron')"); }
     }
@@ -78,6 +78,10 @@ final class Cron {
         $n = 0; $d = gmdate('Y-m-d'); foreach (Db::all("SELECT * FROM fleets WHERE status='active' AND monthly_fee>0 AND (fee_paid_until IS NULL OR fee_paid_until<=?)", [$d]) as $f) { Db::tx(function () use ($f, $d) { if (Ledger::add('fleet', (int)$f['id'], -(int)$f['monthly_fee'], 'fleet_fee', "ffee:{$f['id']}:$d")) Db::update('fleets', ['fee_paid_until' => gmdate('Y-m-d', time() + 30 * 86400)], 'id=?', [$f['id']]); }); $n++; }
         return $n;
     }
+    private static function missed(): int { return Work::missed(); }
+    private static function points(): int { return Work::daily(); }
+    private static function plans(): int { return Work::settle(); }
+    private static function radio(): int { return Radio::clean(); }
     private static function radars(): int { return Radars::cron(); }
     private static function cleanup(): int { Db::run('DELETE FROM rate_hits WHERE at<?', [now(-7200)]); Db::run('DELETE FROM quotes WHERE expires_at<?', [now(-86400)]); Db::run('DELETE FROM auth_codes WHERE expires_at<?', [now(-3600)]); return Db::run('DELETE FROM sessions WHERE expires_at<?', [now()])->rowCount(); }
 }

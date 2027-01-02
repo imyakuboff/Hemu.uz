@@ -7,6 +7,9 @@ switch ($argv[1] ?? '') {
     case 'install':
         // Faqat yetishmagan jadvallar yaratiladi: mavjud baza ham yangilanadi, ma'lumotga tegilmaydi
         $has = array_map(fn($r) => array_values($r)[0], Db::all(Db::pg() ? "SELECT tablename FROM pg_tables WHERE schemaname='yogo'" : 'SHOW TABLES'));
+        // Mavjud jadvallarga yangi ustunlar
+        foreach ([['drivers', 'points', 'smallint NOT NULL DEFAULT 100'], ['drivers', 'ad_car', 'smallint NOT NULL DEFAULT 0'], ['drivers', 'pause_until', Db::pg() ? 'timestamp(0)' : 'DATETIME'], ['offers', 'missed', 'smallint NOT NULL DEFAULT 0']] as [$t, $c, $y])
+            if (in_array($t, $has, true) && !Db::val('SELECT 1 FROM information_schema.columns WHERE table_schema=' . (Db::pg() ? "'yogo'" : 'DATABASE()') . ' AND table_name=? AND column_name=?', [$t, $c])) Db::pdo()->exec("ALTER TABLE $t ADD COLUMN $c $y");
         foreach (preg_split('/;\s*\n/', preg_replace('/^--.*$/m', '', file_get_contents(__DIR__ . '/../sql/' . (Db::pg() ? 'schema.pg.sql' : 'schema.sql')))) as $q) { if (trim($q) === '' || (preg_match('/CREATE (?:TABLE|INDEX ON) (\w+)/', $q, $m) && in_array($m[1], $has, true))) continue; Db::pdo()->exec($q); }
         // Eski bazada "go" hisobi yo'q bo'lsa qo'shiladi
         foreach (['balances', 'ledger'] as $t) if (!str_contains((string)Db::val(Db::pg() ? "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname=? AND connamespace='yogo'::regnamespace" : "SELECT column_type FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name='account'", [Db::pg() ? "{$t}_account_check" : $t]), "'go'"))

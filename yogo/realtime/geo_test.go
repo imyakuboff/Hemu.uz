@@ -70,3 +70,22 @@ func TestHub(t *testing.T) {
 		t.Error("obuna qolib ketdi")
 	}
 }
+
+func TestRings(t *testing.T) {
+	if r := rings(" 6, 2,x,4", 9); len(r) != 3 || r[0] != 2 || r[2] != 6 {
+		t.Fatal(r)
+	}
+	if r := rings("", 9); len(r) != 1 || r[0] != 9 {
+		t.Fatal(r)
+	}
+}
+
+func TestPick(t *testing.T) {
+	cs := []cand{{1, 3, 1, true}, {2, 1.5, 0, false}, {3, 1.8, 0, true}}
+	if p := pick(cs, 10); len(p) != 2 || p[0].id != 3 || p[1].id != 2 {
+		t.Fatal(p)
+	}
+	if p := pick(nil, 1); len(p) != 0 {
+		t.Fatal(p)
+	}
+}

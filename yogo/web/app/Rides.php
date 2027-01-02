@@ -27,6 +27,8 @@ final class Rides {
         return Db::tx(function () use ($client, $x, $q, $c, $source, $operator) {
             $u = Db::one('SELECT * FROM users WHERE id=? FOR UPDATE', [$client]); if (!$u || $u['blocked']) fail('blocked', 403);
             if (!$q['at'] && !$operator && $source !== 'api' && (int)Db::val('SELECT COUNT(*) FROM rides WHERE client_id=? AND status IN ' . self::ACTIVE, [$client]) >= 3) fail('too_many_rides');
+            // Kelishilgan narx: faqat dispetcher belgilaydi
+            if ($operator && !empty($x['fixed_price'])) { if (!is_numeric($x['fixed_price']) || $x['fixed_price'] < 1000 || $x['fixed_price'] > 100000000) fail('bad_field', 422, ['field' => 'fixed_price']); $c = ['price' => (int)$x['fixed_price'], 'discount' => 0, 'promo_id' => null, 'pass_id' => null, 'surge' => 1, 'lines' => [['fixed', (int)$x['fixed_price']]]] + $c; }
             $price = $c['price']; $disc = (int)$c['discount'];
             if ($c['promo_id']) { $p = Db::one('SELECT * FROM promos WHERE id=? AND active=1 FOR UPDATE', [$c['promo_id']]); $disc = $p ? Promo::sum($p, $client, (int)$c['class_id'], $price) : 0; }
             $pay = in_array($x['pay'] ?? 'cash', ['cash', 'wallet', 'company'], true) ? ($x['pay'] ?? 'cash') : 'cash';
@@ -66,15 +68,17 @@ final class Rides {
                 if (Db::run("UPDATE offers SET status='accepted' WHERE ride_id=? AND driver_id=? AND status='sent' AND expires_at>?", [$id, $driver, now(-2)])->rowCount() === 0) fail('offer_old', 409);
             } elseif ($how === 'board') { if ($r['status'] !== 'scheduled' || $r['driver_id']) fail('ride_taken', 409); }
             elseif (!in_array($r['status'], ['scheduled', 'searching', 'accepted', 'arrived', 'no_car'], true)) fail('bad_step', 409);
-            if ($r['status'] !== 'scheduled' && Db::val("SELECT 1 FROM rides WHERE driver_id=? AND id<>? AND status IN ('accepted','arrived','started') LIMIT 1", [$driver, $id])) fail('driver_busy', 409);
+            // 2-liniya: safarni tugatayotgan haydovchi bitta keyingi buyurtmani oldindan oladi
+            $cur = Db::all("SELECT status,to_lat,to_lng FROM rides WHERE driver_id=? AND id<>? AND status IN ('accepted','arrived','started')", [$driver, $id]);
+            if ($r['status'] !== 'scheduled' && $cur && !(Settings::on('next_order') && count($cur) === 1 && $cur[0]['status'] === 'started' && $cur[0]['to_lat'] !== null)) fail('driver_busy', 409);
             $old = $r['driver_id'];
             if ($r['status'] === 'scheduled') Db::update('rides', ['driver_id' => $driver], 'id=?', [$id]);
             else {
-                $eta = $d['lat'] ? Geo::route([['lat' => $d['lat'], 'lng' => $d['lng']], ['lat' => $r['from_lat'], 'lng' => $r['from_lng']]])['min'] : 10;
+                $via = $cur ? [['lat' => $cur[0]['to_lat'], 'lng' => $cur[0]['to_lng']]] : []; $eta = $d['lat'] ? Geo::route([['lat' => $d['lat'], 'lng' => $d['lng']], ...$via, ['lat' => $r['from_lat'], 'lng' => $r['from_lng']]])['min'] : 10;
                 Db::update('rides', ['driver_id' => $driver, 'status' => 'accepted', 'accepted_at' => now(), 'promise_at' => now($eta * 60)], 'id=?', [$id]);
             }
             Db::run("UPDATE offers SET status='expired' WHERE ride_id=? AND status='sent'", [$id]);
-            self::event($id, 'assigned', $who ?? $driver, $how);
+            self::event($id, 'assigned', $who ?? $driver, $how); if ($how === 'offer') Work::points($driver, 'accept', $id);
             if ($old && (int)$old !== $driver) Notify::user((int)$old, "Buyurtma №$id boshqa haydovchiga berildi", '', $id);
             Notify::user((int)$r['client_id'], 'Haydovchi topildi', trim("{$d['color']} {$d['car']}, {$d['plate']}"), $id);
             if ($how === 'staff') Notify::user($driver, "Dispetcher sizga buyurtma berdi: №$id", $r['from_title'], $id);
@@ -88,6 +92,7 @@ final class Rides {
             $r = self::lock($id); if (!$staff && (int)$r['driver_id'] !== $who) fail('not_found', 404);
             $prev = ['arrived' => 'accepted', 'start' => 'arrived', 'done' => 'started'][$step] ?? fail('bad_step');
             if ($r['status'] !== $prev) fail('bad_step', 409);
+            if ($step === 'arrived' && Db::val("SELECT 1 FROM rides WHERE driver_id=? AND id<>? AND status='started' LIMIT 1", [$r['driver_id'], $id])) fail('active_ride', 409);
             if ($step === 'arrived') {
                 Db::update('rides', ['status' => 'arrived', 'arrived_at' => now()], 'id=?', [$id]);
                 if (Settings::on('promise') && $r['promise_at'] && strtotime($r['promise_at'] . ' UTC') + 60 * Settings::num('promise_late_min') < time() && !$r['promise_paid']) {
@@ -104,7 +109,7 @@ final class Rides {
                     if ($r['receiver_code'] && !hash_equals($r['receiver_code'], (string)($x['code'] ?? ''))) { Http::limit("rcode:$id", 5, 600); fail('code_bad'); }
                     if (($r['leave_door'] || Settings::on('delivery_photo')) && !$r['photo']) fail('need_photo');
                 }
-                self::settle($r);
+                self::settle($r); if (!$staff) Work::shortTrip($r, Db::one('SELECT * FROM drivers WHERE user_id=?', [$r['driver_id']]));
             }
             self::event($id, $step, $who); self::changed($id);
             return self::view(Db::one('SELECT * FROM rides WHERE id=?', [$id]), 'driver');
@@ -119,6 +124,7 @@ final class Rides {
         $price = $r['price'] + $r['raised'] + $r['wait_fee'] + $extra; $due = $price - $r['discount'] - $r['bonus_used'];
         $d = Db::one('SELECT d.*, f.share_pct FROM drivers d LEFT JOIN fleets f ON f.id=d.fleet_id AND f.status=\'active\' WHERE d.user_id=?', [$driver]);
         $pct = (Settings::on('driver_subs') || Settings::on('goals')) && $d['sub_until'] && $d['sub_until'] > now() ? 0 : (float)Db::val('SELECT commission_pct FROM tariffs WHERE id=?', [$r['tariff_id']]);
+        if ($d['ad_car']) $pct *= 1 - min(100, max(0, Settings::num('ad_discount'))) / 100; // mashinasida reklama bor
         $com = (int)round($price * $pct / 100);
         if ($r['pay'] === 'wallet') {
             // Bandlangan summadan farqi (kutish, narx oshirish) hisobdan olinadi; yetmasa qarz bo'lib yoziladi
@@ -148,7 +154,7 @@ final class Rides {
                 // Haydovchi voz kechsa buyurtma o'lmaydi: qayta qidiriladi, bu haydovchiga qaytmaydi
                 Db::update('rides', ['driver_id' => null, 'status' => $r['status'] === 'scheduled' ? 'scheduled' : 'searching', 'search_at' => now(), 'accepted_at' => null, 'arrived_at' => null, 'promise_at' => null], 'id=?', [$id]);
                 Db::run("INSERT INTO offers (ride_id,driver_id,status,km,expires_at) VALUES (?,?,'declined',0,?) ON DUPLICATE KEY UPDATE status='declined'", [$id, $who, now()]);
-                self::event($id, 'driver_left', $who, $reason); Notify::user((int)$r['client_id'], 'Boshqa mashina qidiryapmiz', 'Haydovchi kela olmadi', $id); self::changed($id);
+                self::event($id, 'driver_left', $who, $reason); Work::points((int)$who, 'cancel', $id, null, mb_substr($reason, 0, 160)); Notify::user((int)$r['client_id'], 'Boshqa mashina qidiryapmiz', 'Haydovchi kela olmadi', $id); self::changed($id);
                 return ['id' => $id, 'status' => 'searching'];
             }
             if (!in_array($r['status'], $by === 'staff' ? ['scheduled', 'searching', 'accepted', 'arrived', 'started', 'no_car'] : ['scheduled', 'searching', 'accepted', 'arrived'], true)) fail('bad_step', 409);

@@ -74,7 +74,7 @@ private suspend fun jpeg(u: Uri): ByteArray = withContext(Dispatchers.IO) {
     suspend fun load() { try { d = App.obj("/driver"); App.me = d!!.o("me"); err = "" } catch (e: ApiException) { if (e.code == "not_driver") err = e.message ?: ""; throw e } }
     val up: () -> Unit = { scope.act { load() } }
     LaunchedEffect(Unit) { up(); while (true) { delay(5000); quiet { load() } } }
-    LaunchedEffect(Unit) { App.events.collect { (e, x) -> if (e == "offer" || e == "ride") quiet { load() } else if (e == "message" && !nav.top.startsWith("chat")) App.toast = T("Xabar") + ": " + x.s("text") } }
+    LaunchedEffect(Unit) { App.events.collect { (e, x) -> if (e == "offer" || e == "ride") quiet { load() } else if (e == "radio" && x.l("user_id") != App.me?.l("id")) App.toast = T("Ratsiya") + ": " + x.s("name") else if (e == "message" && !nav.top.startsWith("chat")) App.toast = T("Xabar") + ": " + x.s("text") } }
     // Liniyada bo'lsa xizmat ishlab turadi: ilova yopilsa ham joylashuv ketadi
     val line = d?.b("online") == true; LaunchedEffect(line, d == null) { if (d != null) { if (line) { if (fine()) LineService.start(App.ctx) } else LineService.stop(App.ctx) } }
     val v = d; val p = nav.top.split("/")
@@ -162,10 +162,10 @@ internal fun fine() = App.ctx.checkSelfPermission(Manifest.permission.ACCESS_FIN
     var tab by remember { mutableStateOf("line") }; var menu by remember { mutableStateOf(false) }; val offer = d.o("offer") != null; val home = { tab = "line" }; val dark = C.dark; val scope = rememberCoroutineScope()
     LaunchedEffect(offer) { if (offer) { tab = "line"; menu = false } }
     if (tab != "line") BackHandler(onBack = home)
-    when (tab) { "line" -> Line(nav, d, up, { tab = it }) { menu = true }; "board" -> Board(home, up); "money" -> Money(d, home, up); "goals" -> Goals(home); else -> Setup(nav, d, home, up) }
+    when (tab) { "line" -> Line(nav, d, up, { tab = it }) { menu = true }; "board" -> Board(home, up); "money" -> Money(d, home, up); "goals" -> Goals(home); "work" -> WorkPlan(home); "radio" -> RadioPage(home); else -> Setup(nav, d, home, up) }
     if (menu) Sheet(App.me?.s("name")?.ifEmpty { null } ?: "Yogo", { menu = false }) {
         val go = { t: String -> menu = false; tab = t }
-        MenuRow("chart", T("Daromad"), som(d.o("today")!!.l("sum"))) { go("money") }; if (App.on("goals")) MenuRow("flame", T("Maqsadlar")) { go("goals") }; if (App.on("board")) MenuRow("clock", T("Oldindan")) { go("board") }; MenuRow("gear", T("Sozlama")) { go("set") }
+        MenuRow("chart", T("Daromad"), som(d.o("today")!!.l("sum"))) { go("money") }; if (App.on("goals")) MenuRow("flame", T("Maqsadlar")) { go("goals") }; if (d.b("has_work")) MenuRow("check", T("Reja va faollik")) { go("work") }; if (App.on("radio")) MenuRow("mic", T("Ratsiya")) { go("radio") }; if (App.on("board")) MenuRow("clock", T("Oldindan")) { go("board") }; MenuRow("gear", T("Sozlama")) { go("set") }
         MenuRow("bell", T("Bildirishnomalar"), App.me?.i("unread")?.takeIf { it > 0 }?.toString() ?: "") { menu = false; nav.go("notices") }; if (App.on("desk_chat")) MenuRow("chat", T("Dispetcher")) { menu = false; nav.go("chat/desk/${App.me?.l("id")}") }; MenuRow("shield", T("Yordam")) { menu = false; nav.go("help") }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Langs(); IcoBtn("moon", T("Tungi ko‘rinish"), bg = C.soft) { App.setDarkMode(!dark) } }
         Btn(T("Chiqish"), Modifier.fillMaxWidth(), "s", "out") { if (d.b("online")) App.toast = T("Avval liniyadan chiqing") else scope.act { App.logout() } }
@@ -173,7 +173,7 @@ internal fun fine() = App.ctx.checkSelfPermission(Manifest.permission.ACCESS_FIN
 }
 
 @Composable private fun Line(nav: Nav, d: JSONObject, up: () -> Unit, open: (String) -> Unit, menu: () -> Unit) {
-    val scope = rememberCoroutineScope(); val o = d.o("offer"); val r = d.o("ride"); val x = r ?: o?.o("ride"); val on = d.b("online"); var line by remember { mutableStateOf(emptyList<P>()) }; var me by remember { mutableStateOf<Pin?>(null) }; var gps by remember { mutableStateOf("") }; var code by remember { mutableStateOf<String?>(null) }; var cancel by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope(); val o = d.o("offer"); val r = d.o("ride"); val x = r ?: o?.o("ride"); val on = d.b("online"); var line by remember { mutableStateOf(emptyList<P>()) }; var me by remember { mutableStateOf<Pin?>(null) }; var gps by remember { mutableStateOf("") }; var code by remember { mutableStateOf<String?>(null) }; var cancel by remember { mutableStateOf(false) }; var drop by remember { mutableStateOf(false) }
     val pic = App.carClasses().firstOrNull { it.l("id") == d.l("class_id") }?.s("code") ?: "economy"; val upload = rememberUpload { up() }
     LaunchedEffect(on) { while (true) { gps = LineService.state; LineService.last?.let { me = Pin(it.latitude, it.longitude, "me", it.bearing) }; delay(2000) } }
     val a = x?.point("from"); val b = x?.point("to"); LaunchedEffect(x?.l("id")) { line = emptyList(); if (a != null && b != null) quiet { line = App.obj("/route?a=${a.lat},${a.lng}&b=${b.lat},${b.lng}").line("line") } }
@@ -210,6 +210,7 @@ internal fun fine() = App.ctx.checkSelfPermission(Manifest.permission.ACCESS_FIN
                     r.o("receiver")?.takeIf { it.s("phone").isNotEmpty() }?.let { q -> Btn("${T("Qabul qiluvchi")}: ${q.s("name")}", Modifier.fillMaxWidth(), "s", "phone") { openUri("tel:${q.s("phone")}") } }
                     if (r.s("service") == "delivery" && st == "started") Btn(T(if (r.b("has_photo")) "Surat olindi" else "Topshirish suratini olish"), Modifier.fillMaxWidth(), "s", if (r.b("has_photo")) "check" else "cam") { upload("/driver/rides/${r.l("id")}/photo", emptyMap()) }
                     Btn(T(when (st) { "accepted" -> "Yetib keldim"; "arrived" -> "Safarni boshlash"; else -> "Yakunlash" }), Modifier.fillMaxWidth(), if (st == "started") "g" else "p") { when { st == "accepted" -> step("arrived"); st == "arrived" -> if (r.b("need_pin")) code = "start" else step("start"); else -> if (r.b("need_code")) code = "done" else step("done") } } }
+                d.o("next")?.let { n -> Card { Row { Txt(T("Keyingi buyurtma"), Modifier.weight(1f), 17.sp, FontWeight.SemiBold); Txt(som(n.l("total")), size = 17.sp, w = FontWeight.Bold) }; Stop(n.point("from")!!, false); Muted(T("Joriy safar tugagach o‘zi ochiladi"), size = 14.sp); Btn(T("Voz kechish"), Modifier.fillMaxWidth(), "d") { drop = true } } }
             } else {
                 val t = d.o("today")!!; val goal = d.l("day_goal"); val top = d.i("hours_max").coerceAtLeast(1); val spent = d.i("line_minutes")
                 Box(Modifier.align(Alignment.CenterHorizontally).size(38.dp, 4.dp).background(C.line, CircleShape))
@@ -225,7 +226,8 @@ internal fun fine() = App.ctx.checkSelfPermission(Manifest.permission.ACCESS_FIN
         }
     }
     code?.let { s -> var v by remember { mutableStateOf("") }; Sheet(T(if (s == "start") "Mijozdan safar kodini so‘rang" else "Qabul qiluvchi kodi"), { code = null }) { Field(v, T("Kod"), type = KeyboardType.Number) { v = it.filter(Char::isDigit).take(4) }; Btn(T("Tasdiqlash"), Modifier.fillMaxWidth(), enabled = v.length == 4) { code = null; step(s, json((if (s == "start") "pin" else "code") to v)) } } }
-    if (cancel) Ask(T("Buyurtmadan voz kechasizmi?"), T("Voz kechish"), { cancel = false }, true) { step("cancel") }
+    if (cancel) Why("driver", T("Buyurtmadan voz kechasizmi?"), T("Voz kechish"), { cancel = false }) { step("cancel", json("reason" to it)) }
+    val nx = d.o("next"); if (drop && nx != null) Why("driver", T("Buyurtmadan voz kechasizmi?"), T("Voz kechish"), { drop = false }) { w -> scope.act({ up() }) { App.post("/driver/rides/${nx.l("id")}/cancel", json("reason" to w)) } }
 }
 
 /** Yangi buyurtma taklifi: vaqt tugaguncha javob beriladi */
@@ -299,7 +301,7 @@ fun km1(v: Double): String = if (v >= 10) "${Math.round(v)}" else (Math.round(v 
     LaunchedEffect(Unit) { while (true) { quiet { load() }; delay(20000) } }
     Page(T("Oldindan"), back, plain = true) { listOf("mine" to "Meniki", "free" to "Bo‘sh").forEach { (k, n) -> val l = b?.list(k).orEmpty(); Card { H(T(n), size = 18.sp); if (l.isEmpty()) Muted(T("Hali yo‘q")) }
         l.forEach { r -> Card(gap = 2.dp) { Row { Txt(whenAt(r.s("at")), Modifier.weight(1f), w = FontWeight.SemiBold); Txt(som(r.l("price")), w = FontWeight.Bold) }; Stop(r.point("from")!!, false); r.point("to")?.let { Stop(it, true) }; Muted("${r.optDouble("km")} ${T("km")}"); Spacer(Modifier.height(8.dp)); if (k == "mine") Btn(T("Voz kechish"), Modifier.fillMaxWidth(), "d") { leave = r.l("id") } else Btn(T("Olaman"), Modifier.fillMaxWidth()) { scope.act { App.post("/driver/board/${r.l("id")}/take"); load(); up() } } } } } }
-    if (leave > 0) Ask(T("Buyurtmadan voz kechasizmi?"), T("Voz kechish"), { leave = 0 }, true) { val id = leave; scope.act { App.post("/driver/rides/$id/cancel"); load() } }
+    if (leave > 0) Why("driver", T("Buyurtmadan voz kechasizmi?"), T("Voz kechish"), { leave = 0 }) { w -> val id = leave; scope.act { App.post("/driver/rides/$id/cancel", json("reason" to w)); load() } }
 }
 
 private val WEEK = listOf("Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"); private val MONTHS = listOf("yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr")
@@ -324,6 +326,7 @@ private fun lastDays(n: Int): List<String> { val t = java.time.Instant.now().plu
             if (one && v.list("trips").isNotEmpty()) Card(pad = 0.dp, gap = 0.dp) { Row(Modifier.padding(16.dp)) { Txt(dayName(v.s("day")), size = 16.sp, w = FontWeight.Medium); date(v.s("day"))?.let { Txt(" · " + T(DAYS[it.dayOfWeek.value - 1]), size = 16.sp, color = C.muted) } }
                 v.list("trips").forEach { t -> HorizontalDivider(color = C.line); Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) { Column(Modifier.weight(1f)) { Row { Txt(hm(t.s("done_at")), size = 15.sp, w = FontWeight.Medium); Txt(" · " + App.name(t.o("class")!!), size = 15.sp, color = C.muted, max = 1) }; Txt(t.point("from")!!.title + (t.point("to")?.let { " →\n" + it.title } ?: ""), Modifier.padding(top = 4.dp), 14.sp, max = 4) }; Txt(som(t.l("price")), size = 16.sp, w = FontWeight.Medium) } } }
             if (plans.isNotEmpty()) Card { H(T("Obuna") + if (d.s("sub_until").isNotEmpty()) ": ${whenAt(d.s("sub_until"))}" else "", size = 18.sp); Muted(T("Obuna vaqtida safarlardan komissiya olinmaydi")); Chips { plans.forEach { p -> Chip("${p.s("name")}, ${som(p.l("price"))}") { sub = p } } } }
+            TopupAsk()
             if (outs.isNotEmpty()) Card { H(T("Pul yechish"), size = 18.sp); outs.forEach { p -> KV(som(p.l("amount")) + " · " + whenAt(p.s("at")), T(mapOf("new" to "Kutilmoqda", "paid" to "O‘tkazildi", "rejected" to "Rad etildi")[p.s("status")] ?: "")) } }
             Card { H(T("Harakatlar"), size = 18.sp); History(x.list("history")) } }
     }

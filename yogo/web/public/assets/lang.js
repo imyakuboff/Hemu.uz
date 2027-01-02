@@ -1,6 +1,51 @@
 // O'zbekcha matn — kalit. Tarjima: [ruscha, inglizcha]
 import { S } from './core.js';
 const D = `
+Reja va faollik|План и активность|Plan and activity
+Ratsiya|Рация|Radio
+Keyingi buyurtma|Следующий заказ|Next order
+Joriy safar tugagach o‘zi ochiladi|Откроется сам после текущей поездки|Opens by itself after this trip
+Qisqa safar uchun {t} gacha buyurtma kelmaydi|Из-за короткой поездки заказов не будет до {t}|No orders until {t} because of a short trip
+Faollik bali|Баллы активности|Activity points
+{n} dan pastga tushsa buyurtma kelmaydi|Если меньше {n}, заказы не приходят|Below {n} no orders come
+Qabul qilsangiz|Если примете|If you accept
+Rad etsangiz|Если откажетесь|If you decline
+Javob bermasangiz|Если не ответите|If you do not answer
+Olib, voz kechsangiz|Если возьмёте и откажетесь|If you take it and cancel
+Shu hafta|Эта неделя|This week
+Bajarsangiz bonus|Бонус за выполнение|Bonus if done
+Bajarmasangiz jarima|Штраф за невыполнение|Fine if not done
+Mashinangizda reklama bor: buyurtma avval sizga keladi|На машине реклама: заказы сначала вам|Your car carries ads: orders come to you first
+Ball tarixi|История баллов|Points history
+Qabul qildingiz|Вы приняли|You accepted
+Rad etdingiz|Вы отказались|You declined
+Javob bermadingiz|Вы не ответили|You did not answer
+Voz kechdingiz|Вы отменили|You cancelled
+Kunlik tiklanish|Ежедневное восстановление|Daily recovery
+Naqd yoki karta orqali to‘ldirish|Пополнить наличными или картой|Top up with cash or card
+Karta|Карта|Card
+To‘ladim|Я оплатил|I paid
+Tasdiqlandi|Подтверждено|Confirmed
+To‘ldirish so‘rovi|Заявка на пополнение|Top-up request
+Pulni bergandan keyin yuboring. Xodim tekshirib, hisobingizni to‘ldiradi.|Отправьте после оплаты. Сотрудник проверит и пополнит счёт.|Send after paying. Staff will check and top up your account.
+So‘rov yuborildi|Заявка отправлена|Request sent
+Endi tugmani bosib turib gapiring|Теперь удерживайте кнопку и говорите|Now hold the button and talk
+Mikrofonga ruxsat bering|Разрешите доступ к микрофону|Allow the microphone
+Gapirish uchun bosib turing|Удерживайте, чтобы говорить|Hold to talk
+Mikrofon band|Микрофон занят|The microphone is busy
+Hali gap yo‘q|Пока нет сообщений|Nothing yet
+Siz|Вы|You
+Eshitish|Слушать|Listen
+umumiy|общий|everyone
+Dispetcherga|Диспетчеру|To dispatcher
+Hammaga|Всем|To everyone
+Gapiring…|Говорите…|Talk…
+Yuborilmoqda|Отправка|Sending
+Bosib turib gapiring|Удерживайте и говорите|Hold and talk
+O‘zi eshittirsin|Включать сразу|Play automatically
+Reja bonusi|Бонус за план|Plan bonus
+Reja jarimasi|Штраф за план|Plan fine
+Qisqa safar jarimasi|Штраф за короткую поездку|Short trip fine
 Yetib keladi|Приедет|Arrives at
 Ko‘cha, bino yoki joy nomi|Улица, дом или место|Street, building or place
 Hech narsa topilmadi|Ничего не найдено|Nothing found

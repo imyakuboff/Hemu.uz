@@ -30,12 +30,16 @@ public final class Api {
 
     /** Surat yuborish: hujjat yoki topshirish surati. */
     public Object upload(String path, byte[] jpeg, Map<String, String> fields) throws ApiException {
+        return upload(path, jpeg, "photo.jpg", "image/jpeg", fields);
+    }
+
+    public Object upload(String path, byte[] file, String name, String type, Map<String, String> fields) throws ApiException {
         String mark = "yogo" + Long.toHexString(System.nanoTime());
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         for (Map.Entry<String, String> f : fields.entrySet())
             put(o, utf("--" + mark + "\r\nContent-Disposition: form-data; name=\"" + f.getKey() + "\"\r\n\r\n" + f.getValue() + "\r\n"));
-        put(o, utf("--" + mark + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"photo.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n"));
-        put(o, jpeg);
+        put(o, utf("--" + mark + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + name + "\"\r\nContent-Type: " + type + "\r\n\r\n"));
+        put(o, file);
         put(o, utf("\r\n--" + mark + "--\r\n"));
         return send("POST", "/api/v1" + path, "multipart/form-data; boundary=" + mark, o.toByteArray());
     }
@@ -90,6 +94,20 @@ public final class Api {
         }
     }
 
+    /** Fayl (ovoz yoki rasm) yuklab olish. */
+    public byte[] bytes(String path) throws ApiException {
+        HttpURLConnection c = null;
+        try {
+            c = open("GET", base + path, "text/plain");
+            if (c.getResponseCode() != 200) throw new ApiException("not_found", "Topilmadi");
+            try (InputStream i = c.getInputStream()) { return all(i).toByteArray(); }
+        } catch (IOException e) {
+            throw new ApiException("net", "Internet aloqasi yo'q");
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
     static Object parse(String s) throws ApiException {
         try {
             JSONObject j = new JSONObject(s);
@@ -105,11 +123,13 @@ public final class Api {
 
     static String read(InputStream in) throws IOException {
         if (in == null) return "";
-        try (InputStream i = in) {
-            ByteArrayOutputStream o = new ByteArrayOutputStream();
-            byte[] b = new byte[8192];
-            for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n);
-            return o.toString("UTF-8");
-        }
+        try (InputStream i = in) { return all(i).toString("UTF-8"); }
+    }
+
+    private static ByteArrayOutputStream all(InputStream i) throws IOException {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        byte[] b = new byte[8192];
+        for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n);
+        return o;
     }
 }

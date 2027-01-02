@@ -92,6 +92,7 @@ object App {
         Notices.schedule(ctx)
     }
 
+    private fun uid() { prefs.edit().putLong("uid", me?.l("id") ?: 0).apply() }
     val logged get() = me != null
     val hasToken get() = api.token.isNotEmpty()
     fun on(f: String): Boolean = config?.o("features")?.b(f) == true
@@ -114,13 +115,13 @@ object App {
     suspend fun load() {
         config = obj("/config")
         prefs.edit().putString("rt", rt).apply()
-        if (hasToken) try { me = obj("/me") } catch (e: ApiException) { if (e.code != "net" && e.code != "server") forget() else throw e }
+        if (hasToken) try { me = obj("/me"); uid() } catch (e: ApiException) { if (e.code != "net" && e.code != "server") forget() else throw e }
     }
     /** Shu kalit birinchi marta so'ralsa true */
     fun once(k: String): Boolean = !prefs.getBoolean(k, false).also { prefs.edit().putBoolean(k, true).apply() }
     suspend fun refresh() { me = obj("/me") }
 
-    fun enter(r: JSONObject) { Notices.reset(ctx); api.token = r.s("token"); prefs.edit().putString("token", r.s("token")).apply(); me = r.o("user") }
+    fun enter(r: JSONObject) { Notices.reset(ctx); api.token = r.s("token"); prefs.edit().putString("token", r.s("token")).apply(); me = r.o("user"); uid() }
     suspend fun logout() { try { post("/auth/logout") } catch (_: ApiException) { /* server o'chiq bo'lsa ham chiqamiz */ }; forget() }
     fun forget() { if (role != "client") LineService.stop(ctx) else TripService.stop(ctx); Notices.reset(ctx); api.token = ""; prefs.edit().remove("token").apply(); me = null }
 

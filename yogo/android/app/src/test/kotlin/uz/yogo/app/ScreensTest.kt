@@ -80,7 +80,7 @@ class ScreensTest {
     private fun Api.g(path: String) = call("GET", path, null) as JSONObject
     private var staff = ""
     private fun admin(method: String, path: String, b: JSONObject? = null): JSONObject {
-        val c = java.net.URL("$live$path").openConnection() as java.net.HttpURLConnection; c.requestMethod = method; c.setRequestProperty("Content-Type", "application/json"); if (staff.isNotEmpty()) c.setRequestProperty("Authorization", "Bearer $staff")
+        val c = java.net.URL("$live$path").openConnection() as java.net.HttpURLConnection; c.requestMethod = if (method == "PATCH") "POST" else method; if (method == "PATCH") c.setRequestProperty("X-HTTP-Method", "PATCH"); c.setRequestProperty("Content-Type", "application/json"); if (staff.isNotEmpty()) c.setRequestProperty("Authorization", "Bearer $staff")
         if (b != null) { c.doOutput = true; c.outputStream.use { it.write(b.toString().toByteArray()) } }; val s = (if (c.responseCode < 400) c.inputStream else c.errorStream).bufferedReader().readText(); return JSONObject(s).also { check(it.optBoolean("ok")) { "$path: $s" } }
     }
 
@@ -158,5 +158,38 @@ class ScreensTest {
             c.g("/rides/$id").s("receiver_code").takeIf { it.isNotEmpty() }?.let { type("Kod", it); tap("Tasdiqlash") }; see("ta safar"); assertEquals("done", c.g("/rides/$id").s("status"))
             desc("Menyu"); shot("7-menyu"); tap("Daromad"); see("Komissiya"); shot("7-daromad"); desc("Orqaga"); if ((App.api.call("GET", "/driver/goals", null) as JSONArray).length() > 0) { desc("Menyu"); tap("Maqsadlar"); see("Mening maqsadlarim"); see("/ 5 ta buyurtma"); shot("8-maqsad"); see("Go yig‘ish"); tapTask(); shot("8-go"); tap("Qanday ishlaydi"); see("Bitta mijoz"); shot("8-qoida"); ui.onAllNodesWithContentDescription("Orqaga").onFirst().performClick(); settle(500); see("Kunlik maqsad") }; if (App.on("board")) { desc("Menyu"); tap("Oldindan"); see("Meniki"); desc("Orqaga") }; desc("Menyu"); tap("Sozlama"); see("Kunlik maqsad"); shot("9-sozlama")
         } finally { App.api.p("/driver/online", json("on" to false)) }
+    }
+
+    private fun enter(a: Api) = App.enter(json("token" to a.token, "user" to a.g("/me")))
+    private fun row(table: String, b: JSONObject) = admin("POST", "/api/admin/table/$table", b).let { it.o("data")?.l("id")?.takeIf { x -> x > 0 } ?: it.l("data") }
+    private fun hide(table: String, id: Long) { admin("PATCH", "/api/admin/table/$table/$id", json("active" to 0)) }
+
+    /** Banner (rasmi bilan) va bekor qilish sababi */
+    @Test fun clientExtras() {
+        assumeTrue(App.role == "client" && live.isNotEmpty()); worker("driver"); val b = row("banners", json("title" to "Sinov banner $n", "text" to "Hafta oxiri arzon", "audience" to "client", "color" to "#0B1454", "active" to 1))
+        try {
+            val o = java.io.ByteArrayOutputStream(); Bitmap.createBitmap(600, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF1565C0.toInt()) }.compress(Bitmap.CompressFormat.JPEG, 80, o); val c = java.net.URL("$live/api/admin/banners/$b/image").openConnection() as java.net.HttpURLConnection
+            c.requestMethod = "POST"; c.doOutput = true; c.setRequestProperty("Authorization", "Bearer $staff"); c.setRequestProperty("Content-Type", "multipart/form-data; boundary=xx"); c.outputStream.use { it.write("--xx\r\nContent-Disposition: form-data; name=\"file\"; filename=\"b.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".toByteArray()); it.write(o.toByteArray()); it.write("\r\n--xx--\r\n".toByteArray()) }; assertEquals(200, c.responseCode)
+            val url = (App.api.call("GET", "/banners", null) as JSONArray).objects().first { it.l("id") == b }.s("image"); assertTrue(App.api.bytes(url).size > 200)
+            val a = api("+99890$n", "client"); enter(a); val nav = Nav(); ui.setContent { YogoTheme { Root(nav) } }; see("Qayerga boramiz?"); see("Sinov banner $n"); settle(1500); shot("a-banner")
+            val id = order(a, "taxi"); ui.runOnIdle { nav.go("ride/$id") }; tap("Buyurtmani bekor qilish"); see("Uzoq kutdim"); tap("Uzoq kutdim"); shot("a-sabab"); tap("Bekor qilish"); see("Bekor qilingan"); assertEquals("Uzoq kutdim", admin("GET", "/api/admin/rides/$id").o("data")!!.let { it.o("ride") ?: it }.s("cancel_reason"))
+        } finally { hide("banners", b) }
+    }
+
+    /** Reja va ball, ratsiya, to'ldirish so'rovi, keyingi buyurtma, voz kechish sababi */
+    @Test fun driverExtras() {
+        assumeTrue(App.role == "driver" && live.isNotEmpty()); val d = worker("driver"); admin("POST", "/api/admin/settings", json("f.activity" to true, "f.radio" to true, "topup_card" to "8600 **** 1234, Ali V.")); val plan = row("work_plans", json("name" to "Kuniga 15 safar", "period" to "day", "n_rides" to 15, "bonus" to 20000, "fine" to 5000, "active" to 1))
+        try {
+            enter(d); ui.setContent { YogoTheme { Root() } }; see("Liniyaga chiqish"); desc("Menyu"); tap("Reja va faollik"); see("Kuniga 15 safar"); see("Olib, voz kechsangiz"); shot("a-reja"); desc("Orqaga")
+            val m4a = byteArrayOf(0, 0, 0, 24) + "ftypM4A ".toByteArray() + ByteArray(1500); d.upload("/driver/radio", m4a, "o.m4a", "audio/mp4", mapOf("secs" to "3")); val r = (d.call("GET", "/driver/radio", null) as JSONArray).objects().last(); assertEquals(m4a.size, d.bytes("/api/v1/driver/radio/${r.l("id")}").size)
+            desc("Menyu"); tap("Ratsiya"); see("Bosib turib gapiring"); see("3 s"); shot("a-ratsiya"); desc("Orqaga")
+            desc("Menyu"); tap("Daromad"); tap("To‘ladim"); type("Summa", "50000"); shot("a-toldirish"); tap("Yuborish"); see("Kutilmoqda"); shot("a-hisob"); desc("Orqaga")
+            tap("Liniyaga chiqish"); see("Buyurtma qidirilmoqda"); val rt = App.rt
+            fun take(c: Api, at: P): Long { d.position(rt, 41.2920, 69.2860, 90, false); val id = order(c, "taxi", at); val end = System.currentTimeMillis() + 25000; while (d.g("/driver").o("offer")?.o("ride")?.l("id") != id) { if (System.currentTimeMillis() > end) throw AssertionError("Taklif kelmadi"); d.position(rt, 41.2920, 69.2860, 90, false); Thread.sleep(700) }; d.p("/driver/offers/$id/accept"); return id }
+            val c1 = api("+99897$n", "client"); val c2 = api("+99895$n", "client"); val a = take(c1, P("Yaqin joy", 41.2990, 69.2800)); d.p("/driver/rides/$a/arrived"); d.p("/driver/rides/$a/start", json("pin" to c1.g("/rides/$a").s("pin")))
+            val b = take(c2, P("Keyingi joy", 41.2985, 69.2920)); see("Keyingi buyurtma"); see("Keyingi joy"); ui.onNodeWithText("Keyingi buyurtma").performScrollTo(); shot("a-keyingi")
+            tap("Voz kechish"); see("Mijoz chiqmadi"); shot("a-sabab"); tap("Mijoz chiqmadi"); ui.onAllNodesWithText("Voz kechish").onLast().performClick(); settle(1500); val end = System.currentTimeMillis() + 10000; while (d.g("/driver").o("next") != null) { if (System.currentTimeMillis() > end) throw AssertionError("Keyingi buyurtma qoldi"); settle(300) }
+            runCatching { c2.p("/rides/$b/cancel") }; d.p("/driver/rides/$a/done")
+        } finally { hide("work_plans", plan); admin("POST", "/api/admin/settings", json("f.activity" to false, "topup_card" to "")); runCatching { d.p("/driver/online", json("on" to false)) } }
     }
 }

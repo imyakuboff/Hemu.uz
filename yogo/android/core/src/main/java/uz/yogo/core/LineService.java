@@ -93,6 +93,7 @@ public final class LineService extends Service implements LocationListener {
                 bg.removeCallbacks(watch);
                 bg.postDelayed(watch, 3000);
             } else if (e.equals("notice")) Notices.check(this);
+            else if (e.equals("radio")) Voice.incoming(this, api, d);
             else if (e.equals("message")) nm.notify(3, Notices.note(this, "push", "Yangi xabar", "Ochish uchun bosing", "home").build());
         });
         return START_STICKY;

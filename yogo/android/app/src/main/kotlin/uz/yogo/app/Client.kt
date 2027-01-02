@@ -33,10 +33,13 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Date
+import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import uz.yogo.core.ApiException
@@ -129,7 +132,7 @@ private var again: Order? = null
             Btn(T("Buyurtma berish"), Modifier.fillMaxWidth().heightIn(min = 58.dp), enabled = !busy) { order() }
         })) {
             active.firstOrNull()?.let { r -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.softOn).clickable { nav.go("ride/${r.l("id")}") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Ico("car", tint = C.blue); Txt(r.point("to")?.title ?: r.point("from")!!.title, Modifier.weight(1f).padding(horizontal = 12.dp), w = FontWeight.SemiBold, max = 1); statusTag(r.s("status")) } }
-            if (o.to == null && !rent) { if (!simple) Services(o.service, ::service); if (o.service == "intercity") H(T("Shaharlararo"), size = 19.sp); WhereTo(when (o.service) { "delivery" -> "scooter"; "cargo" -> "truck"; else -> "comfort" }) { search = "to" }; if (o.from == null) Column(Modifier.clip(RoundedCornerShape(20.dp)).background(C.soft)) { AddrRow(null, T("Qayerdan"), false) { search = "from" } } }
+            if (o.to == null && !rent) { if (!simple) { Services(o.service, ::service); Banners() }; if (o.service == "intercity") H(T("Shaharlararo"), size = 19.sp); WhereTo(when (o.service) { "delivery" -> "scooter"; "cargo" -> "truck"; else -> "comfort" }) { search = "to" }; if (o.from == null) Column(Modifier.clip(RoundedCornerShape(20.dp)).background(C.soft)) { AddrRow(null, T("Qayerdan"), false) { search = "from" } } }
             else Card(pad = 0.dp, gap = 0.dp) {
                 AddrRow(o.from?.title, T("Qayerdan"), false) { search = "from" }
                 o.stops.forEachIndexed { i, x -> Div(); AddrRow(x.title, "", false, { Round("x", T("O‘chirish"), size = 36.dp, ico = 16.dp) { o = o.copy(stops = o.stops.filterIndexed { j, _ -> j != i }) } }) { search = "$i" } }
@@ -243,6 +246,19 @@ private fun hm2(min: Int, at: Date?): String = local(Date((at?.time ?: System.cu
         Row(Modifier.padding(top = 1.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) { Txt(price, size = 17.sp, w = FontWeight.Bold, color = if (sel) C.ink else C.muted, max = 1); if (old > 0) Text(som(old).substringBeforeLast('\u00a0'), color = C.muted, fontSize = 13.sp, maxLines = 1, textDecoration = TextDecoration.LineThrough) } }
         if (surge > 1) Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { Bolt(surge) } }
 }
+/** Admin qo'ygan bannerlar: yonga suriladi, havolasi bo'lsa bosiladi */
+@Composable private fun Banners() {
+    var l by remember { mutableStateOf(emptyList<JSONObject>()) }; LaunchedEffect(Unit) { quiet { l = App.get("/banners").rows() } }; if (l.isEmpty()) return
+    BoxWithConstraints { val w = if (l.size > 1) maxWidth * .92f else maxWidth; Chips { l.forEach { b -> Banner(b, Modifier.width(w)) } } }
+}
+@Composable private fun Banner(b: JSONObject, m: Modifier) {
+    val url = b.s("image"); var img by remember(url) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(url) { if (url.isNotEmpty()) quiet { img = withContext(Dispatchers.IO) { val d = App.api.bytes(url); android.graphics.BitmapFactory.decodeByteArray(d, 0, d.size) }?.asImageBitmap() } }
+    val bg = runCatching { Color(android.graphics.Color.parseColor(b.s("color"))) }.getOrDefault(Color(0xFF0B1454)); val link = b.s("url")
+    Box(m.height(108.dp).clip(RoundedCornerShape(18.dp)).background(bg).then(if (link.isNotEmpty()) Modifier.clickable { openUri(link) } else Modifier)) {
+        img?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop); Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xA6000000))))) }
+        Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) { Txt(b.s("title"), size = 17.sp, w = FontWeight.SemiBold, color = Color.White, max = 2); if (b.s("text").isNotEmpty()) Txt(b.s("text"), size = 14.sp, color = Color.White, max = 2) } }
+}
 /** Bosh sahifadagi katta qidiruv tugmasi: chapda yarim ko'ringan mashina, o'ngda ko'k doira */
 @Composable private fun WhereTo(car: String, on: () -> Unit) = Surface(on, Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = C.soft, contentColor = C.ink) { Box(Modifier.height(66.dp)) {
     Box(Modifier.fillMaxWidth(.74f).fillMaxHeight().background(C.softOn, RoundedCornerShape(topEnd = 33.dp, bottomEnd = 33.dp)))
@@ -311,7 +327,7 @@ private val PAY = mapOf("cash" to "Naqd", "wallet" to "Hamyon", "company" to "Ko
     if (talk) Sheet(T("Haydovchi bilan aloqa"), { talk = false }) { Column { if (App.on("chat")) { Go("talk", T("Yozish")) { talk = false; nav.go("chat/ride/$id") }; HorizontalDivider(color = C.line) }; Go("call", T("Qo‘ng‘iroq"), d?.s("phone").orEmpty()) { talk = false; openUri("tel:${d?.s("phone")}") } } }
     if (info) Sheet(T("Tafsilotlar"), { info = false }) { Column { KV(T("Buyurtma"), "№$id"); KV(T("Tarif"), App.name(v.o("class")!!)); if (v.optDouble("km") > 0) KV(T("Masofa"), "${km1(v.optDouble("km"))} ${T("km")}"); Spacer(Modifier.height(6.dp))
         if (App.on("share")) Go("send", T("Safarni ulashish")) { info = false; share(v.s("share_url")) }; Go("plus", T("Yana buyurtma"), sub = T("Yaqinlaringiz uchun")) { info = false; nav.home() }; if (App.on("sos")) Go("guard", "SOS", tint = C.red) { info = false; sos = true } } }
-    if (cancel) Ask(T("Bekor qilishni tasdiqlaysizmi?"), T("Bekor qilish"), { cancel = false }, true) { scope.act { App.post("/rides/$id/cancel"); load() } }
+    if (cancel) Why("client", T("Bekor qilishni tasdiqlaysizmi?"), T("Bekor qilish"), { cancel = false }) { w -> scope.act { App.post("/rides/$id/cancel", json("reason" to w)); load() } }
     if (sos) Ask(T("Yordam chaqirilsinmi? Xodimlarimiz va joylashuvingiz ko‘radi."), "SOS", { sos = false }, true) { scope.act { val at = car; val x = App.post("/rides/$id/sos", json("lat" to at?.lat, "lng" to at?.lng)) as JSONObject; openUri("tel:${x.s("call")}") } }
 }
 /** Doira va ostida yozuv */

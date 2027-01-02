@@ -191,6 +191,8 @@ systemctl daemon-reload; systemctl enable -q yogo-realtime; systemctl restart yo
 app() { cat <<NGX
     root $R/web/public;
     client_max_body_size 14m;
+    # Kod har safar so'raladi (o'zgarmagan bo'lsa 304), shunda yangilanish darrov ko'rinadi; rasm va shrift 1 soat saqlanadi
+    location ~ ^/assets/[^/]+\.(js|css)\$ { add_header Cache-Control no-cache; try_files \$uri =404; }
     location /assets/ { expires 1h; try_files \$uri =404; }
     location / { include fastcgi_params; fastcgi_param SCRIPT_FILENAME \$document_root/index.php; fastcgi_pass unix:/run/php/yogo.sock; fastcgi_read_timeout 60s; }
 NGX

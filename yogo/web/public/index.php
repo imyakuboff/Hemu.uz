@@ -29,7 +29,7 @@ try {
 <script>document.documentElement.dataset.theme=localStorage.yogoTheme||'light'</script>
 <link rel="stylesheet" href="/assets/app.css?v=<?= $v ?>"><style>:root{--blue:<?= $color ?>}</style></head>
 <body class="is-<?= $app ?>"><div id="app"></div><script>window.CFG=<?= json_encode($c, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-<script type="module" src="/assets/<?= $app === 'admin' ? 'admin' : 'site' ?>.js"></script></body></html><?php
+<script type="module" src="/assets/<?= $app === 'admin' ? "admin.js?v=$v" : 'site.js' ?>"></script></body></html><?php
 } catch (Fail $x) {
     if (str_starts_with($path, '/api/')) Http::json(['ok' => false, 'error' => $x->err, 'message' => Lang::err($x->err, Lang::current(), $x->vars)], $x->status); else { http_response_code($x->status); echo htmlspecialchars(Lang::err($x->err, 'uz', $x->vars)); }
 } catch (Throwable $x) {
